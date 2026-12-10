@@ -1,0 +1,59 @@
+"""쿠팡·토스쇼핑 드랍쉬핑 연동 패키지.
+
+정적 분석 + 문법 확인만 한 준비용 코드다. 네트워크 호출·라이브 API
+호출·자동화 실행은 하지 않았다.
+
+- coupang_client: 쿠팡 WING Open API 클라이언트 (HMAC 인증)
+- toss_client: 토스쇼핑 Direct API 클라이언트
+- dropship: 드랍쉬핑 주문 상태 머신 + 마진 계산
+
+공통 규칙:
+- API 키·판매자 ID·IP는 환경변수나 GitHub Secrets에서만 읽는다.
+  코드·문서·커밋에 값을 적지 않는다.
+- 모든 쓰기(상품 등록·송장 전송 등)는 기본값 드라이런이다.
+  실제로 호출하려면 --confirm 플래그가 필요하다.
+
+지연 임포트(PEP 562)를 쓴다. `python -m marketplace.dropship`처럼
+모듈을 직접 실행할 때 패키지 __init__이 서브모듈을 미리 가져오면
+경고가 나기 때문이다.
+"""
+
+__all__ = [
+    "CoupangClient",
+    "CoupangApiError",
+    "DryRunError",
+    "TossShoppingClient",
+    "TossApiError",
+    "DropshipOrder",
+    "OrderStatus",
+    "calc_margin",
+    "fee_for",
+]
+
+_LAZY = {
+    "CoupangClient": (".coupang_client", "CoupangClient"),
+    "CoupangApiError": (".coupang_client", "CoupangApiError"),
+    "DryRunError": (".coupang_client", "DryRunError"),
+    "TossShoppingClient": (".toss_client", "TossShoppingClient"),
+    "TossApiError": (".toss_client", "TossApiError"),
+    "DropshipOrder": (".dropship", "DropshipOrder"),
+    "OrderStatus": (".dropship", "OrderStatus"),
+    "calc_margin": (".dropship", "calc_margin"),
+    "fee_for": (".dropship", "fee_for"),
+}
+
+
+def __getattr__(name: str):
+    if name not in _LAZY:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attr = _LAZY[name]
+    import importlib
+
+    module = importlib.import_module(module_name, __package__)
+    value = getattr(module, attr)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(list(globals().keys()) + list(_LAZY.keys()))
