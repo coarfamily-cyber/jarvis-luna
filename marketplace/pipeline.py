@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from . import dropship as ds
+from .market_research import research_products, write_research_report
 from .product_selection import load_rules, select_products, write_selection
 from .supplier import (
     ApiSupplier,
@@ -221,6 +222,8 @@ class PipelineConfig:
     max_listings: int = 5
     confirm: bool = False
     mock: bool = False
+    skip_research: bool = False
+    live_search: bool = False
     pool_path: str = "data/daiso_real/candidate_pool.json"
     demand_path: str = "data/daiso_real/shopify_demand_score.json"
     excluded_path: str = "data/daiso_real/excluded_products.json"
@@ -243,6 +246,7 @@ class PipelineReport:
     orders_count: int = 0
     supplier_sheets: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    research_counts: dict = field(default_factory=dict)
 
     def add(self, stage: str, status: str, detail: str = "", data: dict | None = None):
         self.steps.append({
@@ -259,6 +263,7 @@ class PipelineReport:
             "selected_count": self.selected_count,
             "listed_count": self.listed_count,
             "orders_count": self.orders_count,
+            "research_counts": self.research_counts,
             "supplier_sheets": self.supplier_sheets,
             "errors": self.errors,
             "steps": self.steps,
@@ -328,11 +333,67 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
                f"제외 {selection['counts']['excluded']}개",
                {"file": selection_path})
 
-    # --- 2) 상품 등록 ------------------------------------------------------
+    # --- 1.5) 시장 리서치 (선별 뒤, 등록 전) ------------------------------
+    # 리서치에서 LIST 판정 받은 (상품, 마켓) 쌍만 등록 대상으로 넘긴다.
+    # SKIP은 제외하고, REVIEW는 따로 목록에 남긴다.
+    # --skip-research면 리서치를 건너뛰고 선별 상품을 그대로 등록 대상으로 한다.
+    # 드라이런에서는 네트워크를 호출하지 않는다 (경쟁 데이터는 unknown).
+    # 공개 검색은 --live-search + --confirm 때만, 자기 스토어 API 확인은
+    # --confirm(키 있음)일 때만 한다.
     markets = _marketplaces(config)
     coupang_client, toss_client = _make_clients(config)
+    research = None
+    research_verdicts: dict[tuple[str, str], str] = {}
+    allowed_pairs: set[tuple[str, str]] | None = None
+    if config.skip_research:
+        report.add("research", "skipped",
+                   "--skip-research: 리서치를 건너뛰고 선별 상품을 그대로 "
+                   "등록 대상으로 한다")
+    else:
+        try:
+            research = research_products(
+                selection["selected"], rules, state=state,
+                clients={"coupang": coupang_client, "toss": toss_client},
+                live_search=bool(config.live_search and config.confirm),
+            )
+            research_paths = write_research_report(
+                research,
+                os.path.join(config.out_dir, "research_report.json"),
+                os.path.join(config.out_dir, "research_report.md"))
+            report.research_counts = dict(research["counts"])
+            research_verdicts = {
+                (str(entry.get("pd_no", "")), market):
+                    entry["verdicts_by_market"].get(market, "REVIEW")
+                for entry in research["items"]
+                for market in markets
+            }
+            allowed_pairs = {
+                pair for pair, verdict in research_verdicts.items()
+                if verdict == "LIST"
+            }
+            report.add(
+                "research", "done",
+                f"리서치 완료: LIST {research['counts']['LIST']}개 / "
+                f"REVIEW {research['counts']['REVIEW']}개 / "
+                f"SKIP {research['counts']['SKIP']}개 "
+                "(LIST 판정만 등록 대상으로 넘긴다)",
+                {"files": research_paths})
+        except Exception as e:  # noqa: BLE001 — 리서치 실패는 보고서에 남긴다
+            report.errors.append(f"시장 리서치 실패: {e}")
+            report.add("research", "failed", str(e)[:300])
+            allowed_pairs = None
+
+    # --- 2) 상품 등록 ------------------------------------------------------
     for item in selection["selected"]:
         for market in markets:
+            if allowed_pairs is not None and (
+                    str(item.get("pd_no", "")), market) not in allowed_pairs:
+                verdict = research_verdicts.get(
+                    (str(item.get("pd_no", "")), market), "REVIEW")
+                report.add("list", "skipped_research",
+                           f"{market} 등록 제외(리서치 판정 {verdict}): "
+                           f"{item['name']}")
+                continue
             payload = (
                 build_coupang_payload(item, config.vendor_id)
                 if market == "coupang"
@@ -593,6 +654,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-listings", type=int, default=5)
     parser.add_argument("--mock", action="store_true",
                         help="목업 주문 2건으로 전체 흐름을 테스트한다")
+    parser.add_argument("--skip-research", action="store_true",
+                        help="시장 리서치를 건너뛰고 선별 상품을 그대로 등록 대상으로 한다")
+    parser.add_argument("--live-search", action="store_true",
+                        help="공개 검색을 실제로 호출한다 (--confirm과 함께 써야 한다)")
     parser.add_argument("--pool", default="data/daiso_real/candidate_pool.json")
     parser.add_argument("--demand", default="data/daiso_real/shopify_demand_score.json")
     parser.add_argument("--excluded", default="data/daiso_real/excluded_products.json")
@@ -614,6 +679,8 @@ def main(argv: list[str] | None = None) -> int:
         max_listings=args.max_listings,
         confirm=bool(args.confirm and not args.dry_run),
         mock=args.mock,
+        skip_research=args.skip_research,
+        live_search=args.live_search,
         pool_path=args.pool,
         demand_path=args.demand,
         excluded_path=args.excluded,

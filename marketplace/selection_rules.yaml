@@ -65,3 +65,24 @@ listing:
   # false면 공급가가 미확정인 상품(다이소 가격을 참고값으로만 쓴 경우)은
   # 자동 등록하지 않고 awaiting_supply_price 목록으로만 남긴다.
   allow_provisional_supply_price: false
+
+# --- 시장 리서치 기준 (market_research) ---
+# 경쟁 데이터가 없어도 내부 신호만으로 판정할 수 있으면 판정하고,
+# require_competitor_data가 true면 경쟁 데이터가 없을 때 REVIEW로 남긴다.
+# 경쟁 리스팅 수는 공개 검색에서 파싱된 가격 항목 수(추정치)다.
+# 공식 API에는 경쟁사 검색이 없으므로, 검색이 막히면 unknown으로 표시한다.
+research:
+  # 경쟁 리스팅이 이 수보다 많으면 포화로 보고 SKIP한다.
+  max_competitors: 20
+  # 경쟁사 최다 리뷰가 이 수 이상이면 리뷰 장벽으로 기록한다 (REVIEW로 간다).
+  min_competitor_reviews: 100
+  # 우리 판매가가 경쟁 최저가보다 이 % 이상 비싸면 가격 열위로 보고 SKIP한다.
+  price_disadvantage_pct: 10.0
+  # 우리 판매가가 경쟁 최저가보다 이 % 이내로 비싸면 가격 우위로 본다.
+  price_advantage_pct: 0.0
+  # true면 경쟁 데이터가 없을 때 무조건 REVIEW로 남긴다.
+  require_competitor_data: false
+  max_search_results: 20
+  search_timeout_sec: 15
+  # true면 드라이런에서는 공개 검색을 하지 않는다 (경쟁 데이터 unknown).
+  block_search_in_dry_run: true

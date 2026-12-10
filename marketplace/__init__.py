@@ -9,6 +9,7 @@
 - product_selection: 제품 선별 (실제 수집 데이터 + 규칙 파일)
 - supplier: 공급처 어댑터 (수동 주문서 / API 스텁)
 - pipeline: 선별 → 등록 → 주문 → 재고 → 공급처 → 송장 → 정산 오케스트레이터
+- market_research: 시장 리서치·경쟁력 검토 (공개 검색 best-effort, 모르면 unknown)
 
 공통 규칙:
 - API 키·판매자 ID·IP는 환경변수나 GitHub Secrets에서만 읽는다.
@@ -44,6 +45,11 @@ __all__ = [
     "get_supplier",
     "run_pipeline",
     "PipelineConfig",
+    "research_products",
+    "research_product",
+    "write_research_report",
+    "MockSearchBackend",
+    "SearchUnavailableError",
 ]
 
 _LAZY = {
@@ -68,6 +74,11 @@ _LAZY = {
     "get_supplier": (".supplier", "get_supplier"),
     "run_pipeline": (".pipeline", "run_pipeline"),
     "PipelineConfig": (".pipeline", "PipelineConfig"),
+    "research_products": (".market_research", "research_products"),
+    "research_product": (".market_research", "research_product"),
+    "write_research_report": (".market_research", "write_research_report"),
+    "MockSearchBackend": (".market_research", "MockSearchBackend"),
+    "SearchUnavailableError": (".market_research", "SearchUnavailableError"),
 }
 
 
