@@ -30,6 +30,9 @@
   판매가 = 공급가 / (1 - 목표마진율 - 수수료율), 하한·상한으로 자른다.
   마진율 = (판매가 - 공급가 - 판매가*수수료율) / 판매가.
   min_margin_pct와 min_margin_krw 둘 다 넘겨야 선별한다.
+  단, 이 검사는 공식으로 역산한 판매가 기준이라 시장에서 실제로
+  팔 가격(경쟁가·묶음가)과 다를 수 있다. 실제 판매가의 마진은
+  check_margin_gate()로 따로 본다. 리서치·묶음 검증이 같은 게이트를 쓴다.
 
 출력: selected_products.json — 선별 상품 + 제외 사유 + 공급가 미확정 목록.
 """
@@ -258,6 +261,41 @@ def _margin(sale_price: int, supply_price: int, fee_rate: float) -> tuple[float,
     return pct, int(round(profit))
 
 
+def check_margin_gate(sale_price: int, supply_price: int, fee_rate: float,
+                      min_margin_pct: float, min_margin_krw: int) -> dict:
+    """마진 게이트 — 실제로 팔 가격에서 마진이 남는지 본다.
+
+    판매가는 공식으로 역산한 값이 아니라 실제로 팔 가격이어야 한다
+    (경쟁가로 맞춘 가격, 묶음 가격 등). 공급가는 확정 단가가 있으면
+    그 값, 없으면 다이소 소매가(보수적 기준)를 쓴다.
+    마진율과 개당 순익 둘 다 바닥을 넘어야 통과한다.
+    반환: {"ok", "margin_pct", "margin_krw", "reason"}.
+    reason은 통과하면 빈 문자열, 미달이면 사유다.
+    선별·리서치·묶음 검증이 모두 이 게이트 하나를 쓴다.
+    """
+    pct, profit = _margin(sale_price, supply_price, fee_rate)
+    if pct < min_margin_pct:
+        return {
+            "ok": False,
+            "margin_pct": round(pct, 2),
+            "margin_krw": profit,
+            "reason": f"마진율 미달: {pct:.1f}% < {min_margin_pct}%",
+        }
+    if profit < min_margin_krw:
+        return {
+            "ok": False,
+            "margin_pct": round(pct, 2),
+            "margin_krw": profit,
+            "reason": f"개당 순익 미달: {profit}원 < {min_margin_krw}원",
+        }
+    return {
+        "ok": True,
+        "margin_pct": round(pct, 2),
+        "margin_krw": profit,
+        "reason": "",
+    }
+
+
 def _review_component(review_count) -> float:
     if review_count is None:
         return 0.0
@@ -350,16 +388,13 @@ def score_candidate(
         sale_prices[market] = sale
         margins[market] = {"margin_pct": round(pct, 2), "margin_krw": profit}
         if not excluded_reason:
-            if pct < float(margin_cfg["min_margin_pct"]):
-                excluded_reason = (
-                    f"마진율 미달({market}): {pct:.1f}% "
-                    f"< {margin_cfg['min_margin_pct']}%"
-                )
-            elif profit < int(margin_cfg["min_margin_krw"]):
-                excluded_reason = (
-                    f"개당 순익 미달({market}): {profit}원 "
-                    f"< {margin_cfg['min_margin_krw']}원"
-                )
+            gate = check_margin_gate(
+                sale, cost, fee_rate,
+                float(margin_cfg["min_margin_pct"]),
+                int(margin_cfg["min_margin_krw"]),
+            )
+            if not gate["ok"]:
+                excluded_reason = f"{gate['reason']}({market})"
 
     # 미국 시장가 비교 (경고만 — 제외 사유는 아니다)
     us_price_flag = ""
