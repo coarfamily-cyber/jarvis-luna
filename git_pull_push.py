@@ -7,10 +7,15 @@
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
+
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+
 
 def git_pull_push():
     """Git pull + push 실행"""
-    os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+    os.chdir(REPO_PATH)
 
     print("\n" + "="*70)
     print("🚀 JARVIS: Git 동기화 (Pull + Push) 자동 실행")
@@ -78,7 +83,7 @@ def verify_deployment():
         ['git', 'status'],
         capture_output=True,
         text=True,
-        cwd=r'C:\Users\Desktop\Claude\Projects\kms'
+        cwd=REPO_PATH
     )
 
     if result.returncode == 0:

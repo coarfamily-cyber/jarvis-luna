@@ -1,5 +1,5 @@
 ﻿$TaskName = "JARVIS-CumulativeProductsUpdate"
-$ScriptDir = "C:\Users\Desktop\Claude\Projects\kms"
+$ScriptDir = $PSScriptRoot
 $ScriptPath = Join-Path $ScriptDir "update_cumulative_products.py"
 $PythonPath = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
 if (-not $PythonPath) { $PythonPath = "C:\Python311\python.exe" }

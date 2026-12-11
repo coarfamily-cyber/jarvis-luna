@@ -19,8 +19,10 @@ from pathlib import Path
 # Configuration
 # ============================================================================
 
-REPO_PATH = r"C:\Users\Desktop\Claude\Projects\kms"
-GITHUB_PAGES_REPO = r"C:\Users\Desktop\Claude\Projects\jarvis-agi"
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+# GitHub Pages 저장소는 이 저장소와 같은 부모 폴더에 있는 별도 저장소
+GITHUB_PAGES_REPO = REPO_PATH.parent / "jarvis-agi"
 
 # Phase 26 실시간 데이터 파일들
 DATA_FILES = [
@@ -97,7 +99,7 @@ def verify_data_files():
     found_files = []
 
     for file in DATA_FILES:
-        file_path = Path(REPO_PATH) / file
+        file_path = REPO_PATH / file
         if file_path.exists():
             size_kb = file_path.stat().st_size / 1024
             try:
@@ -301,7 +303,7 @@ def print_final_report():
     print("\n🔗 데이터 접근 URL:")
     print(f"   📥 Raw GitHub: https://raw.githubusercontent.com/coar0000-wq/jarvis-agi/main/cumulative_products.json")
     print(f"   🌐 GitHub Pages: https://coar0000-wq.github.io/jarvis-agi/")
-    print(f"   📊 Obsidian: C:\\Users\\Desktop\\Claude\\Projects\\kms\\")
+    print(f"   📊 Obsidian: {REPO_PATH}")
 
     print("\n⏰ 타임스탐프:")
     print(f"   작업 완료: {datetime.now().strftime('%Y-%m-%d %H:%M:%S KST')}")

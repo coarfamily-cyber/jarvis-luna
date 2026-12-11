@@ -11,8 +11,10 @@ Date: 2026-08-19
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
 
-REPO_PATH = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 def print_header(title):
     print("\n" + "="*80)

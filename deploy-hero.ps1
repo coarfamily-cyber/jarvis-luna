@@ -1,8 +1,9 @@
 #!/usr/bin/env powershell
 
 # 작업 경로
-$projectPath = "C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
-$sourceImage = "C:\Users\Desktop\Claude\Projects\kms\images\111.jpg"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+$projectPath = $PSScriptRoot
+$sourceImage = Join-Path $PSScriptRoot "images\111.jpg"
 $destImage = "$projectPath\hero-bg.jpg"
 
 Write-Host ""
@@ -13,6 +14,12 @@ Write-Host ""
 
 # Step 1: 이미지 복사
 Write-Host "Step 1: Copy hero background image..." -ForegroundColor Yellow
+# H-7: images\111.jpg는 저장소에 없으므로, 없으면 중단하고 알린다.
+if (-not (Test-Path $sourceImage)) {
+    Write-Host "❌ 원본 이미지를 찾을 수 없습니다: $sourceImage" -ForegroundColor Red
+    Write-Host "   images\111.jpg 파일을 저장소에 넣어주세요." -ForegroundColor Yellow
+    exit 1
+}
 Copy-Item -Path $sourceImage -Destination $destImage -Force
 Write-Host "OK - Image copied: hero-bg.jpg" -ForegroundColor Green
 Write-Host ""

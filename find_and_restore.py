@@ -7,8 +7,11 @@ Git 히스토리에서 원래 index.html 찾아 복구
 import subprocess
 import os
 import sys
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+os.chdir(REPO_PATH)
 
 print("\n🔍 Git 커밋 히스토리 확인...")
 print("="*70)

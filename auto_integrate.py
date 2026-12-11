@@ -6,8 +6,10 @@ import zipfile
 import os
 import re
 from datetime import datetime
+from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 
 def safe_extract(zip_file, extract_dir):
@@ -61,6 +63,9 @@ for zip_name in ["stuffed-dog-digital-clone.zip", "stuffed-dog-digital-1to1-styl
             print(f"❌ {zip_name}: {e}")
             continue
         print(f"✅ {zip_name}")
+    else:
+        # H-7: ZIP이 없으면 조용히 넘어가지 않고 명확히 알린다.
+        print(f"⏭️ {zip_name}: ZIP 파일 없음 — 건너뜁니다.")
 
 # Step 2: 주요 파일 찾기
 print("\n" + "=" * 80)

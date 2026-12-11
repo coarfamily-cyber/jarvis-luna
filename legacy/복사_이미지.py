@@ -2,10 +2,22 @@
 # -*- coding: utf-8 -*-
 import shutil
 import os
+from pathlib import Path
 
 # 경로 설정
-uploads_dir = r"C:\Users\Desktop\AppData\Roaming\Claude\local-agent-mode-sessions\ab2eb384-63dc-4ae8-905a-71460e9ab5d4\f0933c22-8c2d-42bf-80b4-5a7cd933feaf\local_062e88da-5cc1-4a51-a825-03661f67e32c\uploads"
-images_dir = r"C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 하드코딩된 경로를 이식성 있게 바꾼다.
+# uploads_dir은 일회성 Claude 세션 UUID 경로라 어떤 머신에서도 재현이 안 된다.
+# 환경변수 JARVIS_UPLOADS_DIR로 지정하거나, 기본값은 저장소 루트 아래 uploads/다.
+uploads_dir = Path(os.environ.get("JARVIS_UPLOADS_DIR") or Path(__file__).resolve().parent.parent / "uploads")
+images_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images"
+
+# H-7: 원본 폴더가 없으면 파일마다 "없음"만 찍고 "완료"로 끝내는 대신
+# 명확한 메시지를 남기고 종료한다.
+if not uploads_dir.is_dir():
+    print(f"❌ 업로드 폴더 없음: {uploads_dir}")
+    print("   환경변수 JARVIS_UPLOADS_DIR에 업로드 폴더를 지정하세요.")
+    raise SystemExit(1)
+images_dir.mkdir(parents=True, exist_ok=True)
 
 print("🐕 업로드된 이미지 복사 시작\n")
 

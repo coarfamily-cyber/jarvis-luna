@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 import base64
+import os
 import sys
+from pathlib import Path
 
-# 이미지 파일을 base64로 인코딩
-image_path = r"C:\Users\Desktop\AppData\Roaming\Claude\local-agent-mode-sessions\ab2eb384-63dc-4ae8-905a-71460e9ab5d4\f0933c22-8c2d-42bf-80b4-5a7cd933feaf\local_062e88da-5cc1-4a51-a825-03661f67e32c\uploads\111.jpg"
+# H-7: 구 경로는 특정 머신의 Claude 세션 UUID 경로라 다른 머신에서 재현 불가.
+# 저장소의 images/111.jpg를 기본값으로 쓰고, 필요하면 첫 인자로 경로를 받는다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+image_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_PATH / "images" / "111.jpg"
+
+# H-7: 이미지 파일이 없으면 open() 크래시 대신 명확히 알리고 중단한다.
+if not image_path.exists():
+    print(f"❌ 이미지 파일 없음: {image_path}")
+    sys.exit(1)
 
 try:
     with open(image_path, 'rb') as f:
@@ -19,7 +28,7 @@ try:
     print(data_uri[:100] + "...")
 
     # 전체 data URI를 파일에 저장
-    with open(r"C:\Users\Desktop\Claude\Projects\kms\jarvis-luna\image-base64.txt", 'w') as f:
+    with open(REPO_PATH / "image-base64.txt", 'w') as f:
         f.write(data_uri)
 
     print("\n✅ Full data URI saved to image-base64.txt")

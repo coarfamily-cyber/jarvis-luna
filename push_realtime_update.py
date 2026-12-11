@@ -11,14 +11,18 @@ Date: 2026-08-18 22:50
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+
+os.chdir(REPO_PATH)
 
 print("\n" + "="*80)
 print("🚀 Phase 26 Real-time Update - Push to GitHub")
 print("="*80)
 print(f"\n📅 Timestamp: 2026-08-18 23:22 KST")
-print(f"📂 Repository: C:\\Users\\Desktop\\Claude\\Projects\\kms")
+print(f"📂 Repository: {REPO_PATH}")
 
 # Step 1: Add file
 print("\n✅ Step 1: Adding work_log_realtime.json")

@@ -6,6 +6,7 @@
 """
 
 import json
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -165,7 +166,11 @@ class JARVISPerformanceTest:
 
     def save_report(self, report: dict):
         """리포트를 JSON 파일로 저장"""
-        report_path = Path(r'C:\Users\Desktop\Claude\Projects\kms\data\jarvis_performance_report.json')
+        # H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+        # scripts/ 안에 있으므로 parent.parent가 저장소 루트다.
+        report_path = (Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent)
+                       / "data" / "jarvis_performance_report.json")
+        report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2))
         print(f"✅ 리포트 저장: {report_path}")
         return report_path

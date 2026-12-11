@@ -6,7 +6,9 @@ REM ========================================
 setlocal enabledelayedexpansion
 
 REM 변수 설정
-set "REPO_PATH=C:\Users\Desktop\Claude\Projects\kms"
+REM H-7: 저장소 경로는 스크립트 자신의 위치(%~dp0)로 구한다. 하드코딩 절대경로 금지.
+REM (%~dp0는 끝에 백슬래시를 포함하므로, 뒤에 \를 붙이지 않는다.)
+set "REPO_PATH=%~dp0"
 set "COMMIT_MESSAGE=Complete: JSON.parse + array order + date format + background unified"
 set "BRANCH=main"
 

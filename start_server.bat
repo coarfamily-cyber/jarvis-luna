@@ -7,7 +7,7 @@ echo  🌐 JARVIS LUNA 로컬 웹 서버 시작
 echo ============================================================
 echo.
 
-cd /d C:\Users\Desktop\Claude\Projects\kms
+cd /d "%~dp0"
 
 echo 📍 주소: http://localhost:8000
 echo 📁 폴더: %CD%

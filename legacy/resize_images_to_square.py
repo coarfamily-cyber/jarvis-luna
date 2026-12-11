@@ -5,9 +5,15 @@ import os
 from pathlib import Path
 
 # 이미지 디렉토리
-images_dir = r"C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+images_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images"
 target_size = (800, 800)
 background_color = (255, 255, 255)  # 흰색 배경
+
+# H-7: 폴더가 없으면 iterdir() 트레이스백 대신 명확한 메시지를 남기고 종료한다.
+if not images_dir.is_dir():
+    print(f"❌ 이미지 폴더 없음: {images_dir}")
+    raise SystemExit(1)
 
 # 이미지 확장자
 image_extensions = {'.png', '.jpg', '.jpeg', '.gif', '.bmp'}

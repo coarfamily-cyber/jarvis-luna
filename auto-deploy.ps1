@@ -2,7 +2,8 @@
 # JARVIS Auto-Deploy Script
 # 유기적 움직임 Knowledge Graph 배포
 
-cd "C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+Set-Location $PSScriptRoot
 Write-Host ""
 Write-Host "╔═══════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
 Write-Host "║  🚀 JARVIS 자동 배포 시작 - Organic Knowledge Graph     ║" -ForegroundColor Cyan

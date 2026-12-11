@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 > nul
-cd /d C:\Users\Desktop\Claude\Projects\kms
+cd /d "%~dp0"
 
 echo ========================================
 echo JARVIS LUNA - GitHub Pages Push

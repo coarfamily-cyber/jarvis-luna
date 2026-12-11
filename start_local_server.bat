@@ -1,6 +1,6 @@
 @echo off
 REM 로컬 HTTP 서버 시작 및 대시보드 자동 열기
-cd /d C:\Users\Desktop\Claude\Projects\kms
+cd /d "%~dp0"
 
 echo ========================================
 echo 🚀 로컬 HTTP 서버 시작 중...

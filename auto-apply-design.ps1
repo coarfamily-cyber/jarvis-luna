@@ -2,7 +2,8 @@
 # JARVIS Auto-Apply Design Script
 # 원본 JARVIS Adaptive Intelligence 디자인 적용 (4658252)
 
-cd "C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+Set-Location $PSScriptRoot
 Write-Host "🚀 JARVIS 자동화 진행 중..." -ForegroundColor Cyan
 
 # Step 1: 4658252 커밋의 index.html 적용

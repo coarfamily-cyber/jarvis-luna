@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-cd /d "C:\Users\Desktop\Claude\Projects\kms"
+cd /d "%~dp0"
 echo.
 echo 🤖 자비스 - 이미지 파일 검증
 echo.

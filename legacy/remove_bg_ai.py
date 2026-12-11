@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import os
 import sys
+from pathlib import Path
 
 # rembg 설치 확인
 try:
@@ -16,7 +17,9 @@ except ImportError:
     print("   pip install -r requirements.txt 로 설치하고 다시 실행하세요.")
     sys.exit(1)
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+# legacy/ 안에 있으므로 parent.parent가 저장소 루트다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent)
 images_dir = os.path.join(base_dir, "images")
 
 print("🐕 AI 기반 배경 제거 시작...\n")

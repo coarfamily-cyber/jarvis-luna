@@ -5,11 +5,17 @@ import os
 from pathlib import Path
 
 # 이미지 디렉토리
-images_dir = r"C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+images_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images"
 background_color = (255, 255, 255, 0)  # 투명 배경
 
 # 1번 이미지 크기 확인
-img_1 = Image.open(os.path.join(images_dir, "1.png"))
+# H-7: 기준 파일이 없으면 트레이스백 대신 명확한 메시지를 남기고 종료한다.
+img_1_path = os.path.join(images_dir, "1.png")
+if not os.path.exists(img_1_path):
+    print(f"❌ 1.png를 찾을 수 없습니다: {img_1_path}")
+    raise SystemExit(1)
+img_1 = Image.open(img_1_path)
 size_1 = (img_1.width, img_1.height)
 print(f"1번 이미지 크기: {size_1[0]}×{size_1[1]}")
 

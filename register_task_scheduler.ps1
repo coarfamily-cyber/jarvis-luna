@@ -8,9 +8,15 @@ Write-Host "⚙️ Task Scheduler 등록 시작"
 Write-Host "=================================================="
 Write-Host ""
 
-$scriptPath = "C:\Users\Desktop\Claude\Projects\kms\run_jarvis_10min.ps1"
+$scriptPath = Join-Path $PSScriptRoot "run_jarvis_10min.ps1"
 $taskName = "JARVIS_Automation_10min"
 $taskPath = "\" + $taskName
+
+# 대상 스크립트 존재 확인
+if (-not (Test-Path $scriptPath)) {
+    Write-Host "❌ 스크립트를 찾을 수 없습니다: $scriptPath" -ForegroundColor Red
+    exit 1
+}
 
 # 기존 작업 제거 (있다면)
 Write-Host "기존 작업 확인..."

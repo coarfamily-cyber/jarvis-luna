@@ -7,8 +7,16 @@ import socketserver
 import os
 import webbrowser
 import time
+from pathlib import Path
 
-os.chdir(r"C:\Users\Desktop\Claude\Projects\kms")
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+# legacy/ 안에 있으므로 parent.parent가 저장소 루트다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent)
+# H-7: 루트가 없으면 chdir 트레이스백 대신 명확한 메시지를 남기고 종료한다.
+if not REPO_PATH.is_dir():
+    print(f"❌ 저장소 루트를 찾을 수 없음: {REPO_PATH}")
+    raise SystemExit(1)
+os.chdir(REPO_PATH)
 
 PORT = 8000
 Handler = http.server.SimpleHTTPRequestHandler

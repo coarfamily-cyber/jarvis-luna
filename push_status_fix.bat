@@ -1,4 +1,4 @@
 @echo off
-cd /d C:\Users\Desktop\Claude\Projects\kms
+cd /d "%~dp0"
 python push_status_fix.py
 pause

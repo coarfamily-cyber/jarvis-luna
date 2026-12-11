@@ -4,9 +4,16 @@ from PIL import Image
 import numpy as np
 import os
 import sys
+from pathlib import Path
 
 # 이미지 경로
-mascot_path = r"C:\Users\Desktop\Claude\Projects\kms\images\mascot-main.png"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+mascot_path = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images" / "mascot-main.png"
+
+# H-7: 참조 파일이 없으면 트레이스백 대신 명확한 메시지를 남기고 종료한다.
+if not os.path.exists(mascot_path):
+    print(f"❌ 파일 없음: {mascot_path}")
+    sys.exit(1)
 
 print("🐕 배경 제거 처리 중...")
 

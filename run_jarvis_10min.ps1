@@ -4,7 +4,7 @@
 # ============================================================
 
 $ErrorActionPreference = "Continue"
-$workdir = "C:\Users\Desktop\Claude\Projects\kms"
+$workdir = $PSScriptRoot
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 Write-Host "=================================================="

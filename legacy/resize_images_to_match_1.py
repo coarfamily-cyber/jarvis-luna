@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 
 # 이미지 디렉토리
-images_dir = r"C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+images_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images"
 background_color = (255, 255, 255, 0)  # 투명 배경
 
 # 1번부터 16번까지만 처리

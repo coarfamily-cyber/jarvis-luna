@@ -4,8 +4,10 @@
 """
 import zipfile
 import os
+from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 zips = {
     "clone": "stuffed-dog-digital-clone.zip",
     "v2": "stuffed-dog-digital-1to1-style-v2.zip"
