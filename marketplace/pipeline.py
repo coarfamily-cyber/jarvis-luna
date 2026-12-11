@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from dataclasses import dataclass, field
@@ -620,11 +621,28 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
         # 드라이런 정산 '추정': 실제 정산 조회 API는 호출하지 않고,
         # 이미 처리된 주문의 판매가·공급가·수수료(주문 dict에 저장됨)로
         # 예상 순익만 계산한다. 실제 정산 금액이 아니다.
+        # 드라이런에서는 주문이 상태 전이를 하지 않는다(전이는 --confirm
+        # 때만). 공급처 DRAFT 시트까지 간 주문은 상태가 'collected'에
+        # 머물러도 처리된 것으로 보고 추정에 포함한다. 없으면 드라이런
+        # 추정이 항상 0건이 된다.
+        drafted_ids: set[str] = set()
+        for sheet_path in report.supplier_sheets:
+            try:
+                with open(sheet_path, encoding="utf-8-sig") as fh:
+                    for row in csv.DictReader(fh):
+                        if row.get("order_id"):
+                            drafted_ids.add(str(row["order_id"]))
+            except OSError:
+                continue
         estimates = []
         total_net = 0
         for oid, od in state.get("orders", {}).items():
-            if od.get("status") not in ("stock_checked", "supplier_sent",
-                                        "invoiced"):
+            status = od.get("status")
+            if status in ("stock_checked", "supplier_sent", "invoiced"):
+                pass
+            elif status == "collected" and oid in drafted_ids:
+                pass
+            else:
                 continue
             qty = int(od.get("quantity") or 0)
             sale = int(od.get("sale_price") or 0)
