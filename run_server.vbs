@@ -1,2 +1,4 @@
 Set objShell = CreateObject("WScript.Shell")
-objShell.Run "C:\Users\Desktop\Claude\Projects\kms\start_local_server.bat", 1
+Set objFSO = CreateObject("Scripting.FileSystemObject")
+strScriptDir = objFSO.GetParentFolderName(WScript.ScriptFullName)
+objShell.Run """" & strScriptDir & "\start_local_server.bat""", 1

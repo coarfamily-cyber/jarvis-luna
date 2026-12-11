@@ -3,9 +3,11 @@
 from PIL import Image
 import numpy as np
 import os
+from pathlib import Path
 
 # 첫 번째 이미지(1.png) 분석
-image_path = r"C:\Users\Desktop\Claude\Projects\kms\images\1.png"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+image_path = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images" / "1.png"
 
 if os.path.exists(image_path):
     img = Image.open(image_path)

@@ -1,4 +1,4 @@
 @echo off
-cd /d "C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
+cd /d "%~dp0"
 python deploy-hero.py
 pause

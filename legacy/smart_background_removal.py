@@ -4,8 +4,11 @@ import cv2
 import numpy as np
 from PIL import Image
 import os
+from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+# legacy/ 안에 있으므로 parent.parent가 저장소 루트다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent)
 images_dir = os.path.join(base_dir, "images")
 
 print("🤖 자비스 - 스마트 배경 제거 시작...\n")

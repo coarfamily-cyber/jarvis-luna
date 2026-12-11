@@ -4,8 +4,8 @@
 Set objShell = CreateObject("WScript.Shell")
 Set objFSO = CreateObject("Scripting.FileSystemObject")
 
-' 작업 디렉토리
-strPath = "C:\Users\Desktop\Claude\Projects\kms"
+' 작업 디렉토리 (이 스크립트가 있는 폴더)
+strPath = objFSO.GetParentFolderName(WScript.ScriptFullName)
 
 ' 배치 파일 경로
 strBatchFile = strPath & "\push-to-github.bat"

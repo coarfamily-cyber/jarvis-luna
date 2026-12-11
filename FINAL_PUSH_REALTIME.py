@@ -11,15 +11,19 @@ Status: EXECUTING NOW
 
 import subprocess
 import os
+import sys
 from datetime import datetime
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+os.chdir(REPO_PATH)
 
 print("\n" + "="*80)
 print("🚀 JARVIS 실시간 로그 GitHub 푸시 - 자동 실행")
 print("="*80)
 print(f"\n📅 현재 시간: 2026-08-18 23:04 KST")
-print(f"📂 저장소: C:\\Users\\Desktop\\Claude\\Projects\\kms")
+print(f"📂 저장소: {REPO_PATH}")
 print(f"🔗 원격: https://github.com/coar0000-wq/jarvis-luna.git")
 
 # Step 1: 파일 확인
@@ -28,7 +32,9 @@ if os.path.exists('work_log_realtime.json'):
     size = os.path.getsize('work_log_realtime.json') / 1024
     print(f"   ✅ 파일 크기: {size:.1f}KB")
 else:
-    print("   ❌ 파일 없음!")
+    # H-7: 푸시 대상 파일이 없으면 이후 git add/commit이 무의미하므로 중단한다.
+    print("   ❌ 파일 없음! work_log_realtime.json이 없어 푸시를 중단합니다.")
+    sys.exit(1)
 
 # Step 2: Add
 print("\n✅ Step 2: 파일 추가 (git add)")

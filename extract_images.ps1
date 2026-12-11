@@ -1,7 +1,8 @@
 # Stuffed Dog Digital ZIP에서 이미지 추출
-$zipPath = "C:\Users\Desktop\Claude\Projects\kms\stuffed-dog-digital-clone.zip"
-$extractPath = "C:\Users\Desktop\Claude\Projects\kms\stuffed-dog-digital-clone"
-$imagesPath = "C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+$zipPath = Join-Path $PSScriptRoot "stuffed-dog-digital-clone.zip"
+$extractPath = Join-Path $PSScriptRoot "stuffed-dog-digital-clone"
+$imagesPath = Join-Path $PSScriptRoot "images"
 
 # ZIP 파일 압축 해제
 if (Test-Path $zipPath) {

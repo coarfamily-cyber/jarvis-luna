@@ -3,9 +3,11 @@
 import zipfile
 import os
 import shutil
+import sys
 from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 zip_path = os.path.join(base_dir, "stuffed-dog-digital-clone.zip")
 images_dir = os.path.join(base_dir, "images")
 mascot_path = os.path.join(images_dir, "mascot-main.png")
@@ -14,6 +16,11 @@ print("🐕 Stuffed Dog Digital에서 개 캐릭터 이미지 찾기...")
 
 # 이미지 폴더 생성
 os.makedirs(images_dir, exist_ok=True)
+
+# H-7: ZIP 파일이 없으면 ZipFile() 크래시 대신 명확히 알리고 중단한다.
+if not os.path.exists(zip_path):
+    print(f"❌ ZIP 파일 없음: {zip_path} — 중단합니다.")
+    sys.exit(1)
 
 # ZIP 파일에서 이미지 추출
 with zipfile.ZipFile(zip_path, 'r') as z:

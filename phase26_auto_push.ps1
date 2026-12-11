@@ -8,7 +8,8 @@ Write-Host "$(Get-Date -Format 'u') - Phase 26 MoE Auto Execution Start" -Foregr
 Write-Host "=" * 80 -ForegroundColor Cyan
 
 # Navigate to repo
-Set-Location "C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+Set-Location $PSScriptRoot
 
 Write-Host ""
 Write-Host "📂 Current Directory: $(Get-Location)" -ForegroundColor Green

@@ -5,8 +5,11 @@ GitHub 푸시 상태 확인
 """
 import subprocess
 import os
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+os.chdir(REPO_PATH)
 
 print("=" * 70)
 print("🔍 GitHub 푸시 상태 확인")

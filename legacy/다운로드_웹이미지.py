@@ -3,12 +3,16 @@
 import requests
 from urllib.parse import urljoin
 import os
+from pathlib import Path
 
 # Stuffed Dog Digital 웹사이트
 base_url = "https://stuffeddogdigital.com"
 
 # 이미지 저장 경로
-images_dir = r"C:\Users\Desktop\Claude\Projects\kms\images"
+# H-7: 하드코딩된 Windows 절대경로를 저장소 루트 기준으로 바꾼다.
+images_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent.parent) / "images"
+# 출력 폴더가 없으면 다운로드가 전부 실패하므로 미리 만든다.
+images_dir.mkdir(parents=True, exist_ok=True)
 
 print("🐕 Stuffed Dog Digital에서 이미지 다운로드 중...\n")
 

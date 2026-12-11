@@ -19,7 +19,8 @@ _parser.add_argument("--fix", action="store_true",
                     help="발견된 /jarvis-agi 경로 문제를 수정하고 커밋·푸시")
 FIX = _parser.parse_args().fix
 
-REPO_PATH = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 os.chdir(REPO_PATH)
 
 print("\n" + "="*80)

@@ -3,15 +3,25 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
+
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+# (구 경로 kms\jarvis-luna는 구 레이아웃의 중첩 저장소 위치였고, 현재 저장소 루트가 곧 jarvis-luna이다.)
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 # Configuration
-project_path = r"C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
-source_image = r"C:\Users\Desktop\Claude\Projects\kms\images\111.jpg"
-dest_image = os.path.join(project_path, "hero-bg.jpg")
+project_path = REPO_PATH
+source_image = REPO_PATH / "images" / "111.jpg"
+dest_image = project_path / "hero-bg.jpg"
 
 print("\n" + "=" * 50)
 print("JARVIS-LUNA Hero Section Deploy")
 print("=" * 50 + "\n")
+
+# H-7: 원본 이미지가 없으면 복사 전에 명확히 알리고 중단한다.
+if not source_image.exists():
+    print(f"❌ 원본 이미지 없음: {source_image} — 배포를 중단합니다.")
+    sys.exit(1)
 
 try:
     # Step 1: Copy image

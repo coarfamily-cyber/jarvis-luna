@@ -4,8 +4,10 @@ import cv2
 import numpy as np
 from PIL import Image
 import os
+from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 images_dir = os.path.join(base_dir, "images")
 
 print("🐕 공격적인 배경 제거 - 도그만 남기고 나머지 전부 흰색\n")

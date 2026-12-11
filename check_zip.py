@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 import zipfile
 import os
+from pathlib import Path
+
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 files = [
-    r"C:\Users\Desktop\Claude\Projects\kms\stuffed-dog-digital-clone.zip",
-    r"C:\Users\Desktop\Claude\Projects\kms\stuffed-dog-digital-1to1-style-v2.zip"
+    REPO_PATH / "stuffed-dog-digital-clone.zip",
+    REPO_PATH / "stuffed-dog-digital-1to1-style-v2.zip",
 ]
 
 for filepath in files:

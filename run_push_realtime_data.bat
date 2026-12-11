@@ -7,7 +7,7 @@ REM
 REM 사용법: run_push_realtime_data.bat
 REM ============================================================================
 
-cd /d "C:\Users\Desktop\Claude\Projects\kms"
+cd /d "%~dp0"
 
 echo.
 echo ================================================================================
@@ -15,7 +15,7 @@ echo 🚀 JARVIS 자동화 작업 시작
 echo ================================================================================
 echo.
 echo 📅 작업 시간: %DATE% %TIME%
-echo 📂 작업 경로: C:\Users\Desktop\Claude\Projects\kms
+echo 📂 작업 경로: %~dp0
 echo.
 
 REM Python 스크립트 실행 (UTF-8 인코딩)

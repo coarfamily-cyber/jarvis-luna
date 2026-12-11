@@ -12,8 +12,9 @@ Dim shell, fso, repo_path, cmd, result, objShell, objExec
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
-repo_path = "C:\Users\Desktop\Claude\Projects\kms"
-cmd = "cd /d " & repo_path & " && python auto_push_final.py"
+' H-7: 저장소 경로는 스크립트 자신의 위치로 구한다. 하드코딩 절대경로 금지.
+repo_path = fso.GetParentFolderName(WScript.ScriptFullName)
+cmd = "cd /d """ & repo_path & """ && python auto_push_final.py"
 
 ' ============================================================================
 ' Main Execution

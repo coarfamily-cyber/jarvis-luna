@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 from datetime import datetime
 
-REPO_PATH = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 os.chdir(REPO_PATH)
 
 print("\n" + "="*80)
@@ -52,14 +53,18 @@ for fname, desc in critical_files.items():
 
 # Step 3: index.html 수정 확인
 print("\n✅ Step 3: index.html 수정 확인")
-with open('index.html', 'r', encoding='utf-8', errors='ignore') as f:
-    content = f.read()
-    if '/jarvis-luna' in content:
-        print("   ✅ 경로 수정 확인됨: /jarvis-luna (정확함!)")
-    elif '/jarvis-agi' in content:
-        print("   ❌ 경로 오류 발견: /jarvis-agi (수정 필요)")
-    else:
-        print("   ⚠️  경로를 찾을 수 없음")
+# H-7: index.html이 없으면 open() 크래시 대신 Step 3을 건너뛴다.
+if not (REPO_PATH / "index.html").exists():
+    print("   ❌ index.html 없음 — Step 3을 건너뜁니다.")
+else:
+    with open('index.html', 'r', encoding='utf-8', errors='ignore') as f:
+        content = f.read()
+        if '/jarvis-luna' in content:
+            print("   ✅ 경로 수정 확인됨: /jarvis-luna (정확함!)")
+        elif '/jarvis-agi' in content:
+            print("   ❌ 경로 오류 발견: /jarvis-agi (수정 필요)")
+        else:
+            print("   ⚠️  경로를 찾을 수 없음")
 
 # Step 4: Git 커밋 및 푸시 자동 실행
 print("\n✅ Step 4: Git 자동 커밋 및 푸시")

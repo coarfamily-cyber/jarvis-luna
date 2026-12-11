@@ -6,9 +6,13 @@ Obsidian 실시간 동기화 함수 추가 후 GitHub에 푸시하는 스크립�
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
+
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 # kms 폴더로 이동
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+os.chdir(REPO_PATH)
 
 print("=" * 60)
 print("🚀 GitHub Push Script - Obsidian 실시간 동기화")

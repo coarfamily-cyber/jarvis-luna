@@ -14,7 +14,8 @@ from pathlib import Path
 from datetime import datetime
 
 # 작업 디렉토리
-REPO_PATH = Path(r"C:\Users\Desktop\Claude\Projects\kms")
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 LEGACY_PATH = REPO_PATH / "legacy"
 COMPLETED_PATH = REPO_PATH / "completed"
 LOGS_PATH = REPO_PATH / "cleanup_logs"

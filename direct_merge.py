@@ -6,8 +6,10 @@ import zipfile
 import os
 import re
 import sys
+from pathlib import Path
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+base_dir = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 # Step 1: clone 프로젝트에서 HTML/CSS 추출
 print("🔍 Stuffed Dog Digital 디자인 추출 중...")

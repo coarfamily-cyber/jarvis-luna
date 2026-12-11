@@ -5,7 +5,7 @@
 #   해제:            Unregister-ScheduledTask -TaskName "JARVIS Obsidian Vault Sync"
 
 $TaskName = "JARVIS Obsidian Vault Sync"
-$Repo     = "C:\Users\Desktop\Claude\Projects\kms\jarvis-luna"
+$Repo     = Split-Path -Parent $PSScriptRoot
 $Script   = Join-Path $Repo "automation\vault_sync.bat"
 
 if (-not (Test-Path $Script)) {

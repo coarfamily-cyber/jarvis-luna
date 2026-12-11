@@ -8,10 +8,10 @@ echo 🚀 Phase 26 MoE - Auto Push and Test
 echo ================================================================================
 echo.
 echo 📅 Timestamp: %date% %time%
-echo 📂 Repository: C:\Users\Desktop\Claude\Projects\kms
+echo 📂 Repository: %~dp0
 echo.
 
-cd /d C:\Users\Desktop\Claude\Projects\kms
+cd /d "%~dp0"
 
 echo ✅ Step 1: Git Status
 git status --short

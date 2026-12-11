@@ -8,8 +8,11 @@ JARVIS 최종 푸시 스크립트
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+os.chdir(REPO_PATH)
 
 print("=" * 70)
 print("🚀 JARVIS GitHub 최종 푸시 - Obsidian 실시간 동기화 완성")

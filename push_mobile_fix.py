@@ -6,8 +6,12 @@
 import subprocess
 import os
 from datetime import datetime
+from pathlib import Path
 
-os.chdir(r'C:\Users\Desktop\Claude\Projects\kms')
+# H-7: 하드코딩 Windows 절대경로 제거. 파일 위치 기준으로 저장소 루트를 구한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+
+os.chdir(REPO_PATH)
 
 print("=" * 70)
 print("📱 모바일 이미지 박스 여백 제거 - GitHub 푸시")

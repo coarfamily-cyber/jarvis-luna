@@ -1,6 +1,7 @@
 # ZIP 파일 압축 해제 스크립트
 
-$kmsPath = "C:\Users\Desktop\Claude\Projects\kms"
+# H-7: 저장소 경로는 스크립트 자신의 위치($PSScriptRoot)로 구한다. 하드코딩 절대경로 금지.
+$kmsPath = $PSScriptRoot
 $zipFiles = @(
     "stuffed-dog-digital-clone.zip",
     "stuffed-dog-digital-1to1-style-v2.zip"

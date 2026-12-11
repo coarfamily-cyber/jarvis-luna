@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import os
+import sys
+from pathlib import Path
 from PIL import Image
 
-path = r'C:\Users\Desktop\Claude\Projects\kms\images\mascot-main.png'
+# H-7: 하드코딩 Windows 경로를 파일 위치 기준으로 교체한다.
+REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
+path = REPO_PATH / "images" / "mascot-main.png"
+
+# H-7: 이미지 파일이 없으면 open() 크래시 대신 명확히 알리고 중단한다.
+if not path.exists():
+    print(f"❌ 이미지 파일 없음: {path}")
+    sys.exit(1)
 
 # 이미지 열기
 img = Image.open(path)

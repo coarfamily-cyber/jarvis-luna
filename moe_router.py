@@ -290,7 +290,9 @@ class MoEWithAuxiliaryLoss(nn.Module):
         output, metrics = self.moe_gate(hidden_states, training)
 
         # Compute auxiliary loss
-        aux_loss = self._compute_auxiliary_loss(metrics) if training else torch.tensor(0.0)
+        # H-13 잔여: training=False일 때 CPU 텐서(torch.tensor(0.0))를 만들면
+        # CUDA 모델과 합산 시 장치 불일치가 난다. 입력과 같은 장치로 만든다.
+        aux_loss = self._compute_auxiliary_loss(metrics) if training else torch.tensor(0.0, device=hidden_states.device)
 
         return output, metrics, aux_loss
 
