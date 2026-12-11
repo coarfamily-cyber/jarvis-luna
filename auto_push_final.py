@@ -152,7 +152,7 @@ def git_commit():
     if result["success"]:
         print(f"   ✅ Commit created successfully")
         return True
-    elif "nothing to commit" in result.stdout or "nothing to commit" in result.stderr:
+    elif "nothing to commit" in (result.get("stdout") or "") or "nothing to commit" in (result.get("stderr") or ""):
         print(f"   ⓘ  Files already up to date (nothing to commit)")
         return True  # Not a failure, just already committed
     else:
@@ -171,12 +171,13 @@ def git_pull():
     if result["success"]:
         print(f"   ✅ Pull successful")
         return True
-    elif "Already up to date" in result.stdout:
+    elif "Already up to date" in (result.get("stdout") or ""):
         print(f"   ✅ Already up to date")
         return True
     else:
-        print(f"   ⚠️  Pull encountered issues (may be normal)")
-        return True  # Continue anyway
+        print(f"   ❌ Pull failed (returncode {result['returncode']})")
+        # H-2: pull 실패를 성공으로 보고하지 않는다. 이후 단계를 중단한다.
+        return False
 
 def git_push():
     """Push to GitHub"""
@@ -191,7 +192,7 @@ def git_push():
         print(f"\n   🎉 PUSH SUCCESSFUL!")
         print(f"   ✅ Phase 26 MoE pushed to GitHub")
         return True
-    elif "rejected" in result.stdout or "rejected" in result.stderr:
+    elif "rejected" in (result.get("stdout") or "") or "rejected" in (result.get("stderr") or ""):
         print(f"   ⚠️  Push rejected - attempting rebase recovery...")
 
         # Try pull --rebase and push again
@@ -252,9 +253,9 @@ def run_tests():
         print(f"\n   ✅ Tests completed successfully")
         return True
     else:
-        print(f"\n   ⚠️  Tests completed with status code {result['returncode']}")
-        # Don't fail overall if tests have issues - the push already succeeded
-        return True
+        print(f"\n   ❌ Tests FAILED (status code {result['returncode']}) - aborting before push")
+        # H-2: 테스트 실패를 성공으로 보고하지 않는다. 푸시 전에 중단한다.
+        return False
 
 def print_summary(results):
     """Print final summary"""
@@ -268,10 +269,10 @@ def print_summary(results):
         ("Git 상태", results.get("git_status")),
         ("파일 스테이징", results.get("git_add")),
         ("커밋 생성", results.get("git_commit")),
+        ("테스트 실행", results.get("run_tests")),
         ("변경사항 동기화", results.get("git_pull")),
         ("GitHub 푸시 ⭐", results.get("git_push")),
         ("푸시 검증", results.get("verify_push")),
-        ("테스트 실행", results.get("run_tests")),
     ]
 
     for step_name, status in steps:
@@ -324,19 +325,40 @@ def main():
 
     results = {}
 
-    # Execute steps
+    # Execute steps — H-2: 테스트를 푸시 "전"에 실행하고, 실패한 단계가
+    # 있으면 즉시 중단한다 (실패한 코드를 main에 올리지 않는다).
+    def _run_step(name, fn):
+        ok = fn()
+        if not ok:
+            print_header(f"❌ {name} 실패 - Stopping")
+        return ok
+
     results["verify_files"] = verify_files()
     if not results["verify_files"]:
         print_header("❌ 파일 확인 실패 - Stopping")
         return 1
 
-    results["git_status"] = git_status()
-    results["git_add"] = git_add()
-    results["git_commit"] = git_commit()
-    results["git_pull"] = git_pull()
-    results["git_push"] = git_push()  # 핵심!
-    results["verify_push"] = verify_push()
-    results["run_tests"] = run_tests()
+    results["git_status"] = _run_step("Git 상태 확인", git_status)
+    if not results["git_status"]:
+        return 1
+    results["git_add"] = _run_step("파일 스테이징", git_add)
+    if not results["git_add"]:
+        return 1
+    results["git_commit"] = _run_step("커밋 생성", git_commit)
+    if not results["git_commit"]:
+        return 1
+    results["run_tests"] = _run_step("테스트 실행", run_tests)
+    if not results["run_tests"]:
+        return 1
+    results["git_pull"] = _run_step("변경사항 동기화", git_pull)
+    if not results["git_pull"]:
+        return 1
+    results["git_push"] = _run_step("GitHub 푸시", git_push)  # 핵심!
+    if not results["git_push"]:
+        return 1
+    results["verify_push"] = _run_step("푸시 검증", verify_push)
+    if not results["verify_push"]:
+        return 1
 
     # Print summary
     all_passed = print_summary(results)

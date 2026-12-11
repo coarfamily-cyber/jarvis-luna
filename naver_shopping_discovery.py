@@ -10,7 +10,10 @@
 """
 
 import json
+import sys
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 from datetime import datetime
 from pathlib import Path
 from bs4 import BeautifulSoup
@@ -49,6 +52,23 @@ class NaverShoppingDiscovery:
             "뷰티 & 스킨케어": "beauty"
         }
 
+        self.session = self._build_session()
+
+    @staticmethod
+    def _build_session():
+        """429·5xx에 백오프 재시도를 적용한 requests 세션 (M-3)."""
+        session = requests.Session()
+        retry = Retry(
+            total=3,
+            backoff_factor=1,
+            status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET"],
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        session.mount("http://", adapter)
+        session.mount("https://", adapter)
+        return session
+
     def crawl_naver_shopping(self):
         """네이버 쇼핑 크롤링"""
         logger.info(f"🏪 네이버 쇼핑 {TARGET_CATEGORY} 웹사이트 크롤링 시작...")
@@ -66,7 +86,8 @@ class NaverShoppingDiscovery:
             for category_name, url in urls.items():
                 try:
                     logger.info(f"  📊 {category_name} 크롤링 중...")
-                    response = requests.get(url, headers=headers, timeout=10)
+                    # M-3: 재시도 세션으로 요청한다 (429·5xx 백오프).
+                    response = self.session.get(url, headers=headers, timeout=10)
                     response.encoding = 'utf-8'
 
                     if response.status_code == 200:
@@ -300,6 +321,10 @@ class NaverShoppingDiscovery:
 
     def save_data(self):
         """데이터 저장"""
+        # M-3: 파싱 0건이면 저장하지 않고 실패로 종료한다 (빈 결과 저장 금지).
+        total = sum(data.get("count", 0) for data in self.data["categories"].values())
+        if total == 0:
+            raise SystemExit("수집 0건: 저장하지 않고 실패로 종료합니다.")
         filepath = Path('data/naver_shopping_products.json')
         filepath.parent.mkdir(parents=True, exist_ok=True)
 
@@ -317,6 +342,12 @@ class NaverShoppingDiscovery:
 
         # 1. 네이버 쇼핑 크롤링
         self.crawl_naver_shopping()
+
+        # M-3: 파싱 0건이면 분석·저장 전에 실패로 종료한다.
+        total_products = sum(data.get("count", 0) for data in self.data["categories"].values())
+        if total_products == 0:
+            logger.error("수집 0건: 네이버 쇼핑 파싱 실패로 종료합니다 (저장하지 않음).")
+            sys.exit(1)
 
         # 2. 베스트셀러 분석
         self.get_bestsellers()

@@ -5,6 +5,7 @@ ngrok HTTPS 터널링 URL 자동 감지 및 대시보드 업데이트
 """
 import subprocess
 import re
+import sys
 import time
 import os
 
@@ -31,11 +32,19 @@ if result.returncode != 0:
 print("✅ ngrok 설치됨!")
 print()
 
+# ngrok 공용 노출은 기본 off. 명시적 --expose 플래그가 있을 때만 실행한다.
+# (localhost:8001을 공용 인터넷에 노출하면 누구나 접근할 수 있다)
+if "--expose" not in sys.argv:
+    print("ℹ️ ngrok 공용 노출은 기본 비활성화 상태입니다.")
+    print("   노출하려면 --expose 플래그를 붙여 실행하세요: python auto_update_ngrok_url.py --expose")
+    sys.exit(0)
+
 # Step 2: ngrok 터널 시작
 print("🔗 localhost:8001 터널 시작 중...")
 print("   (이 창을 닫지 마세요)")
 print()
 
+proc = None  # Popen 실패 시 except에서 미정의 참조(UnboundLocalError) 방지
 try:
     # ngrok 프로세스 시작
     proc = subprocess.Popen(
@@ -85,10 +94,12 @@ try:
         proc.wait()
     else:
         print("❌ 터널 URL을 찾을 수 없습니다.")
-        proc.terminate()
+        if proc is not None:
+            proc.terminate()
 
 except KeyboardInterrupt:
     print("\n🛑 터널링 중단됨")
-    proc.terminate()
+    if proc is not None:
+        proc.terminate()
 except Exception as e:
     print(f"❌ 오류: {e}")

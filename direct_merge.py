@@ -5,6 +5,7 @@ Stuffed Dog Digital + JARVIS LUNA 디자인 병합
 import zipfile
 import os
 import re
+import sys
 
 base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
 
@@ -15,30 +16,35 @@ zip_path = os.path.join(base_dir, "stuffed-dog-digital-clone.zip")
 html_content = None
 css_content = None
 
-with zipfile.ZipFile(zip_path, 'r') as z:
-    all_files = z.namelist()
+try:
+    with zipfile.ZipFile(zip_path, 'r') as z:
+        all_files = z.namelist()
 
-    # index.html 찾기
-    html_candidates = [f for f in all_files if 'index.html' in f.lower()]
-    if not html_candidates:
-        html_candidates = [f for f in all_files if f.endswith('.html')]
+        # index.html 찾기
+        html_candidates = [f for f in all_files if 'index.html' in f.lower()]
+        if not html_candidates:
+            html_candidates = [f for f in all_files if f.endswith('.html')]
 
-    # CSS 찾기
-    css_files = [f for f in all_files if f.endswith('.css')]
+        # CSS 찾기
+        css_files = [f for f in all_files if f.endswith('.css')]
 
-    if html_candidates:
-        try:
-            html_content = z.read(html_candidates[0]).decode('utf-8')
-            print(f"✅ HTML 추출: {html_candidates[0]}")
-        except Exception as e:
-            print(f"⚠️ HTML 읽기 실패: {e}")
+        if html_candidates:
+            try:
+                html_content = z.read(html_candidates[0]).decode('utf-8')
+                print(f"✅ HTML 추출: {html_candidates[0]}")
+            except Exception as e:
+                print(f"⚠️ HTML 읽기 실패: {e}")
 
-    if css_files:
-        try:
-            css_content = z.read(css_files[0]).decode('utf-8')
-            print(f"✅ CSS 추출: {css_files[0]}")
-        except Exception as e:
-            print(f"⚠️ CSS 읽기 실패: {e}")
+        if css_files:
+            try:
+                css_content = z.read(css_files[0]).decode('utf-8')
+                print(f"✅ CSS 추출: {css_files[0]}")
+            except Exception as e:
+                print(f"⚠️ CSS 읽기 실패: {e}")
+except FileNotFoundError:
+    print(f"❌ ZIP 파일 없음: {zip_path} — 디자인 추출을 건너뜁니다.")
+except zipfile.BadZipFile as e:
+    print(f"❌ 손상된 ZIP: {zip_path}: {e} — 디자인 추출을 건너뜁니다.")
 
 # Step 2: 색상 추출
 print("\n🎨 디자인 요소 분석...")
@@ -59,8 +65,12 @@ if css_content:
 
 # Step 3: 현재 JARVIS index.html 읽기
 jarvis_path = os.path.join(base_dir, "index.html")
-with open(jarvis_path, 'r', encoding='utf-8') as f:
-    jarvis_html = f.read()
+try:
+    with open(jarvis_path, 'r', encoding='utf-8') as f:
+        jarvis_html = f.read()
+except FileNotFoundError:
+    print(f"❌ index.html 없음: {jarvis_path} — 병합을 중단합니다.")
+    sys.exit(1)
 
 print(f"\n📖 현재 JARVIS LUNA: {len(jarvis_html)} bytes")
 
@@ -128,8 +138,12 @@ if '@keyframes bounce' in jarvis_html:
 
 # 저장
 output_path = os.path.join(base_dir, "index_enhanced.html")
-with open(output_path, 'w', encoding='utf-8') as f:
-    f.write(jarvis_html)
+try:
+    with open(output_path, 'w', encoding='utf-8') as f:
+        f.write(jarvis_html)
+except OSError as e:
+    print(f"❌ 출력 저장 실패: {output_path}: {e}")
+    sys.exit(1)
 
 print(f"\n✨ 완료!")
 print(f"📁 출력: {output_path}")

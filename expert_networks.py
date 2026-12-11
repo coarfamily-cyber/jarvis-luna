@@ -33,7 +33,7 @@ class DiagnosisExpert(nn.Module):
     - Vision Transformer for global reasoning
 
     Input: Medical images (chest X-ray, CT scan, etc.)
-    Output: Diagnosis predictions + attention maps
+    Output: Diagnosis predictions + embeddings
     """
 
     def __init__(
@@ -62,6 +62,10 @@ class DiagnosisExpert(nn.Module):
             self._make_conv_block(128, 256, 3),
             self._make_conv_block(256, 512, 2),
         )
+
+        # M-8: 입력 해상도와 무관하게 특징맵을 7x7로 맞춘다.
+        # 224x224 입력이면 기존과 동일하게 (batch, 512, 7, 7)이 된다.
+        self.adaptive_pool = nn.AdaptiveAvgPool2d((7, 7))
 
         # Vision Transformer head
         self.patch_embed = nn.Linear(512 * 7 * 7, hidden_dim)
@@ -112,11 +116,13 @@ class DiagnosisExpert(nn.Module):
 
         Returns:
             predictions: (batch_size, num_classes) - Diagnosis logits
-            attention_maps: (batch_size, height, width) - Attention visualization
+            embeddings: (batch_size, hidden_dim) - CLS token embeddings
+            features: (batch_size, 512, 7, 7) - CNN feature maps
         """
         # CNN feature extraction
-        features = self.cnn_stem(x)  # (batch, 64, 112, 112)
-        features = self.cnn_body(features)  # (batch, 512, 7, 7)
+        features = self.cnn_stem(x)  # (batch, 64, H/4, W/4)
+        features = self.cnn_body(features)  # (batch, 512, H/32, W/32)
+        features = self.adaptive_pool(features)  # (batch, 512, 7, 7) — 해상도 무관
 
         # Flatten and project
         batch_size = features.shape[0]
@@ -201,9 +207,6 @@ class DrugDesignExpert(nn.Module):
             GraphConvLayer(hidden_dim, hidden_dim, dropout=0.1)
             for _ in range(num_gnn_layers)
         ])
-
-        # Global readout (mean pooling)
-        self.readout = nn.AdaptiveAvgPool1d(1)
 
         # Prediction heads
         self.property_head = nn.Sequential(
@@ -383,7 +386,15 @@ class PatientPrognosisExpert(nn.Module):
             lstm_out = attn_layer(lstm_out)
 
         # Last hidden state
-        patient_embedding = lstm_out[:, -1, :]  # (batch, hidden_dim)
+        # M-8: mask가 있으면 패딩된 마지막 시점이 아니라 마지막 유효 시점을 쓴다.
+        # mask 관례: 1 = 실제 측정값, 0 = 패딩.
+        if mask is not None:
+            lengths = mask.sum(dim=1)  # (batch,) — 유효 시점 개수
+            last_idx = (lengths - 1).clamp(min=0)
+            batch_idx = torch.arange(lstm_out.size(0), device=lstm_out.device)
+            patient_embedding = lstm_out[batch_idx, last_idx, :]  # (batch, hidden_dim)
+        else:
+            patient_embedding = lstm_out[:, -1, :]  # (batch, hidden_dim)
 
         # Predictions
         mortality_logits = self.mortality_head(patient_embedding)  # (batch, 2)
@@ -416,6 +427,9 @@ class SimpleBERT(nn.Module):
     ):
         super().__init__()
 
+        # M-8: forward에서 seq_len을 자를 때 쓴다.
+        self.max_seq_len = max_seq_len
+
         self.embeddings = nn.Embedding(vocab_size, hidden_dim)
         self.position_embeddings = nn.Embedding(max_seq_len, hidden_dim)
 
@@ -445,16 +459,24 @@ class SimpleBERT(nn.Module):
             last_hidden_state: (batch, seq_len, hidden_dim)
             pooled_output: (batch, hidden_dim) - CLS token representation
         """
+        # M-8: 위치 임베딩 인덱스 초과를 막기 위해 max_seq_len으로 자른다.
+        if input_ids.shape[1] > self.max_seq_len:
+            input_ids = input_ids[:, :self.max_seq_len]
+            if attention_mask is not None:
+                attention_mask = attention_mask[:, :self.max_seq_len]
+
         seq_len = input_ids.shape[1]
         position_ids = torch.arange(seq_len, device=input_ids.device).unsqueeze(0)
 
         embeddings = self.embeddings(input_ids) + self.position_embeddings(position_ids)
 
+        # M-8: src_key_padding_mask는 불리언 패딩 마스크(True = 무시할 패딩)이다.
+        # attention_mask 관례(1 = 실제 토큰, 0 = 패딩)에 맞춰 변환한다.
+        padding_mask = None
         if attention_mask is not None:
-            # Convert attention mask to transformer format
-            attention_mask = (1.0 - attention_mask) * -10000.0
+            padding_mask = (attention_mask == 0)
 
-        hidden_states = self.transformer_encoder(embeddings, src_key_padding_mask=attention_mask)
+        hidden_states = self.transformer_encoder(embeddings, src_key_padding_mask=padding_mask)
 
         # CLS token pooling
         pooled_output = hidden_states[:, 0, :]

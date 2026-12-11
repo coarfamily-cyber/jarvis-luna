@@ -39,7 +39,11 @@ class GlobalDaisoDropshipping:
         }
 
     def get_exchange_rate(self):
-        """실시간 환율 KRW → USD"""
+        """실시간 환율 KRW → USD.
+
+        M-3: 실패 시 기본 환율로 조용히 대체하지 않고 중단한다.
+        기본 환율로 마진 계산을 계속하면 신뢰할 수 없는 마진이 나온다.
+        """
         logger.info("💱 실시간 환율 수집 중...")
 
         try:
@@ -48,29 +52,21 @@ class GlobalDaisoDropshipping:
                 "https://api.exchangerate-api.com/v4/latest/KRW",
                 timeout=5
             )
-            if response.status_code == 200:
-                data = response.json()
-                rate = data['rates']['USD']
-                self.data["exchange_rate"] = {
-                    "KRW_to_USD": rate,
-                    "timestamp": self.now.replace(tzinfo=None).isoformat() + "Z" if hasattr(self.now, 'tzinfo') and self.now.tzinfo else self.now.isoformat() + "Z",
-                    "verified": True
-                }
-                logger.info(f"✅ 환율: 1 KRW = {rate:.6f} USD")
-                return rate
         except Exception as e:
-            logger.warning(f"⚠️ 환율 API 오류: {e}")
-
-        # 기본값 (약 0.00075 USD per KRW)
-        default_rate = 0.00075
+            raise RuntimeError(f"환율 API 호출 실패: {e}") from e
+        if response.status_code != 200:
+            raise RuntimeError(f"환율 API 실패: HTTP {response.status_code}")
+        try:
+            rate = response.json()['rates']['USD']
+        except (KeyError, TypeError, ValueError) as e:
+            raise RuntimeError(f"환율 API 응답 파싱 실패: {e}") from e
         self.data["exchange_rate"] = {
-            "KRW_to_USD": default_rate,
+            "KRW_to_USD": rate,
             "timestamp": self.now.replace(tzinfo=None).isoformat() + "Z" if hasattr(self.now, 'tzinfo') and self.now.tzinfo else self.now.isoformat() + "Z",
-            "verified": False,
-            "note": "Default rate (API failed)"
+            "verified": True
         }
-        logger.info(f"📌 기본 환율 사용: 1 KRW = {default_rate} USD")
-        return default_rate
+        logger.info(f"✅ 환율: 1 KRW = {rate:.6f} USD")
+        return rate
 
     def analyze_korea_daiso_products(self):
         """한국 다이소 제품 분석"""
@@ -324,17 +320,21 @@ class GlobalDaisoDropshipping:
                             "trend": "상승" if interest[keyword].iloc[-1] > interest[keyword].iloc[0] else "하락",
                             "verified": True
                         })
-                except:
-                    pass
+                except Exception as e:
+                    # M-3: 키워드별 실패를 조용히 넘기지 않고 기록한다.
+                    logger.warning(f"  ⚠️ 트렌드 수집 실패 ({keyword}): {e}")
 
             self.data["usa_market"]["trends"] = trends_data
-            logger.info(f"✅ {len(trends_data)}개 트렌드 수집")
+            if trends_data:
+                logger.info(f"✅ {len(trends_data)}개 트렌드 수집")
+            else:
+                logger.warning("⚠️ 트렌드 0건 수집 (실패를 빈 결과로 기록)")
 
-        except ImportError:
-            logger.warning("⚠️ pytrends 설치 필요")
-            self.data["usa_market"]["trends"] = [
-                {"keyword": "dollar store products", "interest": "높음", "trend": "상승"}
-            ]
+        except Exception as e:
+            # M-3: pytrends 실패 시 하드코딩 트렌드를 넣지 않는다.
+            # 실패를 빈 트렌드로 기록하고, 마진 분석 등 나머지 결과는 유지한다.
+            logger.error(f"⚠️ Google Trends 분석 실패: {e} (트렌드 없이 계속)")
+            self.data["usa_market"]["trends"] = []
 
     def save_data(self):
         """데이터 저장"""

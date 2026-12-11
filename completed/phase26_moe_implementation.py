@@ -9,6 +9,7 @@ import numpy as np
 import json
 import time
 from datetime import datetime
+from pathlib import Path
 from typing import List, Dict, Tuple
 
 class MoEExpert:
@@ -25,7 +26,8 @@ class MoEExpert:
         # 실제로는 신경망 모델이지만, 시뮬레이션으로 구현
         time.sleep(0.05)  # 50ms 지연
         response = f"[{self.name}] {query}에 대한 분석"
-        confidence = self.accuracy + np.random.normal(0, 0.02)
+        # M-7: 정규분포 노이즈를 더하면 1.0을 넘을 수 있으므로 [0, 1]로 클램프한다.
+        confidence = min(1.0, max(0.0, self.accuracy + np.random.normal(0, 0.02)))
         return response, confidence, time.time()
 
 class MoERouter:
@@ -132,13 +134,17 @@ class MoERouter:
         total_processed = sum(e.processed for e in all_experts)
         avg_accuracy = np.mean([e.accuracy for e in all_experts])
 
+        # M-7: 라우팅 기록이 없으면 np.mean([])이 NaN이 되므로 None을 반환한다.
+        avg_response_time = (
+            round(np.mean([r['response_time'] for r in self.routing_history]), 3)
+            if self.routing_history else None
+        )
+
         return {
             'total_requests': len(self.routing_history),
             'total_processed': total_processed,
             'avg_accuracy': round(avg_accuracy, 3),
-            'avg_response_time': round(
-                np.mean([r['response_time'] for r in self.routing_history]), 3
-            ),
+            'avg_response_time': avg_response_time,
             'experts_stats': [
                 {
                     'name': e.name,
@@ -226,6 +232,8 @@ if __name__ == '__main__':
     report = generate_phase26_report(stats)
 
     # 저장
+    # M-7: data/ 디렉터리가 없으면 저장 단계에서 실패하므로 미리 만든다.
+    Path('./data').mkdir(parents=True, exist_ok=True)
     with open('./data/phase26_results.json', 'w', encoding='utf-8') as f:
         json.dump({
             'report': report,

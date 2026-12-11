@@ -50,8 +50,9 @@ def main() -> int:
     pushed_local = False
     if staged.returncode != 0:
         stamp = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
-        run("git", "commit", "-m", "Obsidian 볼트 편집 %s KST" % stamp)
-        pushed_local = True
+        commit = run("git", "commit", "-m", "Obsidian 볼트 편집 %s KST" % stamp)
+        # H-2: 커밋이 실제로 성공했을 때만 push 대상으로 표시한다.
+        pushed_local = commit.returncode == 0
 
     # 2) 원격 반영분 내려받기 (편집 중이던 다른 파일은 autostash로 보존)
     run("git", "fetch", "origin", "main")

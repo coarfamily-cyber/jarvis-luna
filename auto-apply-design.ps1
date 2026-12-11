@@ -22,7 +22,7 @@ Write-Host "✅ 커밋 완료" -ForegroundColor Green
 
 # Step 4: GitHub 푸시
 Write-Host "4️⃣  GitHub 푸시 중..." -ForegroundColor Yellow
-git push --force-with-lease origin main:master
+git push origin main
 Write-Host "✅ GitHub 푸시 완료" -ForegroundColor Green
 
 # 완료 보고

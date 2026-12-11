@@ -51,6 +51,8 @@ try:
         try:
             print(f"📥 다운로드 {idx}: {full_url[:80]}...")
             img_response = requests.get(full_url, timeout=10)
+            # 상태코드 검사: 404 등 에러 페이지가 .png로 저장되는 것을 막는다.
+            img_response.raise_for_status()
 
             # 파일 저장
             file_path = os.path.join(images_dir, f"{idx}.png")

@@ -7,6 +7,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 from typing import List, Dict, Tuple
 import numpy as np
 
@@ -304,6 +305,8 @@ if __name__ == '__main__':
     stats = benchmark_phase28()
     report = generate_phase28_report(stats)
 
+    # M-7: data/ 디렉터리가 없으면 저장 단계에서 실패하므로 미리 만든다.
+    Path('./data').mkdir(parents=True, exist_ok=True)
     with open('./data/phase28_results.json', 'w', encoding='utf-8') as f:
         json.dump({
             'report': report,
