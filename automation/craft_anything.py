@@ -20,6 +20,7 @@ Usage:
 import sys
 import os
 import re
+from html import escape as html_escape
 import json
 import shutil
 import urllib.request
@@ -56,8 +57,13 @@ def fetch_target_info(url, timeout=15):
             )
         }
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        html = resp.read().decode("utf-8", errors="replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            html = resp.read().decode("utf-8", errors="replace")
+    except Exception as e:
+        # M-6: 네트워크 실패 시 study 자체가 원인 불명으로 크래시나지 않게,
+        # 원인을 담은 예외를 전파한다.
+        raise RuntimeError(f"대상 페이지 수집 실패: {url}: {e}") from e
 
     # Extract title
     title_m = re.search(r"<title>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
@@ -108,6 +114,68 @@ def fetch_target_info(url, timeout=15):
     }
 
 
+_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+_RGB_RE = re.compile(r"^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+\s*)?\)$")
+
+
+def _safe_color(value, default="#0f172a"):
+    """CSS 색상값만 허용한다. 그 외 문자열은 CSS 삽입을 막기 위해 기본값으로 바꾼다."""
+    if isinstance(value, str):
+        v = value.strip()
+        if _COLOR_RE.match(v) or _RGB_RE.match(v):
+            return v
+    return default
+
+
+def normalize_study_data(raw, target="", mode="clean-room"):
+    """study 결과를 내부 표준 스키마로 정규화한다 (M-6).
+
+    공식 CLI 반환값은 스키마가 달라 structure/extracted_styles 키가 없을 수
+    있으므로, 없는 키는 기본값으로 채워 KeyError가 나지 않게 한다.
+    색상값은 CSS에 안전하게 들어갈 수 있는 값만 남긴다.
+    """
+    if not isinstance(raw, dict):
+        raw = {"output": str(raw)}
+    structure = raw.get("structure") if isinstance(raw.get("structure"), dict) else {}
+    styles = raw.get("extracted_styles") if isinstance(raw.get("extracted_styles"), dict) else {}
+
+    all_colors = styles.get("primary_colors") or raw.get("colors") or []
+    if not isinstance(all_colors, list):
+        all_colors = []
+    all_colors = [c for c in (_safe_color(c, None) for c in all_colors) if c]
+
+    headings = styles.get("headings_sample") or []
+    if not isinstance(headings, list):
+        headings = []
+    headings = [h for h in headings if isinstance(h, str)][:5]
+
+    title = structure.get("title") or raw.get("title") or target or "Untitled"
+    description = structure.get("description") or raw.get("description") or ""
+
+    return {
+        "target": target or (raw.get("target") if isinstance(raw.get("target"), str) else ""),
+        "mode": mode,
+        "studied_at": raw.get("studied_at") if isinstance(raw.get("studied_at"), str) else datetime.now().isoformat(),
+        "breakpoints": raw.get("breakpoints") if isinstance(raw.get("breakpoints"), list) else [
+            {"width": 1440, "label": "Desktop", "layout": "full-width grid/flex container"},
+            {"width": 768, "label": "Tablet", "layout": "2-column responsive flow"},
+            {"width": 390, "label": "Mobile (iPhone/Galaxy)", "layout": "single-column sticky CTA flow"},
+        ],
+        "extracted_styles": {
+            "primary_colors": all_colors[:6],
+            "accent_colors": all_colors[6:12],
+            "font_families": [f for f in (styles.get("font_families") or raw.get("fonts") or []) if isinstance(f, str)][:6],
+            "headings_sample": headings,
+        },
+        "structure": {
+            "title": str(title),
+            "description": str(description),
+            "image_count": structure.get("image_count") if isinstance(structure.get("image_count"), int) else 0,
+            "headings_count": structure.get("headings_count") if isinstance(structure.get("headings_count"), int) else len(headings),
+        },
+    }
+
+
 def study_target(target, mode="clean-room"):
     """
     Study phase: Inspects target page across 3 responsive breakpoints (1440px, 768px, 390px).
@@ -123,7 +191,9 @@ def study_target(target, mode="clean-room"):
             cmd.append("--clean-room")
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, check=True)
-            return json.loads(res.stdout) if res.stdout.startswith("{") else {"output": res.stdout}
+            raw = json.loads(res.stdout) if res.stdout.strip().startswith("{") else {"output": res.stdout}
+            # M-6: CLI 결과를 내부 표준 스키마로 정규화한다.
+            return normalize_study_data(raw, target, mode)
         except Exception as e:
             print(f"  [Notice] CLI execution failed ({e}), using built-in clean-room parser.")
 
@@ -156,7 +226,8 @@ def study_target(target, mode="clean-room"):
     print(f"  -> Detected Palette: {', '.join(info['colors'][:5])}")
     print(f"  -> Fonts: {', '.join(info['fonts'])}")
     print(f"  -> Key Headings: {len(info['headings'])} detected")
-    return study_result
+    # M-6: 내장 파서 결과도 표준 스키마로 정규화해 반환 계약을 통일한다.
+    return normalize_study_data(study_result, target, mode)
 
 
 def check_likeness(target_info, build_html):
@@ -168,7 +239,11 @@ def check_likeness(target_info, build_html):
     differences = []
 
     # Check title alignment
-    if target_info.get("title") and target_info["title"].lower() in build_html.lower():
+    # M-6: 제목은 structure.title에 있다 (표준 스키마). 구버전/CLI 직전달용
+    # 최상위 title 키도 함께 본다.
+    structure = target_info.get("structure") if isinstance(target_info.get("structure"), dict) else {}
+    title = target_info.get("title") or structure.get("title") or ""
+    if title and title.lower() in build_html.lower():
         score += 4.0
     else:
         differences.append("Title or brand headline not fully aligned.")
@@ -212,29 +287,50 @@ def check_likeness(target_info, build_html):
     }
 
 
-def generate_cleanroom_html(study_data, prompt):
+def generate_cleanroom_html(study_data, prompt=""):
     """
     Build phase: Generates a complete standalone modern HTML/CSS/JS page
     mirroring the studied target's structure, typography, and responsive layout.
+
+    M-6: study_data는 normalize_study_data()로 표준 스키마를 보장하므로
+    키가 없어도 KeyError가 나지 않는다. 삽입값은 html_escape()로 이스케이프하고
+    색상값은 _safe_color()로 검증한다.
+    prompt은 고정 템플릿의 생성을 조종하지 않으므로, 생성물 head에 메타 태그로
+    기록하고 대상 설명이 없을 때 히어로 부제목의 대체값으로 쓴다.
     """
-    title = study_data["structure"]["title"]
-    colors = study_data["extracted_styles"]["primary_colors"]
-    primary_color = colors[0] if colors else "#0f172a"
-    accent_color = colors[1] if len(colors) > 1 else "#3b82f6"
+    if not isinstance(study_data, dict):
+        study_data = {}
+    target_raw = study_data.get("target") if isinstance(study_data.get("target"), str) else ""
+    study_data = normalize_study_data(study_data, target_raw)
+    structure = study_data["structure"]
+    styles = study_data["extracted_styles"]
+
+    title_raw = structure["title"]
+    title = html_escape(title_raw)
+    brand_title = html_escape(title_raw[:20])
+    target = html_escape(study_data["target"])
+    colors = styles["primary_colors"]
+    primary_color = _safe_color(colors[0], "#0f172a") if colors else "#0f172a"
+    accent_color = _safe_color(colors[1], "#3b82f6") if len(colors) > 1 else "#3b82f6"
     bg_color = "#ffffff" if not any(c.lower() in ["#000", "#000000", "#0a0a0a", "#111"] for c in colors[:3]) else "#0a0a0a"
     text_color = "#111827" if bg_color == "#ffffff" else "#f9fafb"
 
-    headings = study_data["extracted_styles"]["headings_sample"]
-    hero_headline = headings[0] if headings else title
-    sub_headline = headings[1] if len(headings) > 1 else study_data["structure"]["description"] or "JARVIS LUNA AI-Engineered Exact Rebuild"
+    headings = styles["headings_sample"]
+    hero_headline = html_escape(headings[0] if headings else title_raw)
+    sub_headline = html_escape(
+        headings[1] if len(headings) > 1
+        else structure["description"] or str(prompt or "") or "JARVIS LUNA AI-Engineered Exact Rebuild"
+    )
+    prompt_meta = html_escape(str(prompt or ""), quote=True)
 
     html = f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="craft-prompt" content="{prompt_meta}">
     <title>{title} - Clean-Room Rebuild</title>
-    <!-- Craft Anything Rebuild Engine | Target: {study_data['target']} -->
+    <!-- Craft Anything Rebuild Engine | Target: {target} -->
     <style>
         :root {{
             --primary: {primary_color};
@@ -462,7 +558,7 @@ def generate_cleanroom_html(study_data, prompt):
 <body>
     <header>
         <div class="brand">
-            <span>{title[:20]}</span>
+            <span>{brand_title}</span>
             <span class="badge-craft">Clean-Room Rebuilt</span>
         </div>
         <nav>
@@ -503,7 +599,7 @@ def generate_cleanroom_html(study_data, prompt):
 
     <footer>
         <p>Rebuilt with Craft Anything Engine & JARVIS LUNA Automation Factory</p>
-        <p style="margin-top: 0.5rem; font-size: 0.75rem;">Original Target: {study_data['target']}</p>
+        <p style="margin-top: 0.5rem; font-size: 0.75rem;">Original Target: {target}</p>
     </footer>
 </body>
 </html>
@@ -584,6 +680,7 @@ def main():
         print("Usage:")
         print("  python automation/craft_anything.py rebuild <url> [--prompt '...'] [--output '...']")
         print("  python automation/craft_anything.py study <url>")
+        print("  python automation/craft_anything.py check <url> <built_html>")
         sys.exit(1)
 
     cmd = sys.argv[1].lower()
@@ -609,6 +706,15 @@ def main():
                 output = sys.argv[idx + 1]
 
         rebuild_pipeline(target, prompt=prompt, output_path=output, mode=mode)
+    elif cmd == "check" and len(sys.argv) >= 4:
+        # M-6: 독스트링에 문서화된 check 명령을 구현한다.
+        target = sys.argv[2]
+        built_path = Path(sys.argv[3])
+        study_data = study_target(target)
+        built_html = built_path.read_text(encoding="utf-8")
+        result = check_likeness(study_data, built_html)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        sys.exit(0 if result["is_acceptable"] else 1)
     else:
         print(f"Unknown command: {cmd}")
         sys.exit(1)

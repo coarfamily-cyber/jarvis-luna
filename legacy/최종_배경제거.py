@@ -34,8 +34,10 @@ for i in range(1, 17):
         edges = np.array(edges)
 
         # 가장 흔한 색상 찾기 (배경 색상)
-        from scipy.stats import mode
-        bg_color = mode(edges.reshape(-1, 3), axis=0).mode[0]
+        # 미선언 scipy 의존성을 제거하고 numpy만으로 구한다.
+        edge_pixels = edges.reshape(-1, 3)
+        values, counts = np.unique(edge_pixels, axis=0, return_counts=True)
+        bg_color = values[counts.argmax()]
 
         print(f"\n   배경색: RGB{tuple(bg_color)}", end="")
 
@@ -56,9 +58,11 @@ for i in range(1, 17):
         # 배경 투명화
         data[mask, 3] = 0
 
-        # 저장
+        # 저장 (원본 제자리 덮어쓰기 금지: 임시 파일 후 교체)
         result_img = Image.fromarray(data, 'RGBA')
-        result_img.save(image_path)
+        tmp_path = image_path + ".tmp.png"
+        result_img.save(tmp_path)
+        os.replace(tmp_path, image_path)
 
         print(" ✅")
 

@@ -11,6 +11,7 @@ Capabilities:
 """
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -38,7 +39,10 @@ class AgentDesktopEngine:
         """Execute action without stealing user focus."""
         logger.info(f"Agent Desktop Action: app={app_name}, action={action}, payload={payload[:60]}...")
 
-        status = "executed"
+        # H-8: 실제로 실행하지 않으므로 "executed"가 아니라 시뮬레이션 상태로 기록한다.
+        # 이 엔진은 데스크톱 앱을 실행하지 않는다 (ps_script 문자열만 만들 뿐
+        # subprocess.run 호출이 없다). 실행 기능을 연결하지 않는다.
+        status = "simulated_not_executed"
         details = ""
 
         if self.os_type == "Windows":
@@ -53,19 +57,21 @@ class AgentDesktopEngine:
                 details = "Written to background temp note and launched notepad"
             elif app_name.lower() in ["browser", "chrome", "edge"]:
                 ps_script = f"Start-Process '{payload}'"
-                details = f"Navigated browser in background to {payload}"
+                details = f"Navigated browser in background to {payload[:60]}"
             else:
-                details = f"Command queued for {app_name}: {payload}"
+                details = f"Command queued for {app_name}: {payload[:60]}"
         else:
             # POSIX / Headless server fallback
-            details = f"POSIX Background task for {app_name} [{action}]: {payload}"
+            details = f"POSIX Background task for {app_name} [{action}]: {payload[:60]}"
 
         record = {
             "timestamp": datetime.now().isoformat(),
             "os": self.os_type,
             "app": app_name,
             "action": action,
-            "payload": payload,
+            # H-8: 로그 JSON에 payload 전문을 저장하지 않는다. 해시 + 앞 60자만 둔다.
+            "payload_sha256": hashlib.sha256(payload.encode("utf-8", "replace")).hexdigest(),
+            "payload_preview": payload[:60],
             "status": status,
             "details": details,
             "mouse_hijacked": False,

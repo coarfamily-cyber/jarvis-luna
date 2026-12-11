@@ -7,6 +7,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 from typing import List, Dict, Tuple
 import numpy as np
 
@@ -123,10 +124,16 @@ class NeuroSymbolicAI:
 
         # Step 3: 신경망 유사도 확인
         similar_concepts = self.embedding.decode(embedding)
-        conf_neural = 0.8 + (np.linalg.norm(embedding) * 0.1)
+        # M-7: 임베딩 노름이 커지면 1.0을 넘을 수 있으므로 상한을 둔다.
+        conf_neural = min(1.0, 0.8 + (np.linalg.norm(embedding) * 0.1))
 
         # Step 4: 하이브리드 결합 (규칙 70%, 신경망 30%)
-        final_confidence = conf_symbolic * 0.7 + conf_neural * 0.3
+        # M-7: 규칙이 하나도 매칭되지 않으면 "진단 없음 + 신뢰도 있음"이
+        # 되지 않게 confidence를 0.0으로 둔다.
+        if diagnosis_symbolic is None:
+            final_confidence = 0.0
+        else:
+            final_confidence = conf_symbolic * 0.7 + conf_neural * 0.3
 
         # Step 5: 설명 생성
         explanation = {
@@ -191,7 +198,11 @@ def benchmark_phase27():
         print(f"   유사개념: {result['explanation']['similar_concepts']}")
 
     # 최종 통계
-    accuracy = sum(1 for d in ai.decisions if d['diagnosis'] is not None) / len(ai.decisions)
+    # M-7: "진단 있음" 비율이 아니라 기대 진단과 일치하는 비율로 집계한다.
+    accuracy = sum(
+        1 for d, (_, exp) in zip(ai.decisions, test_cases)
+        if d['diagnosis'] == exp
+    ) / len(ai.decisions)
     avg_confidence = sum(d['confidence'] for d in ai.decisions) / len(ai.decisions)
     explainability = ai.get_explainability_score()
 
@@ -235,6 +246,8 @@ if __name__ == '__main__':
     report = generate_phase27_report(stats)
 
     # 저장
+    # M-7: data/ 디렉터리가 없으면 저장 단계에서 실패하므로 미리 만든다.
+    Path('./data').mkdir(parents=True, exist_ok=True)
     with open('./data/phase27_results.json', 'w', encoding='utf-8') as f:
         json.dump({
             'report': report,

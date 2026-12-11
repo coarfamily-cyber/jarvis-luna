@@ -7,6 +7,7 @@ inci_converter.py - FULL FILE v3 - 최종 수정본 전체코드
 """
 
 import json
+import os
 from pathlib import Path
 
 DATA_PATH = Path("data/daiso_real/daiso_gosi.json")
@@ -92,16 +93,15 @@ KR_TO_INCI = {
     "피리독신": "Pyridoxine",
     "리보플라빈": "Riboflavin",
     "티아민에이치씨엘": "Thiamine HCl",
-    "폴리글리세릴-10라우레이트": "Polyglyceryl-10 Laurate",
-    "암모늄아크릴로일다이메틸타우레이트/브이피코폴리머": "Ammonium Acryloyldimethyltaurate/VP Copolymer",
+    "메틸프로판다이올": "Methylpropanediol",
+    "폴리글리세릴-3다이스테아레이트": "Polyglyceryl-3 Distearate",
     "알진": "Algin",
     "인도멀구슬나무꽃추출물": "Melia Azadirachta Flower Extract",
     "홀리바질잎추출물": "Ocimum Sanctum Leaf Extract",
     "인도멀구슬나무잎추출물": "Melia Azadirachta Leaf Extract",
     "울금뿌리추출물": "Curcuma Longa (Turmeric) Root Extract",
     "참산호말추출물": "Corallina Officinalis Extract",
-    "메틸프로판다이올": "Methylpropanediol",
-    "폴리글리세릴-3다이스테아레이트": "Polyglyceryl-3 Distearate",
+    "암모늄아크릴로일다이메틸타우레이트/브이피코폴리머": "Ammonium Acryloyldimethyltaurate/VP Copolymer",
     "세테아릴알코올": "Cetearyl Alcohol",
     "하이드록시아세토페논": "Hydroxyacetophenone",
     "글리세릴스테아레이트시트레이트": "Glyceryl Stearate Citrate",
@@ -111,7 +111,6 @@ KR_TO_INCI = {
     "광곽향오일": "Pogostemon Cablin Oil",
     "글리세레스-26": "Glycereth-26",
     "C12-14알케스-12": "C12-14 Alketh-12",
-    "다이소듐이디티에이": "Disodium EDTA",
     "황련뿌리추출물": "Coptis Japonica Root Extract",
     "말토덱스트린": "Maltodextrin",
     "치자추출물": "Gardenia Florida Fruit Extract",
@@ -160,8 +159,18 @@ def generate_us_label():
         print(f"❌ 파일 없음: {DATA_PATH}")
         return {}
 
-    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"❌ 파일 읽기 실패: {DATA_PATH}: {e}")
+        return {}
+    if not isinstance(data, dict):
+        print(f"❌ 데이터 구조 오류: {DATA_PATH} (dict 아님)")
+        return {}
     items = data.get("items", {})
+    if not isinstance(items, dict):
+        print(f"❌ 데이터 구조 오류: {DATA_PATH} (items가 dict 아님)")
+        return {}
 
     print(f"📦 등록후보 S: {len(items)}개")
 
@@ -193,7 +202,8 @@ def generate_us_label():
             "warnings_kr": info.get("warnings"),
             "expiry": info.get("expiry"),
             "functional": info.get("functional"),
-            "gosi_ok": True,
+            # gosi_ok는 변환 성공 표시가 아니라 원본 검증 값을 그대로 유지한다.
+            "gosi_ok": info.get("gosi_ok", False),
             "english_copy_ready": len(unmapped) == 0,
             "shopify_ready": len(unmapped) == 0,
             "unmapped": unmapped,
@@ -201,7 +211,10 @@ def generate_us_label():
         }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(json.dumps(us_labels, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 원본 제자리 덮어쓰기 금지: 임시 파일에 쓰고 os.replace로 원자적으로 교체한다.
+    tmp_path = OUTPUT_PATH.with_suffix(".tmp")
+    tmp_path.write_text(json.dumps(us_labels, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, OUTPUT_PATH)
 
     ready = sum(1 for v in us_labels.values() if v["english_copy_ready"])
     print(f"✅ US 라벨 {len(us_labels)}개 생성 (영문준비: {ready}/{len(us_labels)})")
@@ -211,14 +224,16 @@ def generate_us_label():
         for pid, um in unmapped_total.items():
             print(f" {pid}: {um}")
 
-    # CSV 생성 (Shopify 자동 등록용)
+    # CSV 생성 (Shopify 자동 등록용) — 임시 파일에 쓰고 원자적으로 교체한다.
     import csv
     csv_path = OUTPUT_PATH.parent / "daiso_us_labels.csv"
-    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+    csv_tmp_path = csv_path.with_suffix(".tmp")
+    with csv_tmp_path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["id","product_name_en","net_contents","ingredients_inci","manufacturer","english_copy_ready","shopify_ready"])
         writer.writeheader()
         for v in us_labels.values():
             writer.writerow({k: v.get(k,"") for k in ["id","product_name_en","net_contents","ingredients_inci","manufacturer","english_copy_ready","shopify_ready"]})
+    os.replace(csv_tmp_path, csv_path)
 
     return us_labels
 

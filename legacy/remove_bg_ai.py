@@ -9,11 +9,12 @@ try:
     from PIL import Image
     import io
 except ImportError:
-    print("🔧 필요한 라이브러리 설치 중...")
-    os.system("pip install rembg pillow -q")
-    from rembg import remove
-    from PIL import Image
-    import io
+    # 의존성은 requirements.txt로 관리한다. 코드에서 pip install을 실행하지 않는다.
+    # requirements.txt에 rembg, pillow를 추가한 뒤 pip install -r requirements.txt로 설치할 것.
+    print("❌ rembg 또는 pillow가 설치되지 않았습니다.")
+    print("   requirements.txt에 rembg, pillow를 추가한 뒤")
+    print("   pip install -r requirements.txt 로 설치하고 다시 실행하세요.")
+    sys.exit(1)
 
 base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
 images_dir = os.path.join(base_dir, "images")
@@ -37,11 +38,13 @@ for i in range(1, 17):
         # rembg로 배경 제거
         output_img = remove(input_img)
 
-        # RGBA로 변환 후 저장
+        # RGBA로 변환 후 저장 (원본 제자리 덮어쓰기 금지: 임시 파일 후 교체)
         if output_img.mode != 'RGBA':
             output_img = output_img.convert('RGBA')
 
-        output_img.save(image_path, 'PNG')
+        tmp_path = image_path + ".tmp.png"
+        output_img.save(tmp_path, 'PNG')
+        os.replace(tmp_path, image_path)
         print(f"✅ {i}.png 완료!\n")
 
     except Exception as e:

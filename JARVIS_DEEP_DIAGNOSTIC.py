@@ -5,11 +5,19 @@
 웹사이트 실시간 데이터 연동 완전 검증
 """
 
+import argparse
 import os
 import json
 import subprocess
 from pathlib import Path
 from datetime import datetime
+
+# H-2: 기본은 진단만 수행한다. 수정(문자열 치환 + git add/commit/push)은
+# --fix 플래그가 있을 때만, 백업을 만든 뒤에 수행한다.
+_parser = argparse.ArgumentParser(description="JARVIS 심도 진단 (기본은 진단만, --fix 시에만 수정)")
+_parser.add_argument("--fix", action="store_true",
+                    help="발견된 /jarvis-agi 경로 문제를 수정하고 커밋·푸시")
+FIX = _parser.parse_args().fix
 
 REPO_PATH = r"C:\Users\Desktop\Claude\Projects\kms"
 os.chdir(REPO_PATH)
@@ -284,25 +292,41 @@ if not issues:
     print("   ✅ 커밋: 최신")
     print("\n   ⏳ 1-5분 후 웹사이트를 새로고침하면 실시간 데이터가 표시됩니다!")
 else:
-    print(f"\n   ⚠️  {len(issues)}개의 문제를 자동으로 해결합니다...")
+    # H-2: 진단과 수정을 분리한다. --fix 없이는 파일을 바꾸지 않는다.
+    if not FIX:
+        print(f"\n   ⏸️  {len(issues)}개의 문제가 있지만 자동 수정을 건너뜁니다.")
+        print("   🔧 수정하려면 --fix 플래그로 다시 실행하세요.")
+    else:
+        print(f"\n   ⚠️  {len(issues)}개의 문제를 수정합니다 (--fix)...")
 
-    # 문제 자동 해결
-    if any("/jarvis-agi" in issue for issue in issues):
-        print("\n   🔧 문제 해결: /jarvis-agi → /jarvis-luna 변환")
-        with open('index.html', 'r', encoding='utf-8', errors='ignore') as f:
-            content = f.read()
+        # 문제 자동 해결
+        if any("/jarvis-agi" in issue for issue in issues):
+            print("\n   🔧 문제 해결: /jarvis-agi → /jarvis-luna 변환")
+            with open('index.html', 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
 
-        if '/jarvis-agi' in content:
-            content = content.replace('/jarvis-agi', '/jarvis-luna')
-            with open('index.html', 'w', encoding='utf-8') as f:
-                f.write(content)
+            if '/jarvis-agi' in content:
+                # H-2: 덮어쓰기 전에 백업을 만든다.
+                backup = "index.html.bak.%s" % datetime.now().strftime("%Y%m%d-%H%M%S")
+                with open(backup, 'w', encoding='utf-8') as f:
+                    f.write(content)
+                print(f"   💾 백업: {backup}")
 
-            # Git 커밋
-            subprocess.run("git add index.html", shell=True, capture_output=True)
-            subprocess.run('git commit -m "🔧 자동 수정: /jarvis-agi → /jarvis-luna"', shell=True, capture_output=True)
-            subprocess.run("git push origin main", shell=True, capture_output=True)
+                content = content.replace('/jarvis-agi', '/jarvis-luna')
+                with open('index.html', 'w', encoding='utf-8') as f:
+                    f.write(content)
 
-            print("   ✅ 자동 수정 완료 및 GitHub에 푸시됨")
-            fixes_applied.append("index.html 경로 수정 및 커밋")
+                # Git 커밋 — H-2: 세 subprocess.run 반환값을 검사한다.
+                add = subprocess.run("git add index.html", shell=True, capture_output=True)
+                commit = subprocess.run('git commit -m "🔧 자동 수정: /jarvis-agi → /jarvis-luna"', shell=True, capture_output=True)
+                push = subprocess.run("git push origin main", shell=True, capture_output=True)
+
+                if add.returncode == 0 and commit.returncode == 0 and push.returncode == 0:
+                    print("   ✅ 자동 수정 완료 및 GitHub에 푸시됨")
+                    fixes_applied.append("index.html 경로 수정 및 커밋")
+                else:
+                    print("   ❌ 자동 수정 중 실패 "
+                          f"(add={add.returncode}, commit={commit.returncode}, push={push.returncode}). "
+                          f"원본은 백업({backup})에 있습니다.")
 
 print("\n" + "="*80 + "\n")

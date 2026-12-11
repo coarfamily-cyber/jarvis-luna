@@ -25,7 +25,7 @@ git add -A
 REM Commit changes
 echo.
 echo [3/4] Creating commit...
-git commit -m "🎨 JARVIS Overnight Design + GitHub Pages Setup - $(date '+%%Y-%%m-%%d %%H:%%M:%%S')"
+git commit -m "🎨 JARVIS Overnight Design + GitHub Pages Setup - %DATE% %TIME%"
 
 REM Push to GitHub
 echo.
