@@ -14,6 +14,9 @@
   3. 경쟁력 — 경쟁 리스팅 수, 경쟁 최저가·중앙값 대비 우리 판매가 위치,
      리뷰 수·평점 신호(가져올 수 있을 때만), 수수료·공급가 반영 마진,
      중복 등록 위험, 제한 카테고리·브랜드 플래그, 수요 등급(선별 점수 재사용).
+     우리 판매가가 경쟁 최저가보다 높으면, 경쟁가로 맞춰 팔 때의
+     마진을 check_margin_gate()로 다시 본다 (실효가 게이트).
+     그 가격에서 마진 바닥을 못 넘기면 팔수록 손해라 SKIP이다.
 
 판정 (마켓별): LIST(등록 추천) / SKIP(포화·가격 열위·중복) /
   REVIEW(불확실·직접 확인 필요). 판정 근거는 항목별로 기록한다.
@@ -348,6 +351,10 @@ def _restricted_hit(item: dict, rules: dict) -> str:
 def judge_market(item: dict, market: str, rules: dict, cfg: dict,
                  own: dict, competitors: dict) -> dict:
     """마켓 1곳에 대한 판정. 근거를 항목별로 기록한다."""
+    try:
+        from .product_selection import check_margin_gate
+    except ImportError:  # 직접 실행 시
+        from product_selection import check_margin_gate  # type: ignore
     reasons: list[str] = []
     margin = item.get(f"margin_{market}") or {}
     margin_pct = margin.get("margin_pct")
@@ -410,6 +417,32 @@ def judge_market(item: dict, market: str, rules: dict, cfg: dict,
                     f"{comp_min}원보다 {cfg['price_disadvantage_pct']}% 이상 비쌈")
                 return {"verdict": "SKIP", "reasons": reasons,
                         "competitor_data": "ok", "competitor_data_unknown": False}
+            # 실효가 게이트 — 경쟁가로 맞춰 팔 때 마진이 남는지 본다.
+            # 우리 판매가가 경쟁 최저가보다 높으면 실제 거래가는 경쟁가
+            # 수준으로 내려가야 한다. 그 가격에서 마진 바닥(15%/1,500원)을
+            # 못 넘기면 팔수록 손해라 SKIP이다. 공급가는 확정 단가가
+            # 있으면 그 값, 없으면 다이소 소매가(보수적 기준)를 쓴다.
+            if sale_price > comp_min:
+                supply_cost = item.get("supply_price")
+                if supply_cost is not None:
+                    fee_rate = float(
+                        margin_cfg.get(f"fee_rate_{market}", 0.0))
+                    gate = check_margin_gate(
+                        int(comp_min), int(supply_cost), fee_rate,
+                        min_margin_pct,
+                        int(margin_cfg.get("min_margin_krw", 1500)),
+                    )
+                    if not gate["ok"]:
+                        reasons.append(
+                            f"경쟁가 마진 미달: 경쟁 최저가 {comp_min}원에 "
+                            f"맞춰 팔면 마진 {gate['margin_pct']}% "
+                            f"({gate['margin_krw']}원) — {gate['reason']}")
+                        return {"verdict": "SKIP", "reasons": reasons,
+                                "competitor_data": "ok",
+                                "competitor_data_unknown": False}
+                    reasons.append(
+                        f"경쟁가로 맞춰도 마진 {gate['margin_pct']}% "
+                        f"({gate['margin_krw']}원) 남음")
             if sale_price <= advantage_line:
                 reasons.append(
                     f"가격 우위: 우리 판매가 {sale_price}원이 경쟁 최저가 "
