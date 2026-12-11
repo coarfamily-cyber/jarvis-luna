@@ -224,6 +224,8 @@ class PipelineConfig:
     mock: bool = False
     skip_research: bool = False
     live_search: bool = False
+    # --live-search-readonly: 공개 검색만 허용하고 쓰기는 그대로 잠근다.
+    live_search_readonly: bool = False
     pool_path: str = "data/daiso_real/candidate_pool.json"
     demand_path: str = "data/daiso_real/shopify_demand_score.json"
     excluded_path: str = "data/daiso_real/excluded_products.json"
@@ -354,7 +356,10 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
             research = research_products(
                 selection["selected"], rules, state=state,
                 clients={"coupang": coupang_client, "toss": toss_client},
-                live_search=bool(config.live_search and config.confirm),
+                # 읽기 전용 공개 검색은 --confirm 없이도 허용한다.
+                # 쓰기(등록·주문·송장·정산)는 여전히 --confirm 때만 동작한다.
+                live_search=bool(config.live_search and
+                                 (config.confirm or config.live_search_readonly)),
             )
             research_paths = write_research_report(
                 research,
@@ -612,8 +617,28 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
 
     # --- 7) 정산 확인 ------------------------------------------------------
     if not config.confirm:
-        report.add("settle", "dry_run_skipped",
-                   "드라이런에서는 정산 조회를 하지 않는다.")
+        # 드라이런 정산 '추정': 실제 정산 조회 API는 호출하지 않고,
+        # 이미 처리된 주문의 판매가·공급가·수수료(주문 dict에 저장됨)로
+        # 예상 순익만 계산한다. 실제 정산 금액이 아니다.
+        estimates = []
+        total_net = 0
+        for oid, od in state.get("orders", {}).items():
+            if od.get("status") not in ("stock_checked", "supplier_sent",
+                                        "invoiced"):
+                continue
+            qty = int(od.get("quantity") or 0)
+            sale = int(od.get("sale_price") or 0)
+            supply = int(od.get("supply_price") or 0)
+            fee_each = int(od.get("fee") or 0)
+            net = int(od.get("margin_total") or 0)
+            total_net += net
+            estimates.append({"order_id": oid, "revenue": sale * qty,
+                              "fee": fee_each * qty, "supply": supply * qty,
+                              "net_margin": net})
+        report.add("settle", "dry_run_estimate",
+                   f"드라이런 정산 추정 {len(estimates)}건, 예상 순익 합계 "
+                   f"{total_net}원 (실제 정산 조회 아님 — 계산값)",
+                   {"estimates": estimates, "total_net_margin": total_net})
     else:
         if "toss" in markets and toss_client is not None:
             try:
@@ -657,7 +682,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-research", action="store_true",
                         help="시장 리서치를 건너뛰고 선별 상품을 그대로 등록 대상으로 한다")
     parser.add_argument("--live-search", action="store_true",
-                        help="공개 검색을 실제로 호출한다 (--confirm과 함께 써야 한다)")
+                        help="공개 검색을 실제로 호출한다 (--confirm 또는 "
+                             "--live-search-readonly와 함께 써야 한다)")
+    parser.add_argument("--live-search-readonly", action="store_true",
+                        help="공개 검색만 허용하고 쓰기는 잠근 채로 실행한다 "
+                             "(--confirm 없이 리서치 경쟁 확인용)")
     parser.add_argument("--pool", default="data/daiso_real/candidate_pool.json")
     parser.add_argument("--demand", default="data/daiso_real/shopify_demand_score.json")
     parser.add_argument("--excluded", default="data/daiso_real/excluded_products.json")
@@ -681,6 +710,7 @@ def main(argv: list[str] | None = None) -> int:
         mock=args.mock,
         skip_research=args.skip_research,
         live_search=args.live_search,
+        live_search_readonly=args.live_search_readonly,
         pool_path=args.pool,
         demand_path=args.demand,
         excluded_path=args.excluded,
