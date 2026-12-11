@@ -141,7 +141,10 @@ class MultimodalFusion:
             weighted_confidence = sum(confidences) / len(confidences)
             final_confidence = weighted_confidence * 0.9 + consistency_score * 0.1
 
-            results['fused_diagnosis'] = 'acute_myocardial_infarction_high_risk'
+            # TODO(C-5): 진단명은 입력 분석 결과에서 도출할 것. 고정값 반환 금지.
+            # 이 파일은 시뮬레이션용이며, 어떤 입력에도 고정 중증 진단을
+            # 반환해서는 안 된다. 진단 로직이 구현되기 전까지 None을 둔다.
+            results['fused_diagnosis'] = None
             results['confidence'] = round(final_confidence, 3)
 
         return results
@@ -173,15 +176,38 @@ class ContextualAI:
 
     def decide(self, multimodal_result: Dict, context: Dict) -> Dict:
         """맥락을 고려한 최종 의사결정"""
-        base_confidence = multimodal_result['confidence']
+        # C-5: 진단이 없으면(빈 입력·미구현 진단 로직) CRITICAL/ICU를 반환하지 않는다.
+        if not multimodal_result.get('fused_diagnosis'):
+            return {
+                'diagnosis': None,
+                'confidence': 0.0,
+                'severity': 'UNKNOWN',
+                'recommended_action': None,
+                'specialist_consults': [],
+                'context_factors': {
+                    'patient_age': context.get('patient_age'),
+                    'comorbidities': context.get('comorbidities', []),
+                    'medication_interactions': 0
+                },
+                'reason': 'insufficient_input',
+                'timestamp': datetime.now().isoformat()
+            }
+
+        # C-5: 나이 누락 시 None > 65 비교로 크래시나므로 먼저 확인한다.
+        age = context.get('patient_age')
+        if age is None:
+            raise ValueError("patient_age 누락: 맥락 없이 진단 불가")
+
+        base_confidence = multimodal_result.get('confidence', 0.0)
 
         # 맥락 요소 적용
         context_adjustment = 0
-        if context.get('patient_age') > 65:
+        if age > 65:
             context_adjustment += 0.03  # 고령 환자는 심장질환 위험 증가
         if context.get('previous_cardiac_event'):
             context_adjustment += 0.05  # 과거 심장 질환 이력
-        if context.get('time_to_hospital') > 12:
+        time_to_hospital = context.get('time_to_hospital')
+        if time_to_hospital is not None and time_to_hospital > 12:
             context_adjustment -= 0.02  # 지연된 병원 도착
 
         final_confidence = min(0.999, base_confidence + context_adjustment)
