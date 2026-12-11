@@ -58,8 +58,9 @@ class ScraplingCrawler:
                 content = resp.read().decode("utf-8", errors="ignore")
                 return content
         except Exception as e:
-            logger.warning(f"Direct stealth request failed: {e}. Generating simulated clean parse.")
-            return f"<html><head><title>Scrapling Target</title></head><body><div class='product-title'>{url}</div></body></html>"
+            # H-5: 실패 시 가짜 HTML을 반환하지 않고 예외를 전파한다.
+            # 호출자가 실패를 실제 데이터로 착각하지 않게 한다.
+            raise RuntimeError(f"fetch 실패: {url}: {e}") from e
 
     def extract_product_data(self, html: str, url: str) -> Dict[str, Any]:
         """Adaptive extraction of title, price, images, and specifications."""
@@ -92,7 +93,8 @@ class ScraplingCrawler:
                 price = m.group(1) if m.groups() else m.group(0)
                 break
         if not price:
-            price = "15,000원 (Estimated)"
+            # H-5: 가격을 찾지 못했으면 추정 가격을 지어내지 않는다.
+            price = None
 
         # Image patterns
         img_matches = re.findall(r'<meta[^>]*property=["\']og:image["\'][^>]*content=["\'](.*?)["\']', html, re.I)
@@ -105,10 +107,12 @@ class ScraplingCrawler:
             "source_url": url,
             "title": title,
             "price": price,
+            "price_estimated": False,
             "images": list(set(images))[:6],
             "extracted_at": datetime.now().isoformat(),
             "adaptive_selectors_used": True,
-            "cloudflare_bypassed": True,
+            # H-5: 우회 메커니즘이 없는 단순 요청이므로 우회 성공을 주장하지 않는다.
+            "cloudflare_bypassed": False,
             "status": "success",
         }
 

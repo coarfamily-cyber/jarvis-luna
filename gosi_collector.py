@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -104,38 +105,25 @@ def load_existing() -> dict[str, Any]:
             DATA_PATH.read_text(encoding="utf-8")
         )
     except (OSError, json.JSONDecodeError) as e:
-        print(
-            f"⚠️ 기존 civil_service_gosi.json 읽기 실패: "
-            f"{str(e)[:120]}"
+        # H-5: 기존 파일이 손상됐으면 빈 데이터로 시작하지 않고 중단한다.
+        # 빈 값으로 시작하면 다음 저장 때 기존 수집분 전부를 지우게 된다.
+        raise SystemExit(
+            f"기존 civil_service_gosi.json 손상, 덮어쓰기 중단: {e}"
         )
 
-        return {
-            "items": [],
-            "updated_at": None,
-            "source": "https://www.gosi.kr",
-            "note": (
-                "civil_service 전용 - "
-                "화장품 고시는 data/daiso_real/daiso_gosi.json"
-            ),
-        }
-
     if not isinstance(data, dict):
-        print("⚠️ 기존 데이터 구조가 dict가 아니어서 새로 시작합니다.")
-        return {
-            "items": [],
-            "updated_at": None,
-            "source": "https://www.gosi.kr",
-            "note": (
-                "civil_service 전용 - "
-                "화장품 고시는 data/daiso_real/daiso_gosi.json"
-            ),
-        }
+        # H-5: 구조가 깨진 기존 파일도 빈 데이터로 시작하지 않고 중단한다.
+        raise SystemExit(
+            "기존 civil_service_gosi.json 구조 손상(dict 아님), 덮어쓰기 중단"
+        )
 
     items = data.get("items")
 
     if not isinstance(items, list):
-        print("⚠️ 기존 items가 list가 아니어서 빈 목록으로 시작합니다.")
-        data["items"] = []
+        # H-5: items 구조가 깨졌으면 빈 목록으로 덮지 않고 중단한다.
+        raise SystemExit(
+            "기존 civil_service_gosi.json items 손상(list 아님), 덮어쓰기 중단"
+        )
 
     return data
 
@@ -364,7 +352,10 @@ def save_data(items: list[dict[str, Any]]) -> None:
         ),
     }
 
-    DATA_PATH.write_text(
+    # H-5: 임시 파일에 쓰고 os.replace로 원자적으로 교체한다.
+    # 쓰기 도중 중단돼도 기존 파일이 반쯤 덮인 상태가 되지 않는다.
+    tmp_path = DATA_PATH.with_suffix(".tmp")
+    tmp_path.write_text(
         json.dumps(
             payload,
             indent=2,
@@ -372,6 +363,7 @@ def save_data(items: list[dict[str, Any]]) -> None:
         ) + "\n",
         encoding="utf-8",
     )
+    os.replace(tmp_path, DATA_PATH)
 
 
 # ============================================================

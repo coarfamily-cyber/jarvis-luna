@@ -5,7 +5,12 @@
 로컬 머신에서 모든 자동화 작업 관리
 매 10분마다 다이소 상품 발굴
 """
-import schedule
+try:
+    import schedule
+except ImportError:
+    # C-3: schedule 미설치 시 임포트 단계에서 죽지 않고,
+    # start()에서 --enable 게이트와 함께 명확한 메시지로 종료한다.
+    schedule = None
 import time
 import subprocess
 import os
@@ -27,9 +32,16 @@ class JARVISScheduler:
         self.base_dir = Path(__file__).parent
         self.log_file = self.base_dir / "data" / "scheduler_log.json"
         self.is_running = False
+        self._server_proc = None  # C-3: 재시작 시 종료할 서버 프로세스 핸들 (PID 기반)
 
     def run_daiso_discovery(self):
         """다이소 상품 발굴 실행"""
+        discovery_script = self.base_dir / "daiso_product_discovery.py"
+        if not discovery_script.exists():
+            # C-3: 저장소에 없는 스크립트를 10분마다 실행 시도하지 않는다.
+            print(f"❌ 다이소 발굴 스크립트 없음: {discovery_script} (실행 중단)")
+            self.log_event("daiso_discovery", "error", f"missing script: {discovery_script}")
+            return
         try:
             print(f"\n[{datetime.now(timezone.utc).isoformat()}] 🛍️ 다이소 상품 발굴 시작...")
             result = subprocess.run(
@@ -68,19 +80,70 @@ class JARVISScheduler:
             self.log_event("obsidian_check", "down", str(e))
             self.restart_obsidian_server()
 
+    def _stop_recorded_server(self):
+        """기록된 서버 프로세스만 종료한다 (전체 python.exe 종료 금지).
+
+        종료 대상은 이 스케줄러가 직접 띄운 프로세스 핸들, 또는 시작 시
+        기록한 pid 파일의 PID뿐이다. 기록이 없으면 아무것도 죽이지 않는다.
+        """
+        proc = getattr(self, "_server_proc", None)
+        if proc is not None:
+            try:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except Exception:
+                        proc.kill()
+            except Exception:
+                pass
+            self._server_proc = None
+
+        pid = None
+        try:
+            pid_file = self.base_dir / "data" / "api_server.pid"
+            if pid_file.exists():
+                pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except Exception:
+            pid = None
+        if pid:
+            try:
+                if sys.platform == "win32":
+                    subprocess.run(
+                        ["taskkill", "/F", "/PID", str(pid)],
+                        capture_output=True, check=False,
+                    )
+                else:
+                    os.kill(pid, 15)
+            except Exception:
+                pass
+
     def restart_obsidian_server(self):
         """JARVIS API 서버 재시작"""
+        api_script = self.base_dir / "api_server.py"
+        if not api_script.exists():
+            # C-3: 저장소에 없는 서버를 재시작 시도하지 않는다.
+            print(f"❌ API 서버 스크립트 없음: {api_script} (재시작 중단)")
+            self.log_event("obsidian_restart", "error", f"missing script: {api_script}")
+            return
         try:
             print("🔄 JARVIS API 서버 재시작 중...")
-            os.system('taskkill /F /IM python.exe /FI "WINDOWTITLE eq *api_server*" 2>nul')
+            self._stop_recorded_server()
             time.sleep(2)
 
-            subprocess.Popen(
-                ["python", str(self.base_dir / "api_server.py")],
+            self._server_proc = subprocess.Popen(
+                ["python", str(api_script)],
                 cwd=str(self.base_dir),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL
             )
+            try:
+                self.log_file.parent.mkdir(parents=True, exist_ok=True)
+                (self.base_dir / "data" / "api_server.pid").write_text(
+                    str(self._server_proc.pid), encoding="utf-8"
+                )
+            except Exception:
+                pass
             time.sleep(3)
             print("✅ JARVIS API 서버 재시작 완료")
             self.log_event("obsidian_restart", "success")
@@ -109,10 +172,13 @@ class JARVISScheduler:
             if len(logs["events"]) > 1000:
                 logs["events"] = logs["events"][-1000:]
 
+            # C-3: data/ 디렉터리가 없으면 로그 쓰기부터 실패하므로 미리 만든다.
+            self.log_file.parent.mkdir(parents=True, exist_ok=True)
             with open(self.log_file, 'w', encoding='utf-8') as f:
                 json.dump(logs, f, ensure_ascii=False, indent=2)
 
-            self.push_to_github()
+            # C-3: push_to_github()를 매 이벤트마다 부르지 않는다.
+            # 푸시는 명시적으로 push_to_github()를 호출할 때만 한다.
         except Exception as e:
             print(f"로그 저장 오류: {e}")
 
@@ -133,6 +199,11 @@ class JARVISScheduler:
 
     def start(self):
         """스케줄러 시작"""
+        # C-3: 검증 전에는 실행하지 않는다. 명시적 --enable 플래그가 필요하다.
+        if schedule is None:
+            raise SystemExit("schedule 미설치: pip install schedule 후 --enable 으로 실행")
+        if "--enable" not in sys.argv:
+            raise SystemExit("자동화 비활성화 상태: 검증 전에는 실행하지 않음 (--enable 필요)")
         print("\n" + "=" * 60)
         print("🤖 JARVIS 자동화 스케줄러 시작")
         print("=" * 60)
@@ -164,12 +235,7 @@ class JARVISScheduler:
 
 
 if __name__ == "__main__":
+    # C-3: pip 자동 설치 시도를 하지 않는다. schedule 미설치 시
+    # start()가 명확한 메시지로 종료한다.
     scheduler = JARVISScheduler()
-
-    try:
-        import schedule
-    except ImportError:
-        print("📦 schedule 라이브러리 설치 중...")
-        os.system("pip install schedule --break-system-packages")
-
     scheduler.start()

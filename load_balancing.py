@@ -114,12 +114,15 @@ class LoadBalancingMonitor:
             metrics: LoadBalancingMetrics instance
         """
         num_tokens = expert_indices.shape[0]
+        num_top_k = expert_indices.shape[1]
 
         # 1. Compute expert load (percentage of tokens)
+        # H-13: expert_indices는 토큰당 Top-K개이므로, num_tokens으로만 나누면
+        # 전문가별 부하 합계가 Top-K(=4)가 된다. 분모에 Top-K를 곱해 정규화한다.
         expert_load = torch.zeros(self.num_experts, device=expert_indices.device)
         for expert_id in range(self.num_experts):
             count = (expert_indices == expert_id).sum().float()
-            expert_load[expert_id] = count / num_tokens
+            expert_load[expert_id] = count / (num_tokens * num_top_k)
 
         expert_load_np = expert_load.cpu().numpy()
 
@@ -251,13 +254,15 @@ class AuxiliaryLossComputer(nn.Module):
             loss_components: Dict with individual loss terms
         """
         batch_tokens = router_logits.shape[0]
+        num_top_k = expert_indices.shape[1]
 
         # 1. Expert Load Balance Loss
         # Target: each expert should process ~1/num_experts of tokens
+        # H-13: Top-K 중복 카운트를 정규화한다 (위 compute_metrics와 동일).
         expert_load = torch.zeros(self.num_experts, device=router_logits.device)
         for expert_id in range(self.num_experts):
             count = (expert_indices == expert_id).sum().float()
-            expert_load[expert_id] = count / batch_tokens
+            expert_load[expert_id] = count / (batch_tokens * num_top_k)
 
         target_load = 1.0 / self.num_experts
         load_loss = ((expert_load - target_load) ** 2).sum()
