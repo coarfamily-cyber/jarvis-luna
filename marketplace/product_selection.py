@@ -40,6 +40,8 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 import math
 import os
 from datetime import datetime, timezone
@@ -222,6 +224,8 @@ def load_demand_scores(path: str) -> dict[str, dict]:
             "grade": str(entry.get("grade", "")),
             "us_market_hits": entry.get("us_market_hits"),
             "us_median_price_usd": entry.get("us_median_price_usd"),
+            # 상품명 조인 폴백용: 원본 이름 그대로 보존한다.
+            "name": str(entry.get("name", "")),
         }
     return out
 
@@ -237,6 +241,50 @@ def load_excluded_products(path: str) -> dict[str, str]:
         reason = raw.get("뺀_규칙") or raw.get("reason") or "제외 목록에 있음"
         out[str(pd_no)] = str(reason)
     return out
+
+
+# ---------------------------------------------------------------------------
+# 상품명 조인 폴백 (패치 01)
+# ---------------------------------------------------------------------------
+
+_PUNCT_RE = re.compile(r"[\s·•.,()\[\]{}*\"'’\"/_\\\-–—:;!?]+")
+
+def _normalize_name(name: str) -> str:
+    """엄격한 상품명 정규화: 공백·구두점·대괄호 태그만 제거한다.
+
+    숫자·단위(g/ml/매/개입)는 그대로 남겨 변형 상품(310ml vs 110ml,
+    30매 vs 50매)이 섞이지 않게 한다. 대괄호 태그([피부결케어] 등)는
+    마케팅 표기라 제거한다.
+    """
+    text = unicodedata.normalize("NFKC", str(name or ""))
+    text = re.sub(r"\[[^\]]*\]", "", text)
+    return _PUNCT_RE.sub("", text.lower())
+
+
+def build_demand_name_index(demand: dict[str, dict]) -> tuple[dict[str, dict], list[str]]:
+    """정규화 상품명 -> 수요 항목 인덱스.
+
+    한 정규화 이름에 수요 항목이 2개 이상이면(모호함) 그 이름은
+    인덱스에서 빼고 ambiguous 목록에 기록한다. 모호한 이름으로는
+    절대 조인하지 않는다.
+    """
+    counts: dict[str, int] = {}
+    for entry in demand.values():
+        key = _normalize_name(entry.get("name", ""))
+        if key:
+            counts[key] = counts.get(key, 0) + 1
+    index: dict[str, dict] = {}
+    ambiguous: list[str] = []
+    for entry in demand.values():
+        key = _normalize_name(entry.get("name", ""))
+        if not key:
+            continue
+        if counts[key] > 1:
+            if key not in ambiguous:
+                ambiguous.append(key)
+            continue
+        index[key] = entry
+    return index, ambiguous
 
 
 # ---------------------------------------------------------------------------
@@ -484,6 +532,11 @@ def select_products(
     awaiting: list[dict] = []
     excluded_list: list[dict] = []
 
+    # 상품명 조인 폴백용 인덱스 (pd_no 매칭 실패 시에만 사용)
+    name_index, ambiguous_names = build_demand_name_index(demand)
+    join_stats = {"pd_no": 0, "name_exact": 0, "none": 0,
+                  "ambiguous_names": len(ambiguous_names)}
+
     for pd_no, candidate in pool.items():
         if pd_no in excluded:
             excluded_list.append({
@@ -499,9 +552,17 @@ def select_products(
         else:
             supply_price = None
             source = "daiso_retail_provisional"
+        demand_entry = demand.get(pd_no)
+        join_source = "pd_no"
+        if demand_entry is None:
+            demand_entry = name_index.get(
+                _normalize_name(candidate.get("name", "")))
+            join_source = "name_exact" if demand_entry is not None else "none"
+        join_stats[join_source] += 1
         result = score_candidate(
-            candidate, demand.get(pd_no), supply_price, source, rules
+            candidate, demand_entry, supply_price, source, rules
         )
+        result["join_source"] = join_source
         if result.get("excluded_reason"):
             excluded_list.append({
                 "pd_no": pd_no,
@@ -521,6 +582,7 @@ def select_products(
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "rules_version": rules.get("version"),
+        "join_stats": join_stats,
         "pool_size": len(pool),
         "counts": {
             "selected": len(selected),

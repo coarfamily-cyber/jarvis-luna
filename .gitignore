@@ -81,3 +81,10 @@ data/.evaluation-publication.lock
 
 # Product gallery source bytes and review evidence
 data/manual/gallery_review/
+
+# 드랍쉬핑 실측 공급가·주문 상태는 공개 저장소에 올리지 않는다.
+# supplier_prices.csv에는 실측 단가가 들어가고, dropship_state.json에는
+# 주문·정산 상태가 들어가므로 커밋 금지. 예시 파일은 따로 둔다.
+data/dropship_state.json
+out/
+marketplace/supplier_prices.csv
