@@ -196,6 +196,9 @@ def load_candidate_pool(path: str) -> dict[str, dict]:
             "pd_no": str(raw.get("pd_no", pd_no)),
             "name": str(raw.get("name", "")),
             "brand": str(raw.get("brand", "")),
+            # C7-1: 출처를 버리지 않는다. brand만으로는 출처 제외(C7-2)를
+            # 판정할 수 없다(다이소 브랜드 96건 vs daisomall 출처 367건).
+            "source": str(raw.get("source", "")),
             "site_category": str(raw.get("site_category", "")),
             "bucket": str(raw.get("bucket", "")),
             "price_krw": raw.get("price_krw"),
@@ -301,16 +304,59 @@ def _sale_price(supply_price: int, target_margin_pct: float, fee_rate: float,
     return max(int(price_min), min(int(price_max), int(round(price))))
 
 
-def _margin(sale_price: int, supply_price: int, fee_rate: float) -> tuple[float, int]:
-    """(마진율 %, 개당 순익 원)."""
+def _margin(sale_price: int, supply_price: int, fee_rate: float,
+            shipping_krw: int = 0) -> tuple[float, int]:
+    """(마진율 %, 개당 순익 원). 배송·포장비(C8-2)를 순익에서 뺀다."""
     fee = sale_price * fee_rate
-    profit = sale_price - supply_price - fee
+    profit = sale_price - supply_price - fee - max(0, int(shipping_krw or 0))
     pct = (profit / sale_price * 100.0) if sale_price else 0.0
     return pct, int(round(profit))
 
 
+def max_supply_price(sale_price: int, fee_rate: float,
+                     min_margin_pct: float, min_margin_krw: int,
+                     shipping_krw: int = 0) -> int:
+    """게이트를 통과하는 공급가 상한 (C8-1).
+
+    마진율 바닥과 개당 순익 바닥 중 더 낮은 쪽을 적용한다.
+    sale_price는 대표 리스팅 가격이 아니라 확인된 최저 경쟁가
+    (단위가격·등급 하한 포함)여야 한다 — lowest_unit_price_basis() 참고.
+    """
+    shipping = max(0, int(shipping_krw or 0))
+    by_pct = int(sale_price * (1.0 - fee_rate - min_margin_pct / 100.0)) - shipping
+    by_krw = sale_price - int(sale_price * fee_rate) - int(min_margin_krw) - shipping
+    return min(by_pct, by_krw)
+
+
+def lowest_unit_price_basis(listings: list[dict],
+                            target_weight_kg: float) -> dict | None:
+    """경쟁 리스팅 목록에서 목표 중량 기준 최저 단위가격 환산가를 고른다 (C8-1).
+
+    listings: [{"channel", "price_krw", "weight_kg", "grade"(선택)}, ...]
+    중량이 다른 리스팅(예: 3kg 10,410원)은 단위가격으로 환산해
+    목표 중량(예: 2kg) 가격으로 바꿔 비교한다. 대표 리스팅 하나만
+    보고 상한을 잡으면 최저 단위가격·저등급 리스팅을 놓친다.
+    반환: 가장 낮은 환산가의 리스팅 + 환산가. 유효한 리스팅이 없으면 None.
+    """
+    best: dict | None = None
+    for listing in listings or []:
+        try:
+            price = float(listing.get("price_krw"))
+            weight = float(listing.get("weight_kg"))
+        except (TypeError, ValueError):
+            continue
+        if price <= 0 or weight <= 0 or not target_weight_kg:
+            continue
+        converted = int(round(price / weight * float(target_weight_kg)))
+        if best is None or converted < best["converted_price_krw"]:
+            best = {**listing, "converted_price_krw": converted,
+                    "unit_price_krw_per_kg": round(price / weight, 1)}
+    return best
+
+
 def check_margin_gate(sale_price: int, supply_price: int, fee_rate: float,
-                      min_margin_pct: float, min_margin_krw: int) -> dict:
+                      min_margin_pct: float, min_margin_krw: int,
+                      shipping_krw: int = 0) -> dict:
     """마진 게이트 — 실제로 팔 가격에서 마진이 남는지 본다.
 
     판매가는 공식으로 역산한 값이 아니라 실제로 팔 가격이어야 한다
@@ -321,27 +367,19 @@ def check_margin_gate(sale_price: int, supply_price: int, fee_rate: float,
     reason은 통과하면 빈 문자열, 미달이면 사유다.
     선별·리서치·묶음 검증이 모두 이 게이트 하나를 쓴다.
     """
-    pct, profit = _margin(sale_price, supply_price, fee_rate)
+    shipping = max(0, int(shipping_krw or 0))
+    pct, profit = _margin(sale_price, supply_price, fee_rate, shipping)
+    base = {"margin_pct": round(pct, 2), "margin_krw": profit,
+            "shipping_krw": shipping,
+            "max_supply_price": max_supply_price(
+                sale_price, fee_rate, min_margin_pct, min_margin_krw, shipping)}
     if pct < min_margin_pct:
-        return {
-            "ok": False,
-            "margin_pct": round(pct, 2),
-            "margin_krw": profit,
-            "reason": f"마진율 미달: {pct:.1f}% < {min_margin_pct}%",
-        }
+        return {**base, "ok": False,
+                "reason": f"마진율 미달: {pct:.1f}% < {min_margin_pct}%"}
     if profit < min_margin_krw:
-        return {
-            "ok": False,
-            "margin_pct": round(pct, 2),
-            "margin_krw": profit,
-            "reason": f"개당 순익 미달: {profit}원 < {min_margin_krw}원",
-        }
-    return {
-        "ok": True,
-        "margin_pct": round(pct, 2),
-        "margin_krw": profit,
-        "reason": "",
-    }
+        return {**base, "ok": False,
+                "reason": f"개당 순익 미달: {profit}원 < {min_margin_krw}원"}
+    return {**base, "ok": True, "reason": ""}
 
 
 def _review_component(review_count) -> float:
@@ -393,6 +431,14 @@ def score_candidate(
 
     if exclude_cfg.get("require_in_stock") and candidate.get("sold_out"):
         excluded_reason = "품절"
+    # C7-2: 출처 기준 제외. brand가 아니라 source로 판정한다
+    # (예: daisomall 출처는 brand가 달라도 전부 범위 밖).
+    cand_source = str(candidate.get("source", "")).strip().lower()
+    if not excluded_reason and cand_source:
+        for src in exclude_cfg.get("sources", []) or []:
+            if src and str(src).strip().lower() in cand_source:
+                excluded_reason = f"제외 출처: {candidate.get('source', '')}"
+                break
     for keyword in exclude_cfg.get("keywords", []) or []:
         if keyword and keyword in name:
             excluded_reason = f"제외 키워드 포함: {keyword}"
@@ -421,6 +467,8 @@ def score_candidate(
     # 공급가·판매가·마진 (마켓별)
     provisional = supply_price is None
     cost = int(supply_price) if supply_price is not None else price_krw
+    # C8-2: 배송·포장비. 규칙에 없으면 0(기존 동작 유지).
+    shipping_krw = max(0, int(margin_cfg.get("shipping_krw", 0) or 0))
     sale_prices: dict[str, int] = {}
     margins: dict[str, dict] = {}
     for market in ("coupang", "toss"):
@@ -432,7 +480,7 @@ def score_candidate(
             int(pricing_cfg["price_min_krw"]),
             int(pricing_cfg["price_max_krw"]),
         )
-        pct, profit = _margin(sale, cost, fee_rate)
+        pct, profit = _margin(sale, cost, fee_rate, shipping_krw)
         sale_prices[market] = sale
         margins[market] = {"margin_pct": round(pct, 2), "margin_krw": profit}
         if not excluded_reason:
@@ -440,6 +488,7 @@ def score_candidate(
                 sale, cost, fee_rate,
                 float(margin_cfg["min_margin_pct"]),
                 int(margin_cfg["min_margin_krw"]),
+                shipping_krw=shipping_krw,
             )
             if not gate["ok"]:
                 excluded_reason = f"{gate['reason']}({market})"
@@ -488,6 +537,10 @@ def score_candidate(
     return {
         "pd_no": candidate.get("pd_no", ""),
         "name": name,
+        # C7-1: 선별 출력에 brand/source를 남긴다.
+        "brand": candidate.get("brand", ""),
+        "source": candidate.get("source", ""),
+        "shipping_krw": shipping_krw,
         "bucket": candidate.get("bucket", ""),
         "site_category": candidate.get("site_category", ""),
         "price_krw": price_krw,
@@ -542,6 +595,8 @@ def select_products(
             excluded_list.append({
                 "pd_no": pd_no,
                 "name": candidate.get("name", ""),
+                "brand": candidate.get("brand", ""),
+                "source": candidate.get("source", ""),
                 "reason": f"제외 목록: {excluded[pd_no]}",
             })
             continue
@@ -567,6 +622,8 @@ def select_products(
             excluded_list.append({
                 "pd_no": pd_no,
                 "name": candidate.get("name", ""),
+                "brand": candidate.get("brand", ""),
+                "source": candidate.get("source", ""),
                 "reason": result["excluded_reason"],
             })
             continue

@@ -322,7 +322,9 @@ def research_defaults(rules: dict) -> dict:
         "min_competitor_reviews": int(cfg.get("min_competitor_reviews", 100)),
         "price_disadvantage_pct": float(cfg.get("price_disadvantage_pct", 10.0)),
         "price_advantage_pct": float(cfg.get("price_advantage_pct", 0.0)),
-        "require_competitor_data": bool(cfg.get("require_competitor_data", False)),
+        # C6-2 안전 기본값: 경쟁 데이터가 unknown이면 LIST로 확정하지
+        # 않는다(REVIEW). 규칙에서 명시적으로 false로 바꿀 때만 예외다.
+        "require_competitor_data": bool(cfg.get("require_competitor_data", True)),
         "max_search_results": int(cfg.get("max_search_results", 20)),
         "search_timeout_sec": int(cfg.get("search_timeout_sec", 15)),
         "block_search_in_dry_run": bool(cfg.get("block_search_in_dry_run", True)),
@@ -360,7 +362,14 @@ def judge_market(item: dict, market: str, rules: dict, cfg: dict,
     margin_pct = margin.get("margin_pct")
     sale_price = item.get(f"sale_price_{market}")
     grade = str(item.get("grade", ""))
-    supply_confirmed = not item.get("provisional_supply_price", True)
+    # C6-2: 모의·예시·참고 공급가는 확정 단가가 아니다. provisional
+    # 플래그가 빠져 있어도 출처 이름으로 한 번 더 막는다.
+    supply_source = str(item.get("supply_price_source", "")).lower()
+    supply_confirmed = (
+        not item.get("provisional_supply_price", True)
+        and not any(tag in supply_source
+                    for tag in ("mock", "example", "provisional", "참고", "예시"))
+    )
     margin_cfg = rules.get("margin", {}) if isinstance(rules, dict) else {}
     min_margin_pct = float(margin_cfg.get("min_margin_pct", 15.0))
     target_margin_pct = float(margin_cfg.get("target_margin_pct", 40.0))
@@ -431,6 +440,9 @@ def judge_market(item: dict, market: str, rules: dict, cfg: dict,
                         int(comp_min), int(supply_cost), fee_rate,
                         min_margin_pct,
                         int(margin_cfg.get("min_margin_krw", 1500)),
+                        shipping_krw=int(item.get(
+                            "shipping_krw",
+                            margin_cfg.get("shipping_krw", 0)) or 0),
                     )
                     if not gate["ok"]:
                         reasons.append(
@@ -579,6 +591,8 @@ def research_product(item: dict, rules: dict, cfg: dict | None = None,
     return {
         "pd_no": item.get("pd_no", ""),
         "name": name,
+        "brand": item.get("brand", ""),
+        "source": item.get("source", ""),
         "score": item.get("score"),
         "grade": item.get("grade", ""),
         "supply_price": item.get("supply_price"),
