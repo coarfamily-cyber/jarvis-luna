@@ -22,6 +22,9 @@ margin:
   # 수수료율 — 카테고리·계약별로 다르므로 첫 실거래 전 반드시 확인할 것.
   fee_rate_coupang: 0.10
   fee_rate_toss: 0.08
+  # 배송·포장비(원). 0이면 기존 동작. 저단가 고중량 품목은 실측값으로
+  # 바꿔야 마진이 과대평가되지 않는다 (C8-2).
+  shipping_krw: 0
 
 # --- 판매가 산정 ---
 # 판매가 = 공급가 / (1 - 목표마진율 - 수수료율), 그 뒤 하한·상한으로 자른다.
@@ -35,6 +38,10 @@ pricing:
 # keywords/categories는 저장소의 제외 근거(excluded_products.json의
 # "불소 치약은 의약품 취급 가능" 같은 규칙)를 따라서 처음에는 좁게 잡는다.
 exclude:
+  # 출처 기준 제외 (C7-2). brand가 아니라 source로 판정한다.
+  # 다이소는 공식 도매·재판매 공급 경로가 없어 daisomall 출처는 전부 제외.
+  sources:
+    - "daisomall"
   keywords:
     - "치약"
     - "의약품"
@@ -86,7 +93,7 @@ research:
   # 우리 판매가가 경쟁 최저가보다 이 % 이내로 비싸면 가격 우위로 본다.
   price_advantage_pct: 0.0
   # true면 경쟁 데이터가 없을 때 무조건 REVIEW로 남긴다.
-  require_competitor_data: false
+  require_competitor_data: true
   max_search_results: 20
   search_timeout_sec: 15
   # true면 드라이런에서는 공개 검색을 하지 않는다 (경쟁 데이터 unknown).
