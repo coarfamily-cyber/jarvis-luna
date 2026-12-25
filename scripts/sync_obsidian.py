@@ -7,12 +7,13 @@ JARVIS LUNA - Obsidian 동기화 스크립트
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
-# 경로 설정
-JARVIS_LOG_PATH = "data/jarvis_work_detailed_log.json"
-OBSIDIAN_BASE = r"C:\Users\Desktop\Obsidian"
+# 경로 설정 (환경변수 OBSIDIAN_VAULT_PATH 우선, 기본값 저장소 내부 obsidian/)
+ROOT = Path(__file__).resolve().parents[1]
+JARVIS_LOG_PATH = str(ROOT / "data" / "jarvis_work_detailed_log.json")
+OBSIDIAN_BASE = os.environ.get("OBSIDIAN_VAULT_PATH", str(ROOT / "obsidian"))
 OBSIDIAN_JARVIS_DIR = os.path.join(OBSIDIAN_BASE, "JARVIS", "tasks")
 OBSIDIAN_STATS_FILE = os.path.join(OBSIDIAN_BASE, "JARVIS", "JARVIS_자동화_통계.md")
 
@@ -23,11 +24,11 @@ def ensure_obsidian_dir():
 
 def get_utc_timestamp():
     """UTC 현재 시간"""
-    return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
 
 def get_today_date():
     """오늘 날짜 (YYYY-MM-DD)"""
-    return datetime.utcnow().strftime("%Y-%m-%d")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 def categorize_task(task_name):
     """작업 이름으로 카테고리 추출"""

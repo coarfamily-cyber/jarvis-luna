@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+from pathlib import Path
 from PIL import Image
-import os
 
-mascot_path = r'C:\Users\Desktop\Claude\Projects\kms\images\mascot-main.png'
+mascot_path = str(Path(__file__).resolve().parent / "images" / "mascot-main.png")
 
 print(f"처리 시작: {mascot_path}")
 
