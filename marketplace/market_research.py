@@ -528,8 +528,9 @@ def research_product(item: dict, rules: dict, cfg: dict | None = None,
         own = check_own_registration(
             item, market, state_listed,
             client=clients.get(market))
-        competitors: dict
-        if not live_search:
+        backend = backends.get(market)
+        use_mock_backend = isinstance(backend, MockSearchBackend)
+        if not live_search and not use_mock_backend:
             competitors = {
                 "status": "unknown",
                 "reason": "드라이런 — 네트워크 미호출 (공개 검색 안 함)",
@@ -541,7 +542,6 @@ def research_product(item: dict, rules: dict, cfg: dict | None = None,
                 "avg_rating": None,
             }
         else:
-            backend = backends.get(market)
             if backend is None:
                 backend = HttpPublicSearchBackend(market)
             try:
@@ -683,9 +683,12 @@ def write_research_report(report: dict, json_path: str,
                         f"{comp.get('price_max')}원({comp.get('count')}건)")
                 else:
                     ranges.append(f"{market}: unknown")
-            reasons = "<br>".join(item["reasons"])
+            def _md_cell(text: str) -> str:
+                return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+            reasons = "<br>".join(_md_cell(r) for r in item["reasons"])
             lines.append(
-                f"| {item['name']} | {item['verdict']} | "
+                f"| {_md_cell(item['name'])} | {item['verdict']} | "
                 f"{item['verdicts_by_market']['coupang']} | "
                 f"{item['verdicts_by_market']['toss']} | "
                 f"{'; '.join(ranges)} | {reasons} |")

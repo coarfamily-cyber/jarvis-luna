@@ -24,14 +24,22 @@ import logging
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
-from scrapling_crawler import ScraplingCrawler
-from agent_desktop import AgentDesktopEngine
-from worktrunk_manager import WorkTrunkManager
-from heretic_filter import HereticCalibrator
-from local_ai_engines import LocalAIHub
-from kronos_forecaster import KronosForecaster
+try:
+    from .scrapling_crawler import ScraplingCrawler
+    from .agent_desktop import AgentDesktopEngine
+    from .worktrunk_manager import WorkTrunkManager
+    from .heretic_filter import HereticCalibrator
+    from .local_ai_engines import LocalAIHub
+    from .kronos_forecaster import KronosForecaster
+except ImportError:
+    from scrapling_crawler import ScraplingCrawler
+    from agent_desktop import AgentDesktopEngine
+    from worktrunk_manager import WorkTrunkManager
+    from heretic_filter import HereticCalibrator
+    from local_ai_engines import LocalAIHub
+    from kronos_forecaster import KronosForecaster
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("TrendingOrchestrator")
@@ -121,8 +129,24 @@ class TrendingAIOrchestrator:
             "source_curation": "GitHub Trending 9 Selected Tools (YouTube HVe256dh9Ls)",
             "updated_at": datetime.now().isoformat(),
             "tools": self.TOOLS_CATALOG,
-            "status": "all_active",
+            "status": "partial_simulated",
         }
+
+    @staticmethod
+    def _parse_price(raw_price: Any) -> Optional[float]:
+        """상품 가격 문자열/숫자에서 양수 float를 추출한다. 파싱 불가 시 None."""
+        if isinstance(raw_price, (int, float)) and raw_price > 0:
+            return float(raw_price)
+        if isinstance(raw_price, str):
+            import re
+            digits = re.sub(r"[^\d.]", "", raw_price.replace(",", ""))
+            if digits:
+                try:
+                    val = float(digits)
+                    return val if val > 0 else None
+                except ValueError:
+                    return None
+        return None
 
     def run_end_to_end_pipeline(self, target_url: str) -> Dict[str, Any]:
         """
@@ -137,16 +161,24 @@ class TrendingAIOrchestrator:
         # Step 1: Scrapling
         product = self.crawler.run(target_url)
 
-        # Step 2: Kronos Forecast
-        base_price = 15000.0
-        forecast = self.forecaster.forecast_price_series([base_price * 0.95, base_price, base_price * 1.02, base_price * 1.05], days_ahead=7)
+        # Step 2: Kronos Forecast (실제 수집 가격 우선, 파싱 불가 시 예측 생략)
+        parsed_price = self._parse_price(product.get("price"))
+        if parsed_price is not None:
+            forecast = self.forecaster.forecast_price_series(
+                [parsed_price * 0.95, parsed_price, parsed_price * 1.02, parsed_price * 1.05],
+                days_ahead=7,
+            )
+        else:
+            forecast = {"status": "skipped_no_price", "reason": "수집된 상품 가격 없음"}
 
         # Step 3: Heretic Copy Tuning
-        raw_copy = f"안녕하세요! {product['title']} 상품을 추천해 드립니다. 가격은 {product['price']}이며 만족도가 높습니다."
+        title = product.get("title") or "Unknown Product"
+        price_label = product.get("price") or "가격 미확인"
+        raw_copy = f"안녕하세요! {title} 상품을 추천해 드립니다. 가격은 {price_label}이며 만족도가 높습니다."
         clean_copy = self.heretic.clean_response(raw_copy)
 
         # Step 4: Agent Desktop
-        desktop_log = self.desktop.execute_app_action("notepad", "write", f"JARVIS Auto-Pipeline: {product['title']} -> {clean_copy}")
+        desktop_log = self.desktop.execute_app_action("notepad", "write", f"JARVIS Auto-Pipeline: {title} -> {clean_copy}")
 
         return {
             "pipeline": "Scrapling -> Kronos -> Heretic -> AgentDesktop",
@@ -155,7 +187,7 @@ class TrendingAIOrchestrator:
             "clean_marketing_copy": clean_copy,
             "desktop_action": desktop_log,
             "timestamp": datetime.now().isoformat(),
-            "status": "success",
+            "status": "completed_with_simulated_steps",
         }
 
 

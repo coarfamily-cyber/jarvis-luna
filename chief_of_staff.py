@@ -17,6 +17,7 @@ GitHub Actions의 chief_of_staff.yml이 최종 commit / push를 담당한다.
 import json
 import datetime
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -27,17 +28,20 @@ LOG_PATH = ROOT / "data" / "chief_of_staff_log.json"
 
 
 def utc_now():
-    return datetime.datetime.utcnow().isoformat() + "Z"
+    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def run_cmd(cmd):
+    """shell=True 없이 명시적 인자 리스트로 로컬 스크립트를 실행한다."""
     try:
+        argv = cmd if isinstance(cmd, (list, tuple)) else [sys.executable, str(cmd)]
         result = subprocess.run(
-            cmd,
-            shell=True,
+            argv,
+            cwd=ROOT,
+            shell=False,
             capture_output=True,
             text=True,
-            timeout=60
+            timeout=60,
         )
 
         return result.returncode == 0, result.stdout + result.stderr
@@ -66,8 +70,8 @@ def auto_fix_report(report: dict) -> dict:
     팀원 보고 1건을 자동 수정
     """
 
-    issue = report.get("issue", "")
-    file_name = report.get("file", "")
+    issue = str(report.get("issue") or "")
+    file_name = str(report.get("file") or "")
 
     fixed_at = utc_now()
 
@@ -89,14 +93,9 @@ def auto_fix_report(report: dict) -> dict:
             f"{report.get('id')} - product_discovery 재수집"
         )
 
-        ok, out = run_cmd(
-            "python product_discovery.py"
-        )
+        ok, out = run_cmd([sys.executable, "product_discovery.py"])
 
-        fix_result["action"] = (
-            "python product_discovery.py"
-        )
-
+        fix_result["action"] = "product_discovery.py"
         fix_result["success"] = ok
         fix_result["details"] = out[:500]
 
@@ -113,14 +112,9 @@ def auto_fix_report(report: dict) -> dict:
             f"{report.get('id')} - gosi_collector 재수집"
         )
 
-        ok, out = run_cmd(
-            "python gosi_collector.py"
-        )
+        ok, out = run_cmd([sys.executable, "gosi_collector.py"])
 
-        fix_result["action"] = (
-            "python gosi_collector.py"
-        )
-
+        fix_result["action"] = "gosi_collector.py"
         fix_result["success"] = ok
         fix_result["details"] = out[:500]
 
@@ -134,14 +128,9 @@ def auto_fix_report(report: dict) -> dict:
             f"{report.get('id')} - dashboard_runtime 재생성"
         )
 
-        ok, out = run_cmd(
-            "python generate_dashboard_runtime.py"
-        )
+        ok, out = run_cmd([sys.executable, "generate_dashboard_runtime.py"])
 
-        fix_result["action"] = (
-            "python generate_dashboard_runtime.py"
-        )
-
+        fix_result["action"] = "generate_dashboard_runtime.py"
         fix_result["success"] = ok
         fix_result["details"] = out[:500]
 
@@ -158,14 +147,9 @@ def auto_fix_report(report: dict) -> dict:
             f"{report.get('id')} - daiso_gosi_validator 재검증"
         )
 
-        ok, out = run_cmd(
-            "python daiso_gosi_validator.py"
-        )
+        ok, out = run_cmd([sys.executable, "daiso_gosi_validator.py"])
 
-        fix_result["action"] = (
-            "python daiso_gosi_validator.py"
-        )
-
+        fix_result["action"] = "daiso_gosi_validator.py"
         fix_result["success"] = ok
         fix_result["details"] = out[:500]
 
@@ -179,55 +163,31 @@ def auto_fix_report(report: dict) -> dict:
             f"{report.get('id')} - {issue}"
         )
 
-        fix_result["action"] = (
-            "manual_review_needed"
-        )
-
+        fix_result["action"] = "manual_review_needed"
         fix_result["success"] = False
-
-        fix_result["details"] = (
-            f"수동 확인 필요: {issue}"
-        )
+        fix_result["details"] = f"수동 확인 필요: {issue}"
 
     return fix_result
 
 
-def save_team_status(status):
-    TEAM_STATUS_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+def _atomic_write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
 
-    TEAM_STATUS_PATH.write_text(
-        json.dumps(
-            status,
-            ensure_ascii=False,
-            indent=2
-        ),
-        encoding="utf-8"
-    )
+
+def save_team_status(status):
+    _atomic_write_json(TEAM_STATUS_PATH, status)
 
 
 def save_log(fixes, abnormal_count):
-    LOG_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
     payload = {
         "generated_at": utc_now(),
         "reports_processed": abnormal_count,
         "fixes": fixes
     }
-
-    LOG_PATH.write_text(
-        json.dumps(
-            payload,
-            ensure_ascii=False,
-            indent=2
-        ),
-        encoding="utf-8"
-    )
+    _atomic_write_json(LOG_PATH, payload)
 
 
 def main():
@@ -335,7 +295,7 @@ def main():
     )
     print(
         "Actions: "
-        "https://github.com/coar0000-wq/jarvis-luna/actions"
+        "https://github.com/coarfamily-cyber/jarvis-luna/actions"
     )
 
 

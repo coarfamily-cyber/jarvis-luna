@@ -152,31 +152,72 @@ class ManualSupplier:
         base = os.path.join(self.out_dir, f"supplier_orders_{tag}{stamp}")
         return base + ".csv", base + ".json"
 
+    @staticmethod
+    def _safe_csv_cell(value):
+        """엑셀 CSV 수식 인젝션(=, +, -, @, 탭/개행 시작) 방어."""
+        if not isinstance(value, str):
+            return value
+        if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+            return "'" + value
+        return value
+
     def send_order(self, order: SupplierOrder, dry_run: bool = True) -> dict:
         """주문서 파일에 1행을 추가한다. 실제 발송은 하지 않는다.
 
         dry_run=True면 DRAFT 파일에 쓰고, False면 발주용 파일에 쓴다.
-        두 경우 모두 네트워크를 호출하지 않는다.
+        두 경우 모두 네트워크를 호출하지 않는다. 같은 날 같은 order_id가
+        이미 기록돼 있으면 중복 행을 추가하지 않는다.
         """
         csv_path, json_path = self._sheet_paths(dry_run)
         row = order.to_dict()
-        csv_row = {k: row.get(k, "") for k in self.ORDER_CSV_FIELDS}
+        orders: list[dict] = []
+        if os.path.exists(json_path):
+            try:
+                with open(json_path, encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        orders = loaded
+            except (json.JSONDecodeError, OSError):
+                orders = []
+        already = any(
+            isinstance(item, dict) and str(item.get("order_id", "")) == str(order.order_id)
+            for item in orders
+        )
+        if not already and os.path.exists(csv_path):
+            try:
+                with open(csv_path, encoding="utf-8-sig", newline="") as f:
+                    for existing_row in csv.DictReader(f):
+                        if str(existing_row.get("order_id", "")) == str(order.order_id):
+                            already = True
+                            break
+            except OSError:
+                pass
+        if already:
+            return {
+                "dry_run": dry_run,
+                "action": "supplier_order_sheet",
+                "supplier": self.name,
+                "order_id": order.order_id,
+                "csv_path": csv_path,
+                "json_path": json_path,
+                "duplicate": True,
+                "note": "이미 오늘 주문서에 기록된 order_id라 중복 추가를 건너뛰었다.",
+            }
+        csv_row = {
+            k: self._safe_csv_cell(row.get(k, ""))
+            for k in self.ORDER_CSV_FIELDS
+        }
         exists = os.path.exists(csv_path)
         with open(csv_path, "a", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=self.ORDER_CSV_FIELDS)
             if not exists:
                 writer.writeheader()
             writer.writerow(csv_row)
-        orders: list[dict] = []
-        if os.path.exists(json_path):
-            try:
-                with open(json_path, encoding="utf-8") as f:
-                    orders = json.load(f)
-            except (json.JSONDecodeError, OSError):
-                orders = []
         orders.append(row)
-        with open(json_path, "w", encoding="utf-8") as f:
+        tmp_json = json_path + ".tmp"
+        with open(tmp_json, "w", encoding="utf-8") as f:
             json.dump(orders, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_json, json_path)
         order.history.append(
             f"supplier_sheet:{os.path.basename(csv_path)}"
             + (" (DRAFT)" if dry_run else "")
@@ -188,6 +229,7 @@ class ManualSupplier:
             "order_id": order.order_id,
             "csv_path": csv_path,
             "json_path": json_path,
+            "duplicate": False,
             "note": (
                 "드라이런: 주문서 초안만 만들었다. 직접 확인하고 전달할 것."
                 if dry_run

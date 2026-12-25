@@ -140,29 +140,48 @@ def _dry_run_plan(marketplace: str, method: str, url: str, body: dict | None) ->
 # 주문 정규화 (마켓 원본 응답 -> 공통 dict)
 # ---------------------------------------------------------------------------
 
-def normalize_coupang_order(raw: dict) -> dict:
-    """쿠팡 발주서 원본을 공통 주문 dict로 바꾼다. 모르는 형태는 원본을 남긴다."""
+def normalize_coupang_orders(raw: dict) -> list[dict]:
+    """쿠팡 발주서 원본의 모든 orderItems를 공통 주문 dict 목록으로 펼친다."""
     data = raw.get("data", raw) if isinstance(raw, dict) else {}
-    order_items = data.get("orderItems", []) if isinstance(data, dict) else []
-    first = order_items[0] if order_items else {}
-    return {
-        "order_id": str(
-            data.get("orderId") or first.get("orderId") or raw.get("orderId", "")
-        ),
-        "marketplace": "coupang",
-        "pd_no": str(first.get("sellerProductId", "")),
-        "product_name": str(first.get("sellerProductName", "")),
-        "quantity": int(first.get("shippingCount", 1) or 1),
-        "sale_price": int(first.get("salesPrice", 0) or 0),
-        "shipment_box_id": str(data.get("shipmentBoxId", "")),
-        "recipient_name": str(data.get("receiverName", "")),
-        "recipient_phone": str(data.get("receiverContact1", "")),
-        "recipient_address": str(data.get("receiverAddress", "")),
-        "recipient_postcode": str(data.get("receiverZipCode", "")),
-        "invoice_number": "",
-        "delivery_company_code": "",
-        "raw": raw,
-    }
+    if not isinstance(data, dict):
+        data = {}
+    order_items = data.get("orderItems", [])
+    if not isinstance(order_items, list) or not order_items:
+        order_items = [{}]
+    base_order_id = str(
+        data.get("orderId")
+        or (order_items[0].get("orderId") if isinstance(order_items[0], dict) else "")
+        or (raw.get("orderId", "") if isinstance(raw, dict) else "")
+    )
+    results: list[dict] = []
+    multi = len(order_items) > 1
+    for idx, item in enumerate(order_items, start=1):
+        entry = item if isinstance(item, dict) else {}
+        item_suffix = str(entry.get("vendorItemId") or idx)
+        order_id = f"{base_order_id}-{item_suffix}" if (multi and base_order_id) else base_order_id
+        results.append({
+            "order_id": order_id,
+            "parent_order_id": base_order_id,
+            "marketplace": "coupang",
+            "pd_no": str(entry.get("sellerProductId", "")),
+            "product_name": str(entry.get("sellerProductName", "")),
+            "quantity": int(entry.get("shippingCount", 1) or 1),
+            "sale_price": int(entry.get("salesPrice", 0) or 0),
+            "shipment_box_id": str(data.get("shipmentBoxId", "")),
+            "recipient_name": str(data.get("receiverName", "")),
+            "recipient_phone": str(data.get("receiverContact1", "")),
+            "recipient_address": str(data.get("receiverAddress", "")),
+            "recipient_postcode": str(data.get("receiverZipCode", "")),
+            "invoice_number": "",
+            "delivery_company_code": "",
+            "raw": raw,
+        })
+    return results
+
+
+def normalize_coupang_order(raw: dict) -> dict:
+    """쿠팡 발주서 원본을 공통 주문 dict 1건으로 바꾼다(단건 하위호환용)."""
+    return normalize_coupang_orders(raw)[0]
 
 
 def normalize_toss_order(raw: dict) -> dict:
@@ -208,8 +227,10 @@ def save_state(state: dict, path: str) -> str:
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
     return path
 
 
@@ -387,7 +408,8 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
         except Exception as e:  # noqa: BLE001 — 리서치 실패는 보고서에 남긴다
             report.errors.append(f"시장 리서치 실패: {e}")
             report.add("research", "failed", str(e)[:300])
-            allowed_pairs = None
+            # fail-closed: 리서치가 실패하면 검증 없이 자동 등록으로 넘기지 않는다.
+            allowed_pairs = set()
 
     # --- 2) 상품 등록 ------------------------------------------------------
     for item in selection["selected"]:
@@ -461,7 +483,7 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
                 raw = coupang_client.list_orders(date_from, date_to)
                 items = raw.get("data", []) if isinstance(raw, dict) else []
                 for entry in items if isinstance(items, list) else []:
-                    orders.append(normalize_coupang_order(entry))
+                    orders.extend(normalize_coupang_orders(entry))
                 report.add("collect", "done",
                            f"쿠팡 주문 {len(orders)}건 수집 ({date_from}~{date_to})")
             except Exception as e:  # noqa: BLE001
@@ -488,10 +510,21 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
     supplier = get_supplier(config.supplier_method, config.out_dir)
     if isinstance(supplier, ManualSupplier):
         supplier.set_prices(supply_prices)
+    margin_rules = rules.get("margin", {}) if isinstance(rules, dict) else {}
     for raw_order in orders:
-        order_id = raw_order.get("order_id", "")
-        market = raw_order.get("marketplace", "")
+        order_id = str(raw_order.get("order_id", ""))
+        market = str(raw_order.get("marketplace", ""))
+        prev_order = state.get("orders", {}).get(order_id)
+        if isinstance(prev_order, dict) and prev_order.get("status") in (
+                "supplier_sent", "invoiced", "settled"):
+            report.add("supplier", "skipped_duplicate",
+                       f"{order_id}: 이미 처리된 주문(상태 {prev_order.get('status')})이라 건너뛴다")
+            continue
         fee_rate = raw_order.get("fee_rate")
+        if fee_rate is None and market in ("coupang", "toss"):
+            rule_rate = margin_rules.get(f"fee_rate_{market}")
+            if rule_rate is not None:
+                fee_rate = float(rule_rate)
         supply_price = int(raw_order.get("supply_price") or 0)
         if not supply_price and raw_order.get("pd_no"):
             quote = supply_prices.get(str(raw_order["pd_no"]))
@@ -520,6 +553,11 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
                     stock_status = "short"
             except ds.DropshipError as e:
                 report.add("stock", "failed", f"{order_id}: {e}")
+                state["orders"][order_id] = d_order.to_dict()
+                continue
+            if stock_status == "short":
+                report.add("stock", "short",
+                           f"{order_id}: 재고 부족(보유 {stock} < 주문 {d_order.quantity}) — 발주 중단")
                 state["orders"][order_id] = d_order.to_dict()
                 continue
         else:
@@ -556,6 +594,11 @@ def run_pipeline(config: PipelineConfig) -> PipelineReport:
         if sheet["csv_path"] not in report.supplier_sheets:
             report.supplier_sheets.append(sheet["csv_path"])
         if config.confirm:
+            if d_order.status == ds.OrderStatus.COLLECTED:
+                d_order.transition(
+                    ds.OrderStatus.STOCK_CHECKED,
+                    "공급처 재고 미확인(주문서 수동 확인 전제)",
+                )
             d_order.transition(ds.OrderStatus.SUPPLIER_SENT, "공급처 주문서 전달")
             report.add("supplier", "done", f"{order_id}: 주문서 파일 생성")
         else:
