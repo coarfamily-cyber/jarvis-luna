@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "policy": "public_rss_only_no_direct_mall_scraping",
+  "beauty_brands": [
+    {
+      "id": "chanel_beauty",
+      "name_ko": "샤넬뷰티",
+      "name_en": "Chanel Beauty",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "olive_young",
+      "name_ko": "올리브영",
+      "name_en": "Olive Young",
+      "enabled": true,
+      "domain_teams": [
+        "hair_design",
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "dior_beauty",
+      "name_ko": "디올뷰티",
+      "name_en": "Dior Beauty",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "ysl_beauty",
+      "name_ko": "입생로랑뷰티",
+      "name_en": "YSL Beauty",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "hera",
+      "name_ko": "헤라",
+      "name_en": "HERA",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "romand",
+      "name_ko": "롬앤",
+      "name_en": "rom&nd",
+      "enabled": true,
+      "domain_teams": [
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "clio",
+      "name_ko": "클리오",
+      "name_en": "CLIO",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    },
+    {
+      "id": "espoir",
+      "name_ko": "에스쁘아",
+      "name_en": "eSpoir",
+      "enabled": true,
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ]
+    }
+  ],
+  "fashion_brands": [
+    {
+      "id": "prada",
+      "name_ko": "프라다",
+      "name_en": "Prada",
+      "enabled": true,
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    },
+    {
+      "id": "miu_miu",
+      "name_ko": "미우미우",
+      "name_en": "Miu Miu",
+      "enabled": true,
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    },
+    {
+      "id": "saint_laurent",
+      "name_ko": "생로랑",
+      "name_en": "Saint Laurent",
+      "enabled": true,
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    },
+    {
+      "id": "musinsa",
+      "name_ko": "무신사",
+      "name_en": "Musinsa",
+      "enabled": true,
+      "domain_teams": [
+        "hair_design",
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    },
+    {
+      "id": "29cm",
+      "name_ko": "29CM",
+      "name_en": "29CM",
+      "enabled": true,
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    },
+    {
+      "id": "cos",
+      "name_ko": "COS",
+      "name_en": "COS",
+      "enabled": true,
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ]
+    }
+  ],
+  "youtube_channels": [],
+  "_youtube_channels_howto": {
+    "note": "No guessed or fake channel IDs are prefilled. Add only verified official YouTube channel IDs starting with 'UC'.",
+    "rss_template": "https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>",
+    "entry_schema": {
+      "id": "brand_or_creator_slug",
+      "name": "공식 채널 표시명",
+      "channel_id": "UCxxxxxxxxxxxxxxxxxxxxxx",
+      "domain_teams": [
+        "beauty_global_trends"
+      ],
+      "enabled": true
+    }
+  }
+}

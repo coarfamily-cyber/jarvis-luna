@@ -69,11 +69,20 @@ def validate_stylebook_policy(policy: dict[str, Any]) -> dict[str, Any]:
     if len(cities) < 5:
         issues.append(f"expected at least 5 Korean cities, got {len(cities)}")
 
+    domain_teams = policy.get("domain_teams") or []
+    domain_ids = [d.get("team_id") for d in domain_teams]
+    if len(domain_teams) != 9 or len(set(domain_ids)) != 9:
+        issues.append(f"expected 9 unique domain_teams in v3 policy, got {len(domain_teams)}")
+    for d in domain_teams:
+        if not d.get("rss_queries"):
+            issues.append(f"domain team {d.get('team_id')} missing rss_queries")
+
     return {
         "passed": len(issues) == 0,
         "wizard_step_count": len(steps),
         "shade_count": len(shades),
         "city_count": len(cities),
+        "domain_team_count": len(domain_teams),
         "required_asset_count": len(policy.get("required_pwa_assets") or []),
         "issues": issues,
     }
@@ -192,4 +201,25 @@ def validate_active_workflows_quarantined(repo_root: Path) -> dict[str, Any]:
         "passed": len(legacy_leaks) == 0,
         "active_workflows": active_ymls,
         "legacy_leaks": legacy_leaks,
+    }
+
+
+def validate_cross_domain_uniqueness(domains_map: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Verify zero duplicate source URLs across all 9 independent domain teams."""
+    seen: dict[str, str] = {}
+    duplicates: list[dict[str, str]] = []
+    for team_id, payload in domains_map.items():
+        for item in payload.get("items") or []:
+            norm = str(item.get("source_url") or "").strip().rstrip("/").lower()
+            if not norm:
+                continue
+            if norm in seen and seen[norm] != team_id:
+                duplicates.append({"url": norm, "first_team": seen[norm], "duplicate_team": team_id})
+            else:
+                seen[norm] = team_id
+    return {
+        "passed": len(duplicates) == 0,
+        "unique_url_count": len(seen),
+        "duplicate_count": len(duplicates),
+        "duplicates": duplicates[:20],
     }

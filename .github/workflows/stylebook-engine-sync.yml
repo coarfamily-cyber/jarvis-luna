@@ -30,16 +30,19 @@ jobs:
           python-version: '3.11'
       - name: Run offline tests before live collection
         run: python3 -B -m unittest discover -s tests -p "test_stylebook_*.py" -v
-      - name: Collect real StyleBook weather, K-beauty, fashion, and arXiv feeds
+      - name: Collect real StyleBook v3.1 14-team + brand/YouTube RSS feeds
         run: python3 -B -m stylebook_engine.run_pipeline --root .
       - name: Package verified public Pages archive
         run: |
           rm -rf dist
-          mkdir -p dist/data/stylebook dist/config
+          mkdir -p dist/data/stylebook/domains dist/config
           cp index.html dashboard.html dist/
           cp data/stylebook/*.json dist/data/stylebook/
+          if [ -d data/stylebook/domains ]; then
+            cp data/stylebook/domains/*.json dist/data/stylebook/domains/
+          fi
           cp data/dashboard_runtime.json dist/data/
-          cp config/stylebook_policy.json config/jarvis_operations_policy.json dist/config/
+          cp config/stylebook_policy.json config/jarvis_operations_policy.json config/brand_sources.json dist/config/
           touch dist/.nojekyll
           tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .
       - name: Upload GitHub Pages archive
@@ -68,10 +71,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf "$RUNNER_TEMP/pages-in" "$RUNNER_TEMP/pages-extract"
-          mkdir -p "$RUNNER_TEMP/pages-in" "$RUNNER_TEMP/pages-extract"
+          mkdir -p "$RUNNER_TEMP/pages-in" "$RUNNER_TEMP/pages-extract" data/stylebook/domains
           gh run download "$GITHUB_RUN_ID" --name github-pages --dir "$RUNNER_TEMP/pages-in"
           tar -xf "$RUNNER_TEMP/pages-in/artifact.tar" -C "$RUNNER_TEMP/pages-extract"
           cp "$RUNNER_TEMP/pages-extract/data/stylebook/"*.json data/stylebook/
+          if [ -d "$RUNNER_TEMP/pages-extract/data/stylebook/domains" ]; then
+            cp "$RUNNER_TEMP/pages-extract/data/stylebook/domains/"*.json data/stylebook/domains/
+          fi
           cp "$RUNNER_TEMP/pages-extract/data/dashboard_runtime.json" data/dashboard_runtime.json
       - name: Commit refreshed real data with rebase guard
         env:
@@ -81,7 +87,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/stylebook data/dashboard_runtime.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(stylebook): refresh verified weather, K-beauty, fashion, and arXiv feeds"
+            git commit -m "chore(stylebook): refresh v3.1 14-team + brand/YouTube RSS verified feeds"
             AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
             git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
             git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main

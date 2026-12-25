@@ -1,30 +1,145 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "app_name": "My style book.",
   "wizard_steps": [
-    { "step": 1, "id": "gender", "title": "남여 선택", "owner_team": "body_fit" },
-    { "step": 2, "id": "face_capture", "title": "얼굴 사진 촬영", "owner_team": "skin_tone" },
-    { "step": 3, "id": "cosmetic_shade", "title": "피부에 맞는 화장품 호수", "owner_team": "beauty_catalog" },
-    { "step": 4, "id": "body_size", "title": "신체 사이즈 등록", "owner_team": "body_fit" },
-    { "step": 5, "id": "mannequin_real", "title": "마네킹 실사", "owner_team": "mannequin_assets" },
-    { "step": 6, "id": "outfit_weather", "title": "입을 옷 사진 촬영", "owner_team": "weather_outfit" },
-    { "step": 7, "id": "makeup_style", "title": "화장 스타일 추천", "owner_team": "makeup_style" },
-    { "step": 8, "id": "accessory_bag", "title": "악세사리 추천", "owner_team": "accessory_bag" },
-    { "step": 9, "id": "final_look", "title": "최종 실사 캐릭 모습", "owner_team": "lookbook_render" }
+    {
+      "step": 1,
+      "id": "gender",
+      "title": "남여 선택",
+      "owner_team": "body_fit"
+    },
+    {
+      "step": 2,
+      "id": "face_capture",
+      "title": "얼굴 사진 촬영",
+      "owner_team": "skin_tone"
+    },
+    {
+      "step": 3,
+      "id": "cosmetic_shade",
+      "title": "피부에 맞는 화장품 호수",
+      "owner_team": "beauty_catalog"
+    },
+    {
+      "step": 4,
+      "id": "body_size",
+      "title": "신체 사이즈 등록",
+      "owner_team": "body_fit"
+    },
+    {
+      "step": 5,
+      "id": "mannequin_real",
+      "title": "마네킹 실사",
+      "owner_team": "mannequin_assets"
+    },
+    {
+      "step": 6,
+      "id": "outfit_weather",
+      "title": "입을 옷 사진 촬영",
+      "owner_team": "weather_outfit"
+    },
+    {
+      "step": 7,
+      "id": "makeup_style",
+      "title": "화장 스타일 추천",
+      "owner_team": "makeup_style"
+    },
+    {
+      "step": 8,
+      "id": "accessory_bag",
+      "title": "악세사리 추천",
+      "owner_team": "accessory_bag"
+    },
+    {
+      "step": 9,
+      "id": "final_look",
+      "title": "최종 실사 캐릭 모습",
+      "owner_team": "lookbook_render"
+    }
   ],
   "cities": [
-    { "id": "seoul", "name": "서울", "lat": 37.5665, "lon": 126.9780 },
-    { "id": "incheon", "name": "인천", "lat": 37.4563, "lon": 126.7052 },
-    { "id": "busan", "name": "부산", "lat": 35.1796, "lon": 129.0756 },
-    { "id": "daegu", "name": "대구", "lat": 35.8714, "lon": 128.6014 },
-    { "id": "jeju", "name": "제주", "lat": 33.4996, "lon": 126.5312 }
+    {
+      "id": "seoul",
+      "name": "서울",
+      "lat": 37.5665,
+      "lon": 126.978
+    },
+    {
+      "id": "incheon",
+      "name": "인천",
+      "lat": 37.4563,
+      "lon": 126.7052
+    },
+    {
+      "id": "busan",
+      "name": "부산",
+      "lat": 35.1796,
+      "lon": 129.0756
+    },
+    {
+      "id": "daegu",
+      "name": "대구",
+      "lat": 35.8714,
+      "lon": 128.6014
+    },
+    {
+      "id": "jeju",
+      "name": "제주",
+      "lat": 33.4996,
+      "lon": 126.5312
+    }
   ],
   "skin_shades": [
-    { "code": "17호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 212, "luminance_max": 255 },
-    { "code": "19호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 192, "luminance_max": 211 },
-    { "code": "21호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 168, "luminance_max": 191 },
-    { "code": "23호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 140, "luminance_max": 167 },
-    { "code": "25호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 0, "luminance_max": 139 }
+    {
+      "code": "17호",
+      "undertones": [
+        "쿨",
+        "뉴트럴",
+        "웜"
+      ],
+      "luminance_min": 212,
+      "luminance_max": 255
+    },
+    {
+      "code": "19호",
+      "undertones": [
+        "쿨",
+        "뉴트럴",
+        "웜"
+      ],
+      "luminance_min": 192,
+      "luminance_max": 211
+    },
+    {
+      "code": "21호",
+      "undertones": [
+        "쿨",
+        "뉴트럴",
+        "웜"
+      ],
+      "luminance_min": 168,
+      "luminance_max": 191
+    },
+    {
+      "code": "23호",
+      "undertones": [
+        "쿨",
+        "뉴트럴",
+        "웜"
+      ],
+      "luminance_min": 140,
+      "luminance_max": 167
+    },
+    {
+      "code": "25호",
+      "undertones": [
+        "쿨",
+        "뉴트럴",
+        "웜"
+      ],
+      "luminance_min": 0,
+      "luminance_max": 139
+    }
   ],
   "required_pwa_assets": [
     "assets/mannequin-f-bob.webp",
@@ -60,5 +175,139 @@
       "virtual try-on garment",
       "skin tone colorimetry makeup recommendation"
     ]
+  },
+  "domain_teams": [
+    {
+      "team_id": "hair_design",
+      "name": "헤어디자인",
+      "step_scope": "Step 2, 5",
+      "output_file": "data/stylebook/domains/hair_trends.json",
+      "rss_queries": [
+        "2026 헤어스타일 컷 펌 트렌드",
+        "얼굴형 헤어 디자인 추천"
+      ],
+      "arxiv_query": "hairstyle transfer portrait generation"
+    },
+    {
+      "team_id": "foundation_base",
+      "name": "파운데이션·베이스",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/foundation_trends.json",
+      "rss_queries": [
+        "파운데이션 17호 21호 23호 쿠션 트렌드",
+        "피부 언더톤 베이스 메이크업 피니시"
+      ],
+      "arxiv_query": "skin tone estimation colorimetry foundation"
+    },
+    {
+      "team_id": "lipstick",
+      "name": "립스틱",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/lipstick_trends.json",
+      "rss_queries": [
+        "립스틱 립틴트 웜톤 쿨톤 컬러 트렌드",
+        "2026 글로시 매트 립 텍스처"
+      ],
+      "arxiv_query": null
+    },
+    {
+      "team_id": "eyeshadow_eye",
+      "name": "아이섀도우·아이",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/eyeshadow_trends.json",
+      "rss_queries": [
+        "아이섀도우 팔레트 음영 컬러 트렌드",
+        "아이라인 아이메이크업 데일리 2026"
+      ],
+      "arxiv_query": null
+    },
+    {
+      "team_id": "accessories_bags_shoes",
+      "name": "악세사리·가방·신발",
+      "step_scope": "Step 8",
+      "output_file": "data/stylebook/domains/accessories_trends.json",
+      "rss_queries": [
+        "가방 구두 부츠 스카프 코디 트렌드",
+        "계절별 날씨 신발 가방 소재 추천"
+      ],
+      "arxiv_query": null
+    },
+    {
+      "team_id": "jewelry",
+      "name": "쥬얼리",
+      "step_scope": "Step 8",
+      "output_file": "data/stylebook/domains/jewelry_trends.json",
+      "rss_queries": [
+        "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+        "골드 실버 퍼스널컬러 쥬얼리 매칭"
+      ],
+      "arxiv_query": null
+    },
+    {
+      "team_id": "fashion_design",
+      "name": "패션디자인",
+      "step_scope": "Step 4, 6",
+      "output_file": "data/stylebook/domains/fashion_design_trends.json",
+      "rss_queries": [
+        "2026 패션 실루엣 원단 트렌드",
+        "계절별 3컬러 배색 데일리룩 코디"
+      ],
+      "arxiv_query": "virtual try-on garment fashion"
+    },
+    {
+      "team_id": "beauty_global_trends",
+      "name": "뷰티 트렌드 수집팀",
+      "step_scope": "Step 3, 7 (글로벌)",
+      "output_file": "data/stylebook/domains/beauty_global_trends.json",
+      "rss_queries": [
+        "글로벌 뷰티 신제품 성분 트렌드 2026",
+        "K-뷰티 해외 수출 시장 화장품 트렌드"
+      ],
+      "arxiv_query": "cosmetic ingredient recommendation skincare"
+    },
+    {
+      "team_id": "fashion_global_trends",
+      "name": "패션 트렌드 수집팀",
+      "step_scope": "Step 4, 6 (글로벌)",
+      "output_file": "data/stylebook/domains/fashion_global_trends.json",
+      "rss_queries": [
+        "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+        "해외 패션위크 원단 스타일링 동향"
+      ],
+      "arxiv_query": "fashion trend forecasting runway color"
+    }
+  ],
+  "render_spec": {
+    "poster_width": 900,
+    "poster_height": 1200,
+    "format": "image/png",
+    "target_step": 9,
+    "required_thumbnail_assets": [
+      "assets/lookbook-f-real.webp",
+      "assets/lookbook-m-real.webp",
+      "assets/wear-look-f.webp",
+      "assets/wear-look-m.webp",
+      "assets/blush-cool-pink.webp",
+      "assets/blush-warm-peach.webp",
+      "assets/eye-brown-liner.webp",
+      "assets/lip-cool-rose.webp",
+      "assets/lip-warm-brick.webp",
+      "assets/item-bag-black.webp",
+      "assets/item-necklace-gold.webp",
+      "assets/item-shoes-loafer.webp",
+      "assets/item-watch-silver.webp"
+    ],
+    "vertex_tryon_interface": {
+      "provider": "vertex-ai-virtual-try-on",
+      "enabled": false,
+      "mode": "contract_only",
+      "required_inputs": [
+        "person_image_uri",
+        "garment_image_uri",
+        "shade_profile"
+      ],
+      "output_mime": "image/png",
+      "note": "Interface contract validated offline; live Vertex AI calls remain disabled until credentials and approval are configured."
+    }
   }
 }
