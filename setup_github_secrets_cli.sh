@@ -1,73 +1,27 @@
 #!/bin/bash
 # GitHub Secrets 자동 설정 (GitHub CLI 사용)
+# 보안 규칙 (C-1): 이메일·비밀번호는 코드에 적지 않고 환경변수에서만 읽습니다.
+# 사용:
+#   SENDER_EMAIL="your@email.com" EMAIL_PASSWORD="your-app-password" ./setup_github_secrets_cli.sh
+set -euo pipefail
 
-echo "🔐 GitHub Secrets 자동 설정 시작..."
-echo "=================================="
-
-# GitHub CLI 확인
 if ! command -v gh &> /dev/null; then
-    echo "❌ GitHub CLI가 설치되지 않았습니다."
-    echo "📥 설치: https://cli.github.com"
+    echo "GitHub CLI가 설치되지 않았습니다: https://cli.github.com" >&2
     exit 1
 fi
 
-# 인증 확인
-echo "🔍 GitHub 인증 확인 중..."
 if ! gh auth status &> /dev/null; then
-    echo "❌ GitHub에 로그인하지 않았습니다."
-    echo "🔐 다음 명령어로 로그인하세요:"
-    echo "   gh auth login"
+    echo "GitHub에 로그인되어 있지 않습니다. 먼저 'gh auth login'을 실행하세요." >&2
     exit 1
 fi
 
-echo "✅ GitHub 인증 확인 완료"
+REPO="${JARVIS_REPO:-coarfamily-cyber/jarvis-luna}"
+: "${SENDER_EMAIL:?환경변수 SENDER_EMAIL을 먼저 설정하세요.}"
+: "${EMAIL_PASSWORD:?환경변수 EMAIL_PASSWORD를 먼저 설정하세요.}"
 
-# Repository 설정
-REPO="coar0000/kms"
-
-echo ""
-echo "🔧 Secrets 설정 중..."
 echo "Repository: $REPO"
+printf '%s' "$SENDER_EMAIL" | gh secret set SENDER_EMAIL --repo "$REPO" --body-from -
+printf '%s' "$EMAIL_PASSWORD" | gh secret set EMAIL_PASSWORD --repo "$REPO" --body-from -
 
-# SENDER_EMAIL 설정
-echo ""
-echo "1️⃣ SENDER_EMAIL 추가 중..."
-echo "coar1004@naver.com" | gh secret set SENDER_EMAIL --repo $REPO --body-from -
-
-if [ $? -eq 0 ]; then
-    echo "✅ SENDER_EMAIL 설정 완료"
-else
-    echo "❌ SENDER_EMAIL 설정 실패"
-    exit 1
-fi
-
-# EMAIL_PASSWORD 설정
-echo ""
-echo "2️⃣ EMAIL_PASSWORD 추가 중..."
-echo "EHgus123!" | gh secret set EMAIL_PASSWORD --repo $REPO --body-from -
-
-if [ $? -eq 0 ]; then
-    echo "✅ EMAIL_PASSWORD 설정 완료"
-else
-    echo "❌ EMAIL_PASSWORD 설정 실패"
-    exit 1
-fi
-
-# 확인
-echo ""
-echo "📋 설정된 Secrets 확인 중..."
-gh secret list --repo $REPO
-
-echo ""
-echo "=================================="
-echo "🎉 GitHub Secrets 설정 완료!"
-echo "=================================="
-echo ""
-echo "✅ 설정 완료:"
-echo "   - SENDER_EMAIL: coar1004@naver.com"
-echo "   - EMAIL_PASSWORD: [설정됨]"
-echo ""
-echo "🚀 자동화 시작:"
-echo "   - 5일마다 자동 실행"
-echo "   - 다음 발송: 2026-08-22"
-echo ""
+gh secret list --repo "$REPO"
+echo "GitHub Secrets 설정 완료."

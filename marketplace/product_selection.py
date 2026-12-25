@@ -295,12 +295,13 @@ def build_demand_name_index(demand: dict[str, dict]) -> tuple[dict[str, dict], l
 # ---------------------------------------------------------------------------
 
 def _sale_price(supply_price: int, target_margin_pct: float, fee_rate: float,
-                price_min: int, price_max: int) -> int:
-    """목표 마진을 맞추는 판매가. 분모가 0 이하면 하한가를 쓴다."""
+                price_min: int, price_max: int, shipping_krw: int = 0) -> int:
+    """목표 마진을 맞추는 판매가(배송·포장비 포함). 분모가 0 이하면 하한가를 쓴다."""
     denom = 1.0 - (target_margin_pct / 100.0) - fee_rate
     if denom <= 0:
         return int(price_min)
-    price = supply_price / denom
+    total_cost = int(supply_price) + max(0, int(shipping_krw or 0))
+    price = total_cost / denom
     return max(int(price_min), min(int(price_max), int(round(price))))
 
 
@@ -479,6 +480,7 @@ def score_candidate(
             fee_rate,
             int(pricing_cfg["price_min_krw"]),
             int(pricing_cfg["price_max_krw"]),
+            shipping_krw=shipping_krw,
         )
         pct, profit = _margin(sale, cost, fee_rate, shipping_krw)
         sale_prices[market] = sale

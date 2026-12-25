@@ -1,79 +1,41 @@
-﻿# GitHub Secrets ?먮룞 ?ㅼ젙 (PowerShell)
+# GitHub Secrets 자동 설정 (PowerShell)
+# 보안 규칙 (C-1): 이메일·비밀번호는 절대 코드에 적지 않고 환경변수에서만 읽습니다.
+# 사용:
+#   $env:SENDER_EMAIL = "your@email.com"
+#   $env:EMAIL_PASSWORD = "your-app-password"
+#   .\setup_github_secrets.ps1
 
-Write-Host "?뵍 GitHub Secrets ?먮룞 ?ㅼ젙 ?쒖옉..." -ForegroundColor Cyan
-Write-Host "==================================" -ForegroundColor Cyan
+$ErrorActionPreference = "Stop"
 
-# GitHub CLI ?뺤씤
+Write-Host "GitHub Secrets 설정 시작..." -ForegroundColor Cyan
+
 $ghPath = & where.exe gh 2>$null
 if (-not $ghPath) {
-    Write-Host "??GitHub CLI媛 ?ㅼ튂?섏? ?딆븯?듬땲??" -ForegroundColor Red
-    Write-Host "?뱿 ?ㅼ튂: https://cli.github.com" -ForegroundColor Yellow
+    Write-Host "GitHub CLI가 설치되지 않았습니다. https://cli.github.com" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "??GitHub CLI 諛쒓껄: $ghPath" -ForegroundColor Green
-
-# ?몄쬆 ?뺤씤
-Write-Host ""
-Write-Host "?뵇 GitHub ?몄쬆 ?뺤씤 以?.." -ForegroundColor Cyan
-$authStatus = & gh auth status 2>&1
+& gh auth status 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "??GitHub??濡쒓렇?명븯吏 ?딆븯?듬땲??" -ForegroundColor Red
-    Write-Host "?뵍 ?ㅼ쓬 紐낅졊?대줈 濡쒓렇?명븯?몄슂:" -ForegroundColor Yellow
-    Write-Host "   gh auth login" -ForegroundColor White
+    Write-Host "GitHub에 로그인되어 있지 않습니다. 먼저 'gh auth login'을 실행하세요." -ForegroundColor Red
     exit 1
 }
 
-Write-Host "??GitHub ?몄쬆 ?뺤씤 ?꾨즺" -ForegroundColor Green
+$REPO = if ($env:JARVIS_REPO) { $env:JARVIS_REPO } else { "coarfamily-cyber/jarvis-luna" }
+$SENDER_EMAIL = $env:SENDER_EMAIL
+$EMAIL_PASSWORD = $env:EMAIL_PASSWORD
 
-# Repository ?ㅼ젙
-$REPO = "coar0000-wq/jarvis-luna"
+if (-not $SENDER_EMAIL -or -not $EMAIL_PASSWORD) {
+    Write-Host "환경변수 SENDER_EMAIL과 EMAIL_PASSWORD를 먼저 설정하세요." -ForegroundColor Red
+    exit 1
+}
 
-Write-Host ""
-Write-Host "?뵩 Secrets ?ㅼ젙 以?.." -ForegroundColor Cyan
 Write-Host "Repository: $REPO" -ForegroundColor White
+$SENDER_EMAIL | & gh secret set SENDER_EMAIL --repo $REPO
+if ($LASTEXITCODE -ne 0) { exit 1 }
 
-# SENDER_EMAIL ?ㅼ젙
-Write-Host ""
-Write-Host "1截뤴깵 SENDER_EMAIL 異붽? 以?.." -ForegroundColor Yellow
-& gh secret set SENDER_EMAIL --repo $REPO --body "coar1004@naver.com"
+$EMAIL_PASSWORD | & gh secret set EMAIL_PASSWORD --repo $REPO
+if ($LASTEXITCODE -ne 0) { exit 1 }
 
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "??SENDER_EMAIL ?ㅼ젙 ?꾨즺" -ForegroundColor Green
-} else {
-    Write-Host "??SENDER_EMAIL ?ㅼ젙 ?ㅽ뙣" -ForegroundColor Red
-    exit 1
-}
-
-# EMAIL_PASSWORD ?ㅼ젙
-Write-Host ""
-Write-Host "2截뤴깵 EMAIL_PASSWORD 異붽? 以?.." -ForegroundColor Yellow
-& gh secret set EMAIL_PASSWORD --repo $REPO --body "EHgus123!"
-
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "??EMAIL_PASSWORD ?ㅼ젙 ?꾨즺" -ForegroundColor Green
-} else {
-    Write-Host "??EMAIL_PASSWORD ?ㅼ젙 ?ㅽ뙣" -ForegroundColor Red
-    exit 1
-}
-
-# ?뺤씤
-Write-Host ""
-Write-Host "?뱥 ?ㅼ젙??Secrets ?뺤씤 以?.." -ForegroundColor Cyan
 & gh secret list --repo $REPO
-
-Write-Host ""
-Write-Host "==================================" -ForegroundColor Cyan
-Write-Host "?럦 GitHub Secrets ?ㅼ젙 ?꾨즺!" -ForegroundColor Green
-Write-Host "==================================" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "???ㅼ젙 ?꾨즺:" -ForegroundColor Green
-Write-Host "   - SENDER_EMAIL: coar1004@naver.com" -ForegroundColor White
-Write-Host "   - EMAIL_PASSWORD: [?ㅼ젙??" -ForegroundColor White
-Write-Host ""
-Write-Host "?? ?먮룞???쒖옉:" -ForegroundColor Cyan
-Write-Host "   - 5?쇰쭏???먮룞 ?ㅽ뻾" -ForegroundColor White
-Write-Host "   - ?ㅼ쓬 諛쒖넚: 2026-08-22" -ForegroundColor White
-Write-Host ""
-
-
+Write-Host "GitHub Secrets 설정 완료." -ForegroundColor Green

@@ -39,7 +39,6 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.robotparser import RobotFileParser
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "kr_beauty_sellers.json"
@@ -79,6 +78,51 @@ def http_get(url, timeout=20):
         return r.status, r.read().decode("utf-8", "replace")
 
 
+def _robots_pattern_matches(pattern: str, target_path: str) -> bool:
+    """RFC 9309 path rule matching supporting '*' wildcards and trailing '$' anchor."""
+    end_anchored = pattern.endswith("$")
+    core = pattern[:-1] if end_anchored else pattern
+    regex = "^" + ".*".join(re.escape(part) for part in core.split("*"))
+    if end_anchored:
+        regex += "$"
+    return re.match(regex, target_path) is not None
+
+
+def _robots_allows_wildcard(body: str, path: str) -> bool:
+    """Evaluate all User-agent: * groups using RFC 9309 longest-match-wins."""
+    target_path = path if path.startswith("/") else "/" + path
+    rules: list[tuple[bool, str]] = []
+    current_agents: list[str] = []
+    seen_rule = False
+
+    for raw_line in body.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        field, value = line.split(":", 1)
+        field = field.strip().lower()
+        value = value.strip()
+        if field == "user-agent":
+            if seen_rule:
+                current_agents = []
+                seen_rule = False
+            current_agents.append(value.lower())
+        elif field in ("allow", "disallow"):
+            seen_rule = True
+            if "*" in current_agents and value:
+                rules.append((field == "allow", value))
+
+    best_len = -1
+    best_allow = True
+    for is_allow, pattern in rules:
+        if _robots_pattern_matches(pattern, target_path):
+            plen = len(pattern)
+            if plen > best_len or (plen == best_len and is_allow and not best_allow):
+                best_len = plen
+                best_allow = is_allow
+    return best_allow
+
+
 def robots_verdict(status, body, base, path):
     """(허용 여부, 사유). 못 읽었으면 허용하지 않는다."""
     if status != 200:
@@ -86,9 +130,7 @@ def robots_verdict(status, body, base, path):
     low = body.lower()
     if any(m in low for m in BLOCK_MARKERS) or not ROBOTS_LINE.search(body):
         return False, "robots.txt 대신 차단·봇 확인 화면이 왔다 — 규칙을 확인할 수 없어 수집하지 않음"
-    rp = RobotFileParser()
-    rp.parse(body.splitlines())
-    if not rp.can_fetch("*", base + path):
+    if not _robots_allows_wildcard(body, path):
         return False, f"robots.txt 가 {path} 를 허용하지 않음"
     return True, ""
 

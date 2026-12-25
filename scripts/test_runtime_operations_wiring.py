@@ -4,10 +4,16 @@ import io
 import json
 import tempfile
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import generate_dashboard_runtime as rt
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from scripts import generate_dashboard_runtime as rt  # noqa: E402
 
 class RuntimeOperationsWiring(unittest.TestCase):
     def test_main_loads_verified_board_and_secretary_advisory_without_name_error(self):

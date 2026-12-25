@@ -11,7 +11,7 @@ Secret Key를 환경변수에서만 읽는다. 코드에 값을 적지 않는다
 호출 주소: https://api-gateway.coupang.com
 인증 방식 (공식 문서 기준):
 - signed-date: UTC 기준 yyMMddTHHmmssZ, 예: 261210T101500Z
-- 서명 대상 문자열: {HTTP_METHOD}{PATH}{QUERY}{signed-date}
+- 서명 대상 문자열: {signed-date}{HTTP_METHOD}{PATH}{QUERY}
   (QUERY가 없으면 빈 문자열)
 - signature = HMAC-SHA256(secret_key, 메시지) hex
 - Authorization 헤더:
@@ -27,7 +27,7 @@ Secret Key를 환경변수에서만 읽는다. 코드에 값을 적지 않는다
 - 모든 쓰기는 기본값 드라이런이다. 실제로 호출하려면
   confirm=True(또는 CLI --confirm)가 필요하다. 드라이런에서는
   네트워크를 호출하지 않고 계획한 요청만 반환한다.
-- 아래 경로 상수는 쿠팡 Open API v1 공식 문서 기준이다. 첫 실호출
+- 아래 경로 상수는 쿠팡 Open API 공식 문서 기준이다. 첫 실호출
   전에 반드시 공식 문서와 대조할 것. 경로가 바뀌었으면 이 파일의
   상수만 고치면 된다.
 """
@@ -50,11 +50,23 @@ PATH_CREATE_PRODUCT = (
     "/v2/providers/seller_api/apis/api/v1/marketplace/seller-products"
 )
 PATH_ORDER_LIST = (
-    "/v2/providers/seller_api/apis/api/v1/marketplace/orders"
+    "/v2/providers/openapi/apis/api/v4/vendors/{vendor_id}/ordersheets"
 )
 PATH_RETURN_LIST = (
-    "/v2/providers/seller_api/apis/api/v1/marketplace/return-requests"
+    "/v2/providers/openapi/apis/api/v4/vendors/{vendor_id}/returnRequests"
 )
+
+
+def _order_list_path(vendor_id: str) -> str:
+    return PATH_ORDER_LIST.format(
+        vendor_id=urllib.parse.quote(str(vendor_id), safe="")
+    )
+
+
+def _return_list_path(vendor_id: str) -> str:
+    return PATH_RETURN_LIST.format(
+        vendor_id=urllib.parse.quote(str(vendor_id), safe="")
+    )
 
 
 def _product_path(seller_product_id: str) -> str:
@@ -116,7 +128,8 @@ class CoupangClient:
         return datetime.now(timezone.utc).strftime("%y%m%dT%H%M%SZ")
 
     def _signature(self, method: str, path: str, query: str, signed_date: str) -> str:
-        message = f"{method}{path}{query}{signed_date}"
+        # 쿠팡 WING 공식 HMAC-SHA256 규격: signed-date + HTTP_METHOD + PATH + QUERY
+        message = f"{signed_date}{method}{path}{query}"
         return hmac.new(
             self.secret_key.encode("utf-8"),
             message.encode("utf-8"),
@@ -267,7 +280,7 @@ class CoupangClient:
             "maxPerPage": str(max_per_page),
             "nextToken": next_token,
         }
-        return self._request("GET", PATH_ORDER_LIST, query=query)
+        return self._request("GET", _order_list_path(self.vendor_id), query=query)
 
     def upload_invoice(
         self,
@@ -291,7 +304,7 @@ class CoupangClient:
     ) -> dict:
         """반품·취소 요청 목록 조회."""
         query = {"createdAtFrom": created_at_from, "createdAtTo": created_at_to}
-        return self._request("GET", PATH_RETURN_LIST, query=query)
+        return self._request("GET", _return_list_path(self.vendor_id), query=query)
 
 
 def main(argv: list[str] | None = None) -> int:
