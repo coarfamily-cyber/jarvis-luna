@@ -167,11 +167,35 @@ def build_all_artifacts(
         ),
     )[0]
 
+    expected_weather_cities = len(policy.get("cities") or [])
+    missing_weather_cities = max(0, expected_weather_cities - weather_audit["count"])
+    missing_required_feeds = [
+        name
+        for name, cnt in (
+            ("weather_cities", weather_audit["count"]),
+            ("beauty_trends", beauty_audit["count"]),
+            ("fashion_trends", fashion_audit["count"]),
+            ("arxiv_papers", arxiv_audit["count"]),
+        )
+        if cnt == 0
+    ]
+    feed_completeness = {
+        "passed": missing_weather_cities == 0 and len(missing_required_feeds) == 0,
+        "expected_weather_cities": expected_weather_cities,
+        "collected_weather_cities": weather_audit["count"],
+        "missing_weather_cities": missing_weather_cities,
+        "empty_required_feeds": missing_required_feeds,
+    }
+
     total_collected_items = (
         weather_audit["count"] + beauty_audit["count"] + fashion_audit["count"] + arxiv_audit["count"]
     )
     total_missing_fields = (
-        weather_audit["missing_fields"] + beauty_audit["missing_fields"] + fashion_audit["missing_fields"] + arxiv_audit["missing_fields"]
+        weather_audit["missing_fields"]
+        + missing_weather_cities
+        + beauty_audit["missing_fields"]
+        + fashion_audit["missing_fields"]
+        + arxiv_audit["missing_fields"]
     )
     total_fake_hits = (
         weather_audit["fake_hits"] + beauty_audit["fake_hits"] + fashion_audit["fake_hits"] + arxiv_audit["fake_hits"]
@@ -181,6 +205,7 @@ def build_all_artifacts(
         policy_check["passed"]
         and asset_check["passed"]
         and wf_check["passed"]
+        and feed_completeness["passed"]
         and total_missing_fields == 0
         and total_fake_hits == 0
     )
@@ -221,6 +246,7 @@ def build_all_artifacts(
             "policy": policy_check,
             "pwa_assets": asset_check,
             "workflow_quarantine": wf_check,
+            "feed_completeness": feed_completeness,
             "weather": weather_audit,
             "beauty": beauty_audit,
             "fashion": fashion_audit,

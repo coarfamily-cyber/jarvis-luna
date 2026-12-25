@@ -79,13 +79,22 @@ def validate_stylebook_policy(policy: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def sanitize_pwa_dir_label(pwa_dir: Path | None) -> str | None:
+    """Never leak absolute local filesystem paths into public audit JSON."""
+    if pwa_dir is None:
+        return None
+    name = pwa_dir.name.strip()
+    return name or None
+
+
 def validate_pwa_assets(pwa_dir: Path | None, required_assets: list[str]) -> dict[str, Any]:
     """Verify required WebP images, manifest, service worker, and index.html in my-style-book."""
+    safe_pwa_label = sanitize_pwa_dir_label(pwa_dir)
     if pwa_dir is None or not pwa_dir.exists():
         return {
             "checked": False,
             "passed": True,
-            "pwa_dir": str(pwa_dir) if pwa_dir else None,
+            "pwa_dir": safe_pwa_label,
             "present_count": 0,
             "missing_assets": [],
             "assets": [],
@@ -131,7 +140,7 @@ def validate_pwa_assets(pwa_dir: Path | None, required_assets: list[str]) -> dic
     return {
         "checked": True,
         "passed": len(issues) == 0,
-        "pwa_dir": str(pwa_dir),
+        "pwa_dir": safe_pwa_label,
         "present_count": len(asset_records),
         "expected_count": len(required_assets),
         "missing_assets": missing_assets,

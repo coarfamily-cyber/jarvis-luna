@@ -7,6 +7,7 @@ JARVIS 자동 Git Push 스크립트
 
 import shutil
 import subprocess
+import shlex
 import os
 import sys
 from pathlib import Path
@@ -18,10 +19,11 @@ PAGES_REPO = REPO_PATH.parent / "jarvis-agi-repo"
 
 
 def run_command(cmd, description):
-    """명령 실행 및 상태 출력"""
+    """명령 실행 및 상태 출력 (셸을 거치지 않고 인자 리스트로 실행)"""
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
     try:
         print(f"⏳ {description}...")
-        result = subprocess.run(cmd, shell=True, cwd=PAGES_REPO,
+        result = subprocess.run(argv, shell=False, cwd=PAGES_REPO,
                               capture_output=True, text=True, encoding='utf-8')
 
         if result.returncode == 0:

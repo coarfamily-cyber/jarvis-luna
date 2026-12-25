@@ -141,14 +141,14 @@ for fname in json_files:
 print("\n📋 진단 4: GitHub 저장소 상태")
 print("-" * 80)
 
-result = subprocess.run("git remote -v", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "remote", "-v"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if "github.com" in result.stdout:
     print("   ✅ GitHub 원격 저장소 연결됨")
 else:
     issues.append("❌ GitHub 저장소 연결 실패")
     print("   ❌ GitHub 연결 실패")
 
-result = subprocess.run("git log --oneline -1", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "log", "--oneline", "-1"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if result.stdout:
     commit = result.stdout.strip().split()[0]
     msg = ' '.join(result.stdout.strip().split()[1:])
@@ -318,9 +318,9 @@ else:
                     f.write(content)
 
                 # Git 커밋 — H-2: 세 subprocess.run 반환값을 검사한다.
-                add = subprocess.run("git add index.html", shell=True, capture_output=True)
-                commit = subprocess.run('git commit -m "🔧 자동 수정: /jarvis-agi → /jarvis-luna"', shell=True, capture_output=True)
-                push = subprocess.run("git push origin main", shell=True, capture_output=True)
+                add = subprocess.run(["git", "add", "index.html"], shell=False, capture_output=True)
+                commit = subprocess.run(["git", "commit", "-m", "🔧 자동 수정: /jarvis-agi → /jarvis-luna"], shell=False, capture_output=True)
+                push = subprocess.run(["git", "push", "origin", "main"], shell=False, capture_output=True)
 
                 if add.returncode == 0 and commit.returncode == 0 and push.returncode == 0:
                     print("   ✅ 자동 수정 완료 및 GitHub에 푸시됨")

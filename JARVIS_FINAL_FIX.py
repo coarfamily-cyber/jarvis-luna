@@ -21,7 +21,7 @@ print(f"\n⏰ 시간: {datetime.now().strftime('%Y-%m-%d %H:%M:%S KST')}\n")
 
 # Step 1: 수정된 파일 확인
 print("✅ Step 1: 수정된 파일 확인")
-result = subprocess.run("git status -s", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "status", "-s"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 print("   변경된 파일:")
 for line in result.stdout.strip().split('\n')[:10]:
     if line:
@@ -29,7 +29,7 @@ for line in result.stdout.strip().split('\n')[:10]:
 
 # Step 2: 모든 변경사항 스테이징
 print("\n✅ Step 2: 모든 변경사항 스테이징")
-result = subprocess.run("git add .", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "add", "."], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if result.returncode == 0:
     print("   ✅ 스테이징 완료")
 else:
@@ -38,10 +38,10 @@ else:
 # Step 3: 커밋
 print("\n✅ Step 3: GitHub에 커밋")
 commit_msg = '🔧 JARVIS 심도 검토: JSON 누락 필드 추가 + 타임스탐프 업데이트 + 인코딩 수정'
-result = subprocess.run(f'git commit -m "{commit_msg}"', shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "commit", "-m", commit_msg], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if result.returncode == 0:
     # 커밋 해시 추출
-    hash_result = subprocess.run("git log --oneline -1", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+    hash_result = subprocess.run(["git", "log", "--oneline", "-1"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
     commit_hash = hash_result.stdout.strip().split()[0]
     print(f"   ✅ 커밋 성공: {commit_hash}")
 else:
@@ -52,7 +52,7 @@ else:
 
 # Step 4: Pull with rebase
 print("\n✅ Step 4: 최신 코드 동기화")
-result = subprocess.run("git pull --rebase origin main", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "pull", "--rebase", "origin", "main"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if result.returncode == 0 or "up to date" in result.stdout:
     print("   ✅ 동기화 완료")
 else:
@@ -60,7 +60,7 @@ else:
 
 # Step 5: Push
 print("\n✅ Step 5: GitHub에 푸시")
-result = subprocess.run("git push origin main", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "push", "origin", "main"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if result.returncode == 0:
     print("   ✅ 푸시 성공!")
 elif "Everything up-to-date" in result.stdout:
@@ -70,13 +70,13 @@ else:
 
 # Step 6: 최종 확인
 print("\n✅ Step 6: 최종 상태 확인")
-result = subprocess.run("git log --oneline -3", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "log", "--oneline", "-3"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 print("   최근 커밋:")
 for line in result.stdout.strip().split('\n')[:3]:
     if line:
         print(f"      {line}")
 
-result = subprocess.run("git status", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "status"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if "working tree clean" in result.stdout or "nothing to commit" in result.stdout:
     print("\n   ✅ Working Tree: CLEAN")
 else:

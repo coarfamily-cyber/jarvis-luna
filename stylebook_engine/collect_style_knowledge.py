@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -53,6 +55,23 @@ def http_get_bytes(url: str, timeout: int = HTTP_TIMEOUT) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
+
+
+def _parse_retry_after(exc: BaseException, fallback: float) -> float:
+    if isinstance(exc, urllib.error.HTTPError) and exc.headers is not None:
+        raw = exc.headers.get("Retry-After")
+        if raw:
+            try:
+                return max(0.5, min(60.0, float(raw.strip())))
+            except ValueError:
+                pass
+    return fallback
+
+
+def _is_retryable_error(exc: BaseException) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in {429, 500, 502, 503, 504}
+    return isinstance(exc, (urllib.error.URLError, TimeoutError))
 
 
 def derive_weather_style_rule(temp_c: float, weather_code: int, humidity: float | None = None, wind_kmh: float | None = None) -> dict[str, Any]:
@@ -124,12 +143,20 @@ def derive_weather_style_rule(temp_c: float, weather_code: int, humidity: float 
 def collect_korea_weather(
     cities: list[dict[str, Any]],
     fetcher: Callable[[str], bytes] = http_get_bytes,
+    *,
+    max_retries: int = 3,
+    base_backoff_sec: float = 2.0,
+    inter_city_delay_sec: float = 0.6,
+    sleeper: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
-    """Fetch real current weather for configured South Korean cities via Open-Meteo."""
+    """Fetch real current weather for configured South Korean cities via Open-Meteo with 429 retry/backoff."""
     results: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
 
-    for city in cities:
+    for idx, city in enumerate(cities):
+        if idx > 0 and fetcher is http_get_bytes and inter_city_delay_sec > 0:
+            sleeper(inter_city_delay_sec)
+
         lat = city["lat"]
         lon = city["lon"]
         url = (
@@ -138,8 +165,27 @@ def collect_korea_weather(
             "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
             "&timezone=Asia%2FSeoul"
         )
+        last_exc: BaseException | None = None
+        raw: bytes | None = None
+        for attempt in range(max_retries + 1):
+            try:
+                raw = fetcher(url)
+                last_exc = None
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                if attempt < max_retries and _is_retryable_error(exc):
+                    delay = _parse_retry_after(exc, base_backoff_sec * (2 ** attempt))
+                    sleeper(delay)
+                    continue
+                break
+
+        if last_exc is not None or raw is None:
+            exc_label = f"{type(last_exc).__name__}: {last_exc}" if last_exc else "RuntimeError: empty response"
+            errors.append({"city_id": city["id"], "url": url, "error": exc_label})
+            continue
+
         try:
-            raw = fetcher(url)
             payload = json.loads(raw.decode("utf-8"))
             cur = payload.get("current") or {}
             temp_c = float(cur["temperature_2m"])

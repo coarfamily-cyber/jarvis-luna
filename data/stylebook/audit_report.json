@@ -44,7 +44,7 @@
     "pwa_assets": {
       "checked": true,
       "passed": true,
-      "pwa_dir": "/home/antigravity/coarfamily-cyber/my-style-book",
+      "pwa_dir": "my-style-book",
       "present_count": 19,
       "expected_count": 19,
       "missing_assets": [],

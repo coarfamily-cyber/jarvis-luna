@@ -15,14 +15,16 @@ concurrency:
 
 jobs:
   sync-and-build:
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.11'
@@ -30,16 +32,6 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p "test_stylebook_*.py" -v
       - name: Collect real StyleBook weather, K-beauty, fashion, and arXiv feeds
         run: python3 -B -m stylebook_engine.run_pipeline --root .
-      - name: Commit refreshed real data on scheduled or manual runs
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: |
-          git config user.name "jarvis-luna-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add data/stylebook data/dashboard_runtime.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(stylebook): refresh verified weather, K-beauty, fashion, and arXiv feeds"
-            git push origin HEAD:main
-          fi
       - name: Package verified public Pages archive
         run: |
           rm -rf dist
@@ -58,8 +50,46 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  commit-data:
+    needs: sync-and-build
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download verified Pages archive and extract refreshed JSON data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf "$RUNNER_TEMP/pages-in" "$RUNNER_TEMP/pages-extract"
+          mkdir -p "$RUNNER_TEMP/pages-in" "$RUNNER_TEMP/pages-extract"
+          gh run download "$GITHUB_RUN_ID" --name github-pages --dir "$RUNNER_TEMP/pages-in"
+          tar -xf "$RUNNER_TEMP/pages-in/artifact.tar" -C "$RUNNER_TEMP/pages-extract"
+          cp "$RUNNER_TEMP/pages-extract/data/stylebook/"*.json data/stylebook/
+          cp "$RUNNER_TEMP/pages-extract/data/dashboard_runtime.json" data/dashboard_runtime.json
+      - name: Commit refreshed real data with rebase guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "jarvis-luna-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/stylebook data/dashboard_runtime.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(stylebook): refresh verified weather, K-beauty, fashion, and arXiv feeds"
+            AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+            git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
+            git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main
+          fi
+
   deploy:
     needs: sync-and-build
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

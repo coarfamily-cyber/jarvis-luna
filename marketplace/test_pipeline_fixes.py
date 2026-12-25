@@ -76,6 +76,31 @@ class TestSecurityAndHardening(unittest.TestCase):
         self.assertNotIn("coar0000-wq/jarvis-luna", text)
         self.assertIn("coarfamily-cyber/jarvis-luna/actions", text)
 
+    LEGACY_GIT_SCRIPTS = (
+        "JARVIS_AUTO_FIX_ALL.py",
+        "JARVIS_DEEP_DIAGNOSTIC.py",
+        "JARVIS_FINAL_FIX.py",
+        "deploy.py",
+        "fix_jarvis_luna_path.py",
+        "jarvis_deep_analysis.py",
+        "jarvis_github_diagnose.py",
+        "jarvis_github_fix_advanced.py",
+        "jarvis_instant_commit.py",
+        "push_realtime_data.py",
+        "push_to_github.py",
+        "run_fix.py",
+    )
+
+    def test_legacy_git_scripts_no_shell_true(self):
+        """P1: 레거시 Git 스크립트가 shell=True로 명령 문자열을 실행하지 않는다."""
+        for rel in self.LEGACY_GIT_SCRIPTS:
+            tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    for kw in node.keywords:
+                        if kw.arg == "shell" and isinstance(kw.value, ast.Constant):
+                            self.assertIsNot(kw.value.value, True, f"shell=True must not be used in {rel}")
+
 
 class TestCoupangClientSpec(unittest.TestCase):
     """P0-2: 쿠팡 WING HMAC 서명 순서 및 v4 vendorId 경로 검증."""
