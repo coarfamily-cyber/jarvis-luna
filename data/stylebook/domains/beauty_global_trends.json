@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:35:58Z",
+  "generated_at": "2026-12-25T22:47:59Z",
   "team_id": "beauty_global_trends",
   "name": "뷰티 트렌드 수집팀",
   "step_scope": "Step 3, 7 (글로벌)",
@@ -8,9 +8,9 @@
     "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
     "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품"
   ],
-  "status": "partial",
-  "count": 18,
-  "rss_count": 15,
+  "status": "ok",
+  "count": 23,
+  "rss_count": 20,
   "arxiv_count": 3,
   "duplicates_dropped": 0,
   "items": [
@@ -21,7 +21,7 @@
       "publisher": "리테일톡",
       "published_at": "Wed, 02 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBYakJqckwzX1FYQnRmRWNqdGdnOE9Ld2ctelRzb2NPbEo3azd2YS1SUm9pVVVGdDFRMjNBQkowQ19oRzJpS1IzNW1OZ3ItM2JFelVlbGNpRnZxaEljZXdZclgtLWFoSE0?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -32,7 +32,7 @@
       "publisher": "베이비뉴스",
       "published_at": "Fri, 18 Dec 2026 12:25:41 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE53MzNXLW9Oak91alpJTWlwdGtRRTg2dmxqdGszRmpnUFhCQmhmSklKRnZPUlRsZmpLcTdGeElGYnBrOGRSY3N2SFYxb2hmcVdSMmNBMVdwLVRkUThYeGZsNm1xMGJUWkxlMG5iNQ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -43,7 +43,7 @@
       "publisher": "약업신문",
       "published_at": "Sun, 09 Aug 2026 21:25:33 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PS0tKWlM2SnNkYXVma0lmTHlXQVU0MVJaQ3JhR0V2R18wa3VVdTdXQUoxNTdXWDdEYnZVamtyRnpid3RKNUE3Z2l3TXZFaGlUcE44b3FrV0FXRlpzSVEzWUJnb1NxQQ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -54,7 +54,7 @@
       "publisher": "코스인코리아닷컴",
       "published_at": "Tue, 21 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE0xYmhMTTZyOElHQnYwQ040TDJxUlpUejdVMUJhQndPZ09vY05vSVpPTXFKVXgzNVhxTmlWLXhaQWFKWi1oSVVRZEJNcktlSklZei04ckVxaUY2SDRQa29NOA?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -65,7 +65,7 @@
       "publisher": "주간신문씨엠엔",
       "published_at": "Sun, 18 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBjU1oteWlsSEF2YVFWOGM2NWdZN01BRzlhenBvRVhsNGRCN0dSTW4tNjVjY0xHTGFYODZEZXNuRmlWSTRER1FSVGlBcm1TQzFoLWpGM3VBRVlXOHFtOEJFWElSRHlkbW5oUVVJ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -76,7 +76,7 @@
       "publisher": "주간신문씨엠엔",
       "published_at": "Wed, 16 Dec 2026 07:26:02 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB3U1l0X0xEanItOWMyYUh0ZVFUT0ZVdkhYRHVjYkc1NkkyX2VjRXIyQ18tbVFYM0thTHdHdkFzcmU5VnVYTF95MlhqTDFGazJuY0VtSVo0WkxONktNdjVmRFk5RWV0eXQ0eGZj?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -87,7 +87,7 @@
       "publisher": "Deloitte",
       "published_at": "Wed, 21 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQSDlGdnR4VFVmTmViQk1JQ2NGTXlDaE5nS3p4N1RHOHlobXQ4d2U3X3hzYm5XUTdEZVREWVlLVTh5RWFzY0xiNVJmZlY3cFpIVE5fSHF3dUZLblhhZ2w2NE9mM2xPZEVaNTNZN295QndlYllUbTVkMHNXU1RwdnVfV2JJaXQwVzB4TWgyWDBydG91UmRDcFJxa3o3RlhoRHlCbS1MWmNDcXJBUQ?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -98,7 +98,7 @@
       "publisher": "인공지능신문",
       "published_at": "Tue, 01 Dec 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9Id1hwc1VQd0ZGc1NUVjQ2a0pZam0xTE5MMHZqTFpfQTloQXUxd2gybWJrNmhjR1hLd0hDVHpmZE5USTFxY29NRHprSzZQS2x4a3hPemNTWXdDaGpYNHpkZWdwejRfdWs?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -109,7 +109,7 @@
       "publisher": "한국경제",
       "published_at": "Tue, 20 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE8yTVBocmRkYWR2TG1lVWdZZTdZczhiR0ZfSThtc3BOMC1qVm9xdHRRMk1YZl8xZTc1OG1WYmxuX0RSM2FZcTlib2pVcGMzLUdRM25yMm1oTGY0UQ?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -120,7 +120,7 @@
       "publisher": "코스인코리아닷컴",
       "published_at": "Wed, 02 Dec 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ZSzRZUGpYWEY5c1hacl9LM0hCMEJjUE1YenJmeGZoTzRHY0xsenZac19lVWtZa0RtRDZubWRBSm9JYlRQeU1uejc4eWNOdzFCMU1lMXRHR2d1U3RTN2c2d2dMbw?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -131,7 +131,7 @@
       "publisher": "뉴스웨이",
       "published_at": "Wed, 23 Dec 2026 02:04:53 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1IMjBSSXF6M08tamRCSzNYQW4zaHFnNk9yOHBlV0lUSzVWYzhvb1JQc0d4MXduY0JiTkctZHNaZ1NzeDllc1RQeGZvcVIxdERXcnZJX1J4b3dXUkk3eGVBS3VWVUJic0wzcGc?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -142,7 +142,7 @@
       "publisher": "전자신문",
       "published_at": "Fri, 02 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTFBTaUVzU2d0c29wc2VSd1hCWmRKYk0wbFZWeTJiRmxsemtsbnlSdmlsMl9KdTI5Nm5yNDVFdnc4cGtyYm0xeG1xUjYyX0JaQQ?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -153,7 +153,7 @@
       "publisher": "한스경제",
       "published_at": "Mon, 03 Aug 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9DYi1vbWpCUGwtMjhURUVCR2s4NUVnVzAxdlpyaV9IY2xBRy10dnF2ekxZT3ZGeE9VMUFCMTFjREtEVVBHc0lZTHRsdW1uRTJxM3hrV203Ym9XeTNkSmJVdUtLM1BkaHVsZnpZ0gFvQVVfeXFMTl9HY2ZlVUNYMGFXU2laMVBxYzk3RXBOMHZqSk1fVFRyV1VwVUljYVV1T1VUR01YMmFFQ1JqdVFYMnpKeWV3clJIeUZfUGZoR3l1SG9fWXhJTXEyZEVrTWQ4QWplb2JHYk1tTE5aNUY4?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -164,7 +164,7 @@
       "publisher": "굿모닝경제",
       "published_at": "Wed, 30 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBsa0hzd0M1Unh6azlWYVNjZ1R3RG5HRHNvUWZ1aVJ1YU5nNlFXTThiZnhVUzNKZjNkWVc5bU50d0kzVlNISkxIMUgzZmU4Nk9QTmxSdUxSdGl1RmgwZHExb1FzbzdLRmpOYjVVdQ?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -175,7 +175,62 @@
       "publisher": "https://www.ppss.kr/",
       "published_at": "Mon, 03 Aug 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE14WVZucXZlRDFuZ3lyMnY2eldrcngzN1dsWEctYTZ0N0FvN3h2TkJqZnlPbnRlcmlNZFRFNzdxVkdfNXlwbzdlMzBfWldtNm5kV052Y3dPelNhN25TOUtaYmxHY3E?oc=5",
-      "collected_at": "2026-12-25T15:35:56Z",
+      "collected_at": "2026-12-25T22:47:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "title": "겔 마스크로 속보습 잡고, 연말엔 눈꽃 메이크업… 헤라·아이오페 뷰티 신제품 출시 - 천지일보",
+      "publisher": "천지일보",
+      "published_at": "Mon, 26 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9MTHNxTmhKcEw3X0c1N3dra0VrX1NmZmtTM1c1dEJkV3ROVGIyOU9EXzZjY3lIelVMdHhwWHJVQnZGbnptYnU5Mkx5RWx6MUdNZy0weVVqTU1OMDlFMnRTVUhnVlFIM2R4aVE?oc=5",
+      "collected_at": "2026-12-25T22:47:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "title": "아모레퍼시픽, 헤라·프리메라 신제품 동시 출시…뷰티 라인업 강화 - 뉴스티앤티",
+      "publisher": "뉴스티앤티",
+      "published_at": "Mon, 24 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBIZHUtcXA0RXBacHY4N2RiSUtwbXdVd3dJbXc4UmxzREVjRWoxNnVGS0U1aVVMemRmSGIwd0tqRG83ZmNaQWpneWZwUExEZzhCdkxrR2UyMlViNUJoU2NQOGJwX0lUY1ZBVlE?oc=5",
+      "collected_at": "2026-12-25T22:47:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "title": "헤라, 日서 '리플렉션 리퀴드 블러시' 공식 출시…K뷰티 '메이크업 명가' 굳히기 - 더구루",
+      "publisher": "더구루",
+      "published_at": "Thu, 16 Jul 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE92NnI3WGhRcHE4MkZPOU1LVnJfMzVxQ0RuempBOUdjYjBwLTVPWmxvQVdYeDh0eFU1d2hIcDBBWVFvQ3B0c0Rqc2h0RDNWdEJnUkdzeUtNc0R2OGk3d3JwRHJVYw?oc=5",
+      "collected_at": "2026-12-25T22:47:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "title": "아모레퍼시픽, 프리메라·헤라 신제품···클렌징·립 라인업 확대 - 현대경제신문",
+      "publisher": "현대경제신문",
+      "published_at": "Mon, 24 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9ydTNrdXpYSUlZamIyQ1pCYnB3aHR2eHZURnVoSmg4cGYwSXdBclVHeVNWNHJHZktnLUZsQ2JSNUN3SmMxN3lIY3ZkTWwwNjc3MmtHSG81N2k1SlFMeXA2cDBjU0o0dGPSAWtBVV95cUxOOFNFZi16Sm9rMlZ0d1k5UXk4aXgyMFJxQnI3dEl3VURMZGlEd3dURTJXdGplLUlVcDlSMXNXclZGc0tCUEVLSjJVUkhkUk1acGExSnpaVmFCZms1MVFCczlNR29mTFZPaUkwUQ?oc=5",
+      "collected_at": "2026-12-25T22:47:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "title": "[뷰티&패션] 오스템파마 뷰센 기획팩·신성통상 탑텐 DX매장·아모레퍼시픽 헤라 신제품 外 - 데일리팝",
+      "publisher": "데일리팝",
+      "published_at": "Tue, 01 Dec 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9qckdJUFJrclNaYi1vU3dUN1I0cy1CbGxvV2RpT2M1UnZCS1JBRndvaWQzd1FSbFAyaHdZZ01ZZjVSRXVwckVHc3VUX0RjM2ZScGR2bHNtaHFucVNHWDhXalhYYlR5MnJNQ1E?oc=5",
+      "collected_at": "2026-12-25T22:47:56Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "news_rss"
     },
@@ -192,7 +247,7 @@
       ],
       "published_at": "2026-12-24T17:59:32Z",
       "source_url": "http://arxiv.org/abs/2612.41340v1",
-      "collected_at": "2026-12-25T15:35:57Z",
+      "collected_at": "2026-12-25T22:47:57Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "arxiv"
     },
@@ -208,7 +263,7 @@
       ],
       "published_at": "2026-12-24T17:56:57Z",
       "source_url": "http://arxiv.org/abs/2612.41333v1",
-      "collected_at": "2026-12-25T15:35:57Z",
+      "collected_at": "2026-12-25T22:47:57Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "arxiv"
     },
@@ -222,17 +277,11 @@
       ],
       "published_at": "2026-12-24T16:53:01Z",
       "source_url": "http://arxiv.org/abs/2612.41248v1",
-      "collected_at": "2026-12-25T15:35:57Z",
+      "collected_at": "2026-12-25T22:47:57Z",
       "domain_team": "beauty_global_trends",
       "source_kind": "arxiv"
     }
   ],
-  "errors": [
-    {
-      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
-      "url": "https://news.google.com/rss/search?q=%28%ED%97%A4%EB%9D%BC%20OR%20%EB%A1%AC%EC%95%A4%20OR%20%ED%81%B4%EB%A6%AC%EC%98%A4%20OR%20%EC%97%90%EC%8A%A4%EC%81%98%EC%95%84%29%20%EB%B7%B0%ED%8B%B0%20%EC%8B%A0%EC%A0%9C%ED%92%88&hl=ko&gl=KR&ceid=KR:ko",
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
-    }
-  ],
-  "collected_at": "2026-12-25T15:35:57Z"
+  "errors": [],
+  "collected_at": "2026-12-25T22:47:57Z"
 }

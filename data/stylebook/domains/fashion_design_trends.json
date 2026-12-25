@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:35:58Z",
+  "generated_at": "2026-12-25T22:47:59Z",
   "team_id": "fashion_design",
   "name": "패션디자인",
   "step_scope": "Step 4, 6",
@@ -8,7 +8,7 @@
     "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 코디",
     "(29CM OR COS) 패션 코디"
   ],
-  "status": "partial",
+  "status": "ok",
   "count": 18,
   "rss_count": 15,
   "arxiv_count": 3,
@@ -21,7 +21,7 @@
       "publisher": "뉴스웰",
       "published_at": "Tue, 22 Dec 2026 23:26:52 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5tZVUxMzFyN0VWZmV3V0s5WmlOaWxWX2dJM2t4djNqVkJTcGkxUzNodmlWTFpLLXg0N1MyNGFJOWNfamRhOTVaSWtvcmI0RTBPQjRFbUQ4U2ZyY1VySlE0UDhLd2MxQUxNQ0NMUQ?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -32,7 +32,7 @@
       "publisher": "Hypebeast.KR",
       "published_at": "Mon, 27 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQSHJrczI3dXVrd0NvZzM1VGU1YVE4U3puS2M0Z3R3dGFXZ0ZRV1ltY0xENVZzV1ZsSUg5M1RDcXhDa1ZqbHJ1Wm54VTlwOXFnR1lGU3Y4ejFPVllySHJ2em4tTzRaNVhqLTk3UlNJSFI5ZVVndWx2ZHQ4X3hZVjQ5dGNweFdrNjNEYlQyZQ?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -43,7 +43,7 @@
       "publisher": "한국섬유신문",
       "published_at": "Sun, 13 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1DSmI3UHJJbHBjNDg1N0ZtZng5Q0c4X09BekEtd2FoWmdDeHVTN0J0T2hrOXVzeXJXc3ZCSTc2RjdxbDJhMnhxVDRvS0NDbWFBS3FRNVBQY3NsMlVzeXpTNDhHaXRKQ3Zp?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -54,7 +54,7 @@
       "publisher": "보그 코리아 (Vogue Korea)",
       "published_at": "Tue, 08 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQbHFqMER2RVhFTHRaY3c1eWMtU0poSHQzaTk4N1RhbGRETE9BRGIxN2prSXhBU0N4S1lHN29DVVpJVkl6THZuU3NISUZJb1dSeXg0bWNmOGZMZVF0cGZoSzQyTE5DNjFoYW1tMUVYUGltUUhTYjlQRndQU19LSG9wRXNENW8xU2lEci1vV2x0d3pYaHB5N2hjYzY3dDFFa0FxRGVRSzk4ZWxiWGx1aTFMS0pScG5JSUtHdDlSckxxOGprZWFFZTNuZUVMNWlXcVJhbF80?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -65,7 +65,7 @@
       "publisher": "케이트렌디뉴스",
       "published_at": "Tue, 23 Jun 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBabERnR1AxR0Zzc2RQTmVCS0MzdGpnX21VUm1uMGg2S2I3MDNwaUNrUTFENHhTNExwdHg0WVdGZDhfa2lwVVlZRTVuTEpWU2FHeTB5T296c0xsX25wbTU5RG10Y0VJRFVyOXNLUzF3bTE?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -76,7 +76,7 @@
       "publisher": "보그 코리아 (Vogue Korea)",
       "published_at": "Fri, 23 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNSGR3Q0dzU05kaVg5aWJLVmFzdDNMWlhSdU9Xa2ROQWhkU1FEeU1hOUJONDUweXZBekVIMU14SWdDZ2xPX1FMd0I4NXJJSWRaS2NZa3QxeFNoUHdJNFo1Z2dvZXF3Y2tBWHZiNkE4RFh3R1diWlI1ejZ0dG5jbUp1T3FrU19HOEFhQmJIOEx4QmZqSEJheGI3cHJSaVBENGxwZ0RBUkVHcGhrejNJeTZneVFQYVJkaWR5OE1hMHRQN2Q1bFYzRHFTeUhTQ3VMNF9iRHM3dGM0N2xQbEJYazRBS3F4X0tEYzE4a2I1OXpkWDYxSDh2Zkp6T201dlU2dk5HNVBVU0FhT0lXR3RxOGJDV2pXYURiZw?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -87,7 +87,7 @@
       "publisher": "월요신문",
       "published_at": "Thu, 03 Dec 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBzd21taVB1eWk3ODJNeU9HdGpGV1lnazBiT19wb0V4bjUwZUVKNGpzTm5mZTVwUGs3a0JLeEFkWldyQzlVLTg4S2ZkQm5kck81VldXQVprQ1gyLVZDamVISlN6Uk5DYXhMWVE?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -98,7 +98,7 @@
       "publisher": "뉴시안",
       "published_at": "Thu, 12 Nov 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE56WVpwaWFYVDNkOEhJcDdjWnlzaXItV3RkYTVsUmJiT2cxR0h6cUFtOHFqODVScWVyVkswWDRhMEQyNTJ3bzVNVk5NVG42dE4xTXdLRjM2MG15a0FMWEFmWXVMSHRoRVUtTkxndg?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -109,7 +109,7 @@
       "publisher": "전자신문",
       "published_at": "Tue, 24 Mar 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE9QcEpmblRIaTIyelZrc0J2Z2o1bG1ZaXl1LXBNY2xEMTYyRjEyUUs1WjdEbktlWWdFakhobkRxUW9tN0hPcGRGdFlBUjgydw?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -120,7 +120,7 @@
       "publisher": "패션비즈",
       "published_at": "Mon, 09 Mar 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE9scWFTTExybFJ6MmRNcTRtdWtHWlltZ0lObGc2Qkd0UnhSU0JWTTRvbXEzWWdEeWE4YWFTdmV5dWlkVFdLQkdHbWRadTU3US1z?oc=5",
-      "collected_at": "2026-12-25T15:35:54Z",
+      "collected_at": "2026-12-25T22:47:54Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -131,7 +131,7 @@
       "publisher": "주간한국",
       "published_at": "Thu, 24 Dec 2026 07:35:32 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9lNGUxb0F4UXpKb3d1c1NQZXpOX1BsbVZhN0ZrQnJmY1MyU0hZS3J3NEFrTmlRM1g2cXMwa2JFOTJsQ0JiZk9JMmRHOEQ1TUNUTlphMklTSHpPSlB4eHRvV2VnUG1vR1BleUt0a2UzQWzSAXRBVV95cUxNaThPclJmVGx0OVh1MktLLVZOSTIxbkQ3Zzk1emFCLUlMSk5fQlNyb2c5Y3A1emVFbExFY1NtRmRUd3pMb01JTC1jQUNPM2hyYTMxcS02NjF1UDRzVTFFbGliTkJpMTJjWGtNWVYzeG5mQTBSMQ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -142,7 +142,7 @@
       "publisher": "엘르 코리아 │ ELLE KOREA",
       "published_at": "Wed, 28 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE0zeTRXeWRvQXJGWDlLUkdkSU05TjFseWJVR19PYWc5bmtLSlVUOEF2bHBnSVBOT25tZzctbG5mWGEyOE1iLWlBRTBHbXlNVjQ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -153,7 +153,7 @@
       "publisher": "코스모폴리탄 코리아",
       "published_at": "Tue, 28 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1mbWsyMW51QzR0b0pMWFBPenVaNEhxV0l5TDNQQm4zV1RWaDdEZGRXQ3lUeDhmd0Y3dXVZTzQwVUFKU3VadDA3VmRkeEZ6TEZ0VnRrNGtCUHktQQ?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -164,7 +164,7 @@
       "publisher": "하퍼스 바자 코리아",
       "published_at": "Mon, 14 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1kX3o2d3hiazUtR3FDTWNGbDRpa1BSczZhMlcwM1BIWjVyS0YtRVJHNEhpMUxLN21HalA5V1NEYzVWSHJqQ0tyaDk3U2FsN1N0WFkxQTBQZVN5cVk?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -175,7 +175,7 @@
       "publisher": "엘르 코리아 │ ELLE KOREA",
       "published_at": "Wed, 01 Apr 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5YbXJFWml5MzJTWVBIVllPUE1WQS1JQWRPOHRhZHNJdXllOU5Ba2VFMWo5SU1BSDRDUHhQVllTandTd1dLR2otbERPYnVXVVU?oc=5",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "news_rss"
     },
@@ -189,7 +189,7 @@
       ],
       "published_at": "2026-12-24T18:26:32Z",
       "source_url": "http://arxiv.org/abs/2612.41375v1",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "arxiv"
     },
@@ -206,7 +206,7 @@
       ],
       "published_at": "2026-12-24T14:54:24Z",
       "source_url": "http://arxiv.org/abs/2612.41084v1",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "arxiv"
     },
@@ -221,17 +221,11 @@
       ],
       "published_at": "2026-12-24T11:56:58Z",
       "source_url": "http://arxiv.org/abs/2612.40853v1",
-      "collected_at": "2026-12-25T15:35:55Z",
+      "collected_at": "2026-12-25T22:47:55Z",
       "domain_team": "fashion_design",
       "source_kind": "arxiv"
     }
   ],
-  "errors": [
-    {
-      "query": "계절별 3컬러 배색 데일리룩 코디",
-      "url": "https://news.google.com/rss/search?q=%EA%B3%84%EC%A0%88%EB%B3%84%203%EC%BB%AC%EB%9F%AC%20%EB%B0%B0%EC%83%89%20%EB%8D%B0%EC%9D%BC%EB%A6%AC%EB%A3%A9%20%EC%BD%94%EB%94%94&hl=ko&gl=KR&ceid=KR:ko",
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
-    }
-  ],
-  "collected_at": "2026-12-25T15:35:55Z"
+  "errors": [],
+  "collected_at": "2026-12-25T22:47:55Z"
 }

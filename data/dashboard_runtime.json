@@ -1,31 +1,31 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-25T15:35:58Z",
+  "generated_at": "2026-12-25T22:47:59Z",
   "program": "my-style-book",
   "status": "ACTIVE_STYLEBOOK_ENGINE_V3_1",
   "truth_passed": true,
   "live_feed_path": "data/stylebook/live_feed.json",
   "pwa_url": "https://coarfamily-cyber.github.io/my-style-book/",
   "summary": {
-    "total_collected_items": 154,
-    "total_domain_items": 149,
+    "total_collected_items": 169,
+    "total_domain_items": 164,
     "weather_cities": 5,
     "youtube_videos": 0,
     "domain_counts": {
       "hair_design": 18,
       "foundation_base": 21,
-      "lipstick": 10,
+      "lipstick": 15,
       "eyeshadow_eye": 20,
       "accessories_bags_shoes": 15,
       "jewelry": 16,
       "fashion_design": 18,
-      "beauty_global_trends": 18,
-      "fashion_global_trends": 13
+      "beauty_global_trends": 23,
+      "fashion_global_trends": 18
     },
     "cross_domain_duplicates_dropped": 1,
     "missing_fields": 0,
     "fake_data_hits": 0,
-    "teams_ok": 10,
+    "teams_ok": 14,
     "teams_total": 14
   }
 }

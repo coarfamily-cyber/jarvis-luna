@@ -1,17 +1,15 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-25T15:35:58Z",
+  "generated_at": "2026-12-25T22:47:59Z",
   "program": "my-style-book",
   "teams_count": 14,
   "weakest_link": {
-    "team_id": "lipstick",
-    "team_name": "립스틱",
-    "status": "degraded",
-    "measured_count": 10,
+    "team_id": "pwa_sync",
+    "team_name": "PWA 연동·배포",
+    "status": "ok",
+    "measured_count": 1,
     "missing_fields": 0,
-    "failure_reasons": [
-      "HTTPError: HTTP Error 429: Too Many Requests"
-    ]
+    "failure_reasons": []
   },
   "teams": [
     {
@@ -44,13 +42,11 @@
       "group": "domain_collector",
       "step_scope": "Step 3, 7",
       "output_file": "data/stylebook/domains/lipstick_trends.json",
-      "status": "degraded",
-      "measured_count": 10,
+      "status": "ok",
+      "measured_count": 15,
       "duplicates_dropped": 0,
       "missing_fields": 0,
-      "failure_reasons": [
-        "HTTPError: HTTP Error 429: Too Many Requests"
-      ]
+      "failure_reasons": []
     },
     {
       "team_id": "eyeshadow_eye",
@@ -94,13 +90,11 @@
       "group": "domain_collector",
       "step_scope": "Step 4, 6",
       "output_file": "data/stylebook/domains/fashion_design_trends.json",
-      "status": "degraded",
+      "status": "ok",
       "measured_count": 18,
       "duplicates_dropped": 0,
       "missing_fields": 0,
-      "failure_reasons": [
-        "HTTPError: HTTP Error 429: Too Many Requests"
-      ]
+      "failure_reasons": []
     },
     {
       "team_id": "beauty_global_trends",
@@ -108,13 +102,11 @@
       "group": "domain_collector",
       "step_scope": "Step 3, 7 (글로벌)",
       "output_file": "data/stylebook/domains/beauty_global_trends.json",
-      "status": "degraded",
-      "measured_count": 18,
+      "status": "ok",
+      "measured_count": 23,
       "duplicates_dropped": 0,
       "missing_fields": 0,
-      "failure_reasons": [
-        "HTTPError: HTTP Error 429: Too Many Requests"
-      ]
+      "failure_reasons": []
     },
     {
       "team_id": "fashion_global_trends",
@@ -122,13 +114,11 @@
       "group": "domain_collector",
       "step_scope": "Step 4, 6 (글로벌)",
       "output_file": "data/stylebook/domains/fashion_global_trends.json",
-      "status": "degraded",
-      "measured_count": 13,
+      "status": "ok",
+      "measured_count": 18,
       "duplicates_dropped": 0,
       "missing_fields": 0,
-      "failure_reasons": [
-        "HTTPError: HTTP Error 429: Too Many Requests"
-      ]
+      "failure_reasons": []
     },
     {
       "team_id": "weather_outfit",
@@ -174,7 +164,7 @@
       "role": "출처 URL·도메인 간 중복 제거·필수 피드 누락 실패 처리",
       "output_file": "data/stylebook/audit_report.json",
       "status": "ok",
-      "measured_count": 154,
+      "measured_count": 169,
       "missing_fields": 0,
       "failure_reasons": []
     },
