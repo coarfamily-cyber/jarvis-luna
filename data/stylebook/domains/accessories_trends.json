@@ -1,0 +1,185 @@
+{
+  "generated_at": "2026-12-25T15:35:58Z",
+  "team_id": "accessories_bags_shoes",
+  "name": "악세사리·가방·신발",
+  "step_scope": "Step 8",
+  "output_file": "data/stylebook/domains/accessories_trends.json",
+  "brand_queries": [
+    "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+    "(29CM OR COS) 가방 신발"
+  ],
+  "status": "ok",
+  "count": 15,
+  "rss_count": 15,
+  "arxiv_count": 0,
+  "duplicates_dropped": 0,
+  "items": [
+    {
+      "category": "accessories_bags_shoes",
+      "query": "계절별 날씨 신발 가방 소재 추천",
+      "title": "‘한 철 장사’는 옛말...사계절로 확장하는 웨더웨어 - 디토앤디토",
+      "publisher": "디토앤디토",
+      "published_at": "Wed, 07 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBFNkRsTWhzY0NNcmlPN0pHNzhkR2xWNnBqOUNIbmJlMFpQNFNvbk9TYXFxV2YwazdHRkN4dkdFOUFtekpNUTlmem9tcG9jLW1jRTRmdlo2MFVtZjVwSklyUkZIUTEwQmRidVE?oc=5",
+      "collected_at": "2026-12-25T15:35:51Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "계절별 날씨 신발 가방 소재 추천",
+      "title": "폭염·폭우가 바꾼 출근룩…'아저씨 바지' 버뮤다팬츠의 재발견 - 연합뉴스",
+      "publisher": "연합뉴스",
+      "published_at": "Sun, 19 Jul 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1IQnFkTTZpeEgxU0E2Sl9pa0lFUDRSVlp4MTdqbU5ockExV19FdU1QekhqT0VWT2R2bUFRdm1mZHY3aDRUaHlrUzBQVmE2T2FsWGkwWC0wc0pBc2_SAWBBVV95cUxOdWxKZ0hxRnF1LXFCMEVTNk9zYkg4N2dGenlvQll5VEVDR2xreWtySnBzYXdtR0h4R0t1YmdFRkNadGMyb051a3RfUDc0dmVRWjh3ZS1iQTlnNU41bVM0SzE?oc=5",
+      "collected_at": "2026-12-25T15:35:51Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "계절별 날씨 신발 가방 소재 추천",
+      "title": "쉬인 “변덕스런 날씨, 나라마다 여름 패션 트렌드 달라” - 한국섬유신문",
+      "publisher": "한국섬유신문",
+      "published_at": "Thu, 23 Jul 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBOVkpEVHU0ZXNpZHNxNy1Dd3c0Vk1NYmFoQzByVFVkQm1KbUNRNzhCQTZlVGlnZDNJZXVMOGg2WUV3TWVWbjlLSHBVOWdvOXNQZF9JX3R4UGxoUTVrT3FHYWp5UDNwTDFs?oc=5",
+      "collected_at": "2026-12-25T15:35:51Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "계절별 날씨 신발 가방 소재 추천",
+      "title": "내년에도 새것처럼 사용하고 싶다면… 외출 후 재질에 맞는 세심한 관리법 중요 - 국민기자뉴스",
+      "publisher": "국민기자뉴스",
+      "published_at": "Thu, 27 Jun 2024 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5aSWU3UHZLcWYyeVRjRGZkbkJsSi1VVWNRSnA3RjB6cmpLN3ZKeUwza29tYUdaaFVNdjJkMTJVSEJFb09sdVdIN2l4MThrV0pMbFFXMlJwSzRsRkpMcnU2VnJ30gFmQVVfeXFMT0V0Yk1RVGdwOWZaM1F4cHJhbGRTOXVhLTNPRlRUS09YU1g3bFNJQlNOX3c2eHhmc3BUdGxRcWF0WWNpTEUxUHRHeUo4WVlYNkVhYmk3ZkEtbktSQnU0WUpyaW1laDh3?oc=5",
+      "collected_at": "2026-12-25T15:35:51Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "계절별 날씨 신발 가방 소재 추천",
+      "title": "W컨셉, ‘여름 잡화 위크’ 열고 최대 80% 할인 - 신세계그룹 뉴스룸",
+      "publisher": "신세계그룹 뉴스룸",
+      "published_at": "Mon, 30 Jun 2025 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE01QlNycHBrUW5lRDE1WjhjTnRsdUxIY0pKMFJYQ2pJbERkcXVVQWtmYm5DNFZGX2NGQkN5alBDWk5IeVR3TWRjcUE0ZG9EQ3dtUVNDNHNlWkFiaktzSFNIM01tTUVOd3gzNGtnSE5xTzBJaVBJUjhsdg?oc=5",
+      "collected_at": "2026-12-25T15:35:51Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+      "title": "강남·명동 편집숍 문 닫는 무신사…신발·뷰티에 힘준다 - 이데일리",
+      "publisher": "이데일리",
+      "published_at": "Thu, 24 Dec 2026 08:07:35 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOVjlJVURQOUIweGRSQTNSUHhnUFZpTS1zZEdQejJYWHRWTTF5VENpQnBYeFQwZTdYUXJlaEVlWVVPWHdMYzRmUUY2SEE5ci12dVFNeVJfdDd6M2RlUlVQSUh2bm5STEp4S2FUS1M0UUoxSXF4T2tDOUVGcUoyODF5Zg?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+      "title": "무신사, 강남·명동 편집숍 닫고 신발·뷰티 매장 키운다 - 파이낸셜뉴스",
+      "publisher": "파이낸셜뉴스",
+      "published_at": "Thu, 24 Dec 2026 05:53:09 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5idFBYUldPY2MxRC1jSUtadWRwMlBWS0x6SWs2T20ya1NuWGstWUZkS1diS3IwbmJ3MVU5dFBSNzhQc2F6RGc0ZVVZTkp4TEZOY0g0ZXdaV05Ldw?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+      "title": "무신사, 강남·명동 편집숍 운영 종료…전문 매장 중심 사업 재편 - 매일일보",
+      "publisher": "매일일보",
+      "published_at": "Thu, 24 Dec 2026 07:34:53 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9QQVdnNnFNa3U4WkctQ3JaRnFBeFR2OWpyTWtsd0ZQWGRhY3pVd2NwbUNZQmFJU3NyYlFVbnM5ZjlhMEZZWlNkME9zZ1ZJaTNmenNSdkVHdk5BdVZiZ0pDdktfNVQ?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+      "title": "무신사, 강남·명동 편집숍 접는다…신발·뷰티로 중심 재편 - 뉴시스",
+      "publisher": "뉴시스",
+      "published_at": "Thu, 24 Dec 2026 05:04:19 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1iVEpZZVdNekl1SWV6VXg5ZkV6ZWVNNjlvTlhnUkxoY1BBVElZaEZSRUxkY21YZVlCWEh5MWZfbEViUUhOQ0Q3SkpvS1dQWkZjSjJ6RFhvclVkdmcxc1R1TNIBeEFVX3lxTE5meVVnOGFHYkxKd1dzRTJYM1lET3NvTktndlJiOFVjbVNvQkM1TzJMS21JNEdjRThva1VNTXNNc3lmVVAwR3JnRW95S0tpeGlRNVpDbkJWWFo0V1g2VWhhamFyOGJxZU5hY0FUblZsS2hndzFtV1Z2YQ?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+      "title": "무신사, 오프라인 편집숍 재편…핵심 상권 집중·전문 매장 확대 - 한국섬유신문",
+      "publisher": "한국섬유신문",
+      "published_at": "Thu, 24 Dec 2026 06:04:54 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBaYkJkQTd6NzVFTGpGOUFObzBhaWx6OUhsVXlLa0kzS0NtSjh3MkV0aUlMcUZwVmtKbUh1aW1kdDgtd2wzb0lNZ3h4UHMxS2xBWEJCZ05sQXBlQVFqSmk5cEY4X0o0QlJl?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(29CM OR COS) 가방 신발",
+      "title": "[패션&뷰티]\"사모님룩은 옛말\"…목도리·가방까지 점령한 '퍼'의 변신 - 뉴스1",
+      "publisher": "뉴스1",
+      "published_at": "Sat, 28 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBEUWxpUnNNNjZrdFJ5S1RKdS1TblkzTEY5cV9QV1V2UHQzSXN2bzdVN0hkZ0FVOFJ2cnlHeHlrM3J0b0hHYjdCMDdXSXhVN2hXcnFYNlZBeENEaTJMZ09r?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(29CM OR COS) 가방 신발",
+      "title": "무신사, 국내외 오프라인 매장 100곳 돌파 - 전자신문",
+      "publisher": "전자신문",
+      "published_at": "Mon, 09 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5IRGtIYk4yU3JXTnV5eFpDRjBJUDZNU3d1eVlJdmk1bHpGRGFEWm1oSk5UU3hPd0RnNVZrc0hxOXV6aWNncnRMMkktWHVBdw?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(29CM OR COS) 가방 신발",
+      "title": "[단독] \"29 붙이면 다 내 거\"…29CM 운영 무신사, 상표 34건 싹쓸이 By EBN - Investing.com 한국어",
+      "publisher": "Investing.com 한국어",
+      "published_at": "Tue, 28 Apr 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9JSmFtZVM5SF9LQUFyZ1dlSGdEVHNCblYzRWYwZmZacENJTHQzVGRISVJxNjVVZUNKSFZXSEdjbTU1SWx4d3c2NVVlTzJibVV1NG8yR3hmMW9XVEVEbV94LUZHVDE2RE5LeDktY0xsRTg?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(29CM OR COS) 가방 신발",
+      "title": "납작한 신발이 트렌드…29CM, 아디다스 ‘도쿄’ 스니커즈 신상 내놨다 - Fashion Insight",
+      "publisher": "Fashion Insight",
+      "published_at": "Tue, 21 Apr 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5hdnc0RUVsSm5wN1hrUVU1ZHRMM2hqQ01NSVZtZDVmUzR3dWNGVnVUNzhiMTRnUVZLTGxuSjNBOS00anFteEdkUVRkU0t0TFI5b3l6ZDBn?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "accessories_bags_shoes",
+      "query": "(29CM OR COS) 가방 신발",
+      "title": "요즘 뜨는 낮은 신발…29CM, 아디다스 ‘도쿄’ 단독으로 띄운다 - 헤럴드경제",
+      "publisher": "헤럴드경제",
+      "published_at": "Tue, 21 Apr 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9BbmtXNHZuanZRYWs2UXMyT0F0aWY0SE1mX0lmYWVybTEyRmk0WVNiU0hYMUFZSHRnYm4ybDRTTDFYaVBSSmc5Q0VibjRDTEQtaV9pdHh3?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "accessories_bags_shoes",
+      "source_kind": "news_rss"
+    }
+  ],
+  "errors": [],
+  "collected_at": "2026-12-25T15:35:52Z"
+}

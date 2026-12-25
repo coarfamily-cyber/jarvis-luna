@@ -1,316 +1,958 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-12-25T14:30:18Z",
-  "engine": "JARVIS LUNA — My style book. Engine",
+  "schema_version": 3,
+  "generated_at": "2026-12-25T15:35:58Z",
+  "engine": "JARVIS LUNA — My style book. Engine v3.1 (14 Teams + Brand & YouTube RSS)",
   "dashboard_url": "https://coarfamily-cyber.github.io/jarvis-luna/",
   "pwa_url": "https://coarfamily-cyber.github.io/my-style-book/",
   "truth_passed": true,
   "summary": {
-    "total_collected_items": 31,
-    "weather_cities": 0,
-    "beauty_trends": 9,
-    "fashion_trends": 12,
-    "arxiv_papers": 10,
+    "total_collected_items": 154,
+    "total_domain_items": 149,
+    "weather_cities": 5,
+    "youtube_videos": 0,
+    "domain_counts": {
+      "hair_design": 18,
+      "foundation_base": 21,
+      "lipstick": 10,
+      "eyeshadow_eye": 20,
+      "accessories_bags_shoes": 15,
+      "jewelry": 16,
+      "fashion_design": 18,
+      "beauty_global_trends": 18,
+      "fashion_global_trends": 13
+    },
+    "cross_domain_duplicates_dropped": 1,
     "missing_fields": 0,
     "fake_data_hits": 0,
     "teams_ok": 10,
-    "teams_total": 11
+    "teams_total": 14
   },
-  "weather_by_city": {},
-  "beauty_trends": [
-    {
-      "category": "k_beauty_trends",
-      "query": "K-뷰티 퍼스널컬러 파운데이션 호수 트렌드",
-      "title": "“21호 아니라구요?…평생 팩트 잘못 샀네요” AI가 찾아준 ‘진짜 피부톤’ [트랜드] - 세계일보",
-      "publisher": "세계일보",
-      "published_at": "Sat, 14 Mar 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5ybkVmOXhXUkxrcGljcS04SFR0dGxuT3YzV3lVb2lxaXRLUERMRnNRdDk4ZFlCYUsyYm50cktTTnJQcTZ0VVh3SjVSSk9aNUJUOUtFQWhtek_SAVRBVV95cUxONmRWaHFZVjByVVg5bEl2ajhMY3YwZ2NfYmNZUkJRc1ViSTVIWHJCd0VHeVhlTFB0T2pGc2hQNG4tY3NrcVNLNzFwSll0RE9VTFAwMHQ?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+  "weather_by_city": {
+    "seoul": {
+      "city_name": "서울",
+      "temperature_c": -11.8,
+      "humidity_pct": 34.0,
+      "wind_kmh": 11.0,
+      "weather_code": 0,
+      "observed_local_time": "2026-12-26T00:30",
+      "style_rule": {
+        "condition_ko": "맑음",
+        "is_wet": false,
+        "layer_tier": "한파·보온",
+        "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
+        "fabric": "캐시미어·울·기모 소재",
+        "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
+        "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
+        "makeup_finish": "수분 글로우 베이스 + 크림 블러셔로 건조 방지",
+        "item_tags": [
+          "한파·보온",
+          "데일리"
+        ],
+        "wind_note": "바람 보통"
+      },
+      "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "collected_at": "2026-12-25T15:35:42Z"
     },
-    {
-      "category": "k_beauty_trends",
-      "query": "K-뷰티 퍼스널컬러 파운데이션 호수 트렌드",
-      "title": "1.7초에 한 개, 매출 3000억원.. 글로벌 뷰티 새 역사 쓰는 한국 기업 - Daum",
-      "publisher": "Daum",
-      "published_at": "Mon, 06 Jan 2025 08:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1wUzVaNzducjVHQ3RZSUN1YWdjVTVFYmZOZHdDSlBaTndFZVk1U3UtYUZmSmhLU2hCTUxEV3hkWl82Mk5CUnFtcFVJY3dnbW5zaUk0YXlWd0FWUjJBUDRVVXllUDRCcE1ldkE?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "incheon": {
+      "city_name": "인천",
+      "temperature_c": -11.1,
+      "humidity_pct": 47.0,
+      "wind_kmh": 28.5,
+      "weather_code": 0,
+      "observed_local_time": "2026-12-26T00:30",
+      "style_rule": {
+        "condition_ko": "맑음",
+        "is_wet": false,
+        "layer_tier": "한파·보온",
+        "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
+        "fabric": "캐시미어·울·기모 소재",
+        "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
+        "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
+        "makeup_finish": "내추럴 새틴 베이스 + 롱웨어 립 틴트",
+        "item_tags": [
+          "한파·보온",
+          "데일리"
+        ],
+        "wind_note": "강풍 주의 — 헤어 고정 및 여밈 있는 아우터 권장"
+      },
+      "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "collected_at": "2026-12-25T15:35:43Z"
     },
-    {
-      "category": "k_beauty_trends",
-      "query": "K-뷰티 퍼스널컬러 파운데이션 호수 트렌드",
-      "title": "[Rising Star] 리한나 화장품 브랜드 ‘펜티 뷰티’(Fenty Beauty) 올 9월 면세점부터 상륙 - trndf",
-      "publisher": "trndf",
-      "published_at": "Mon, 22 Jul 2019 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5aU0JJZW1wVkMyc3NRVnFHMExwZjRCY2hiNmlzQ0EtYmdaQjZ6aXJBS2dyVGFlUl81V2dXWkRBTmpBeGFOMW42ZkFCYWxYV2daa0EzRG4wZk1ZT1djWklDSnNGSUs1bkRoRVFmOA?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "busan": {
+      "city_name": "부산",
+      "temperature_c": -3.5,
+      "humidity_pct": 61.0,
+      "wind_kmh": 17.7,
+      "weather_code": 0,
+      "observed_local_time": "2026-12-26T00:30",
+      "style_rule": {
+        "condition_ko": "맑음",
+        "is_wet": false,
+        "layer_tier": "한파·보온",
+        "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
+        "fabric": "캐시미어·울·기모 소재",
+        "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
+        "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
+        "makeup_finish": "내추럴 새틴 베이스 + 롱웨어 립 틴트",
+        "item_tags": [
+          "한파·보온",
+          "데일리"
+        ],
+        "wind_note": "바람 보통"
+      },
+      "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=129.0756&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "collected_at": "2026-12-25T15:35:44Z"
     },
-    {
-      "category": "k_beauty_trends",
-      "query": "메이크업 립 블러셔 트렌드 2026",
-      "title": "블러셔도 옅게, 아이라인도 번지게, 싹 바뀐 가을 메이크업 트렌드 6 - 코스모폴리탄 코리아",
-      "publisher": "코스모폴리탄 코리아",
-      "published_at": "Sat, 17 Oct 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE4yYl9CSmlnd2lVWWhudy1RQ2l4UmhwMy1Sang4bXRZcUh4eVZqOGNsZHQ5WUtYbmpIUEg0YzVITG9rdVBSOEJjc0RLUHhWUHBiV0Z4S0h5cW5xUQ?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "daegu": {
+      "city_name": "대구",
+      "temperature_c": -5.6,
+      "humidity_pct": 50.0,
+      "wind_kmh": 14.2,
+      "weather_code": 0,
+      "observed_local_time": "2026-12-26T00:30",
+      "style_rule": {
+        "condition_ko": "맑음",
+        "is_wet": false,
+        "layer_tier": "한파·보온",
+        "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
+        "fabric": "캐시미어·울·기모 소재",
+        "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
+        "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
+        "makeup_finish": "내추럴 새틴 베이스 + 롱웨어 립 틴트",
+        "item_tags": [
+          "한파·보온",
+          "데일리"
+        ],
+        "wind_note": "바람 보통"
+      },
+      "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "collected_at": "2026-12-25T15:35:45Z"
     },
-    {
-      "category": "k_beauty_trends",
-      "query": "메이크업 립 블러셔 트렌드 2026",
-      "title": "컬러에 빠진 가을, 2026 F/W 뷰티 트렌드 – 2 - W Korea",
-      "publisher": "W Korea",
-      "published_at": "Tue, 28 Jul 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxOMmQ5QThfY1dhQ3VjRnJXVGFPX1k3YmhReUdrZngyYXN2RzZJOXFTNkhMZHlqcURsdnA3ZnBUakVfMUlxeXh0TU16bDlfVjZGNm5fZk1pM0k0aGRTSi15TjBtTnB6aVVzN2tudXZubnBWOXJnRVVXdkhNeFNGby1OT1hFWmVaa2RYRUdyMXk0eEdPQ29SNFBxMVQ0aTVSeElNVExlQ2ZIaVpaQ3h2U3lnX1IzX1I1N0d1YXJVczhVaFd0OFF4MlZQWjRfTzZvOTRuQjNJaVR1azY0SngzcmlNeXJ0TFZhVzBrNU01dlpaRQ?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
-    },
-    {
-      "category": "k_beauty_trends",
-      "query": "메이크업 립 블러셔 트렌드 2026",
-      "title": "샤오홍슈 AI로 본 중국 뷰티 트렌드④: '동상 블러셔'가 보여준 감성 메이크업 소비 - 뷰티경제",
-      "publisher": "뷰티경제",
-      "published_at": "Fri, 11 Dec 2026 01:05:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBITWxXcFNuOWM2bk5PWVpya3h5eUYwZTZCRkNSczJkZTdMcXZDdUtvcy0tMFZXeEgtVkY3cWZJYXNqNHlDRU95RjM3T3c2TllWQ1V5NXJIOE5KRUlacmEtNTN2bFdwakJmSUE?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
-    },
-    {
-      "category": "k_beauty_trends",
-      "query": "메이크업 립 블러셔 트렌드 2026",
-      "title": "[뷰티트렌드③] 메이크업 트렌드 2026, 진한 색조보다 ‘작은 조정’이 팔린다 - 케이트렌디뉴스",
-      "publisher": "케이트렌디뉴스",
-      "published_at": "Wed, 13 May 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1JU2RnQ1k1OWd1WWwtVFlGZ2pKZDhBcnZ5ZVFIUlVsb3p6ajRxSV90TndtRGRELTMwZWZZb0h3TnU0d2JfUHlmM0pKemphSkNiMU9iVjlyeUp1T1FpR2RTUmxfZ0FPQktEVEF4WDZ5bzM?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
-    },
-    {
-      "category": "k_beauty_trends",
-      "query": "메이크업 립 블러셔 트렌드 2026",
-      "title": "폭염에도 무너지지 않는 올여름 ‘수채화 메이크업’ - Vogue korea",
-      "publisher": "Vogue korea",
-      "published_at": "Fri, 24 Jul 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiwwJBVV95cUxQbHhqcjhEeVk5Z0V2UDduRnpsYXpnMVlNV3V6TzdON052a0U0Z3VBRnlEanVJR0xXcTItV1dCdkF3RGpFLW94LVlFZmFVSmJRU1RlaTZ2N2dWS1dXZ0RTbjVXTWk4Q1l0eGVpNmtSY0YzbnRiTFZ2OWswOHVBczBKakhkRlhNQk1TRXI2Y0Y3Zmxfa2NoUWI3emEyMWhoSjUtcUFXYkE5NnN6UlN3dFRiRUp5VXNLNG13a3lzR0RSbmpnVFFRRUpyMWpzRUFqUW5TMjVTT09PbEJsemFKUVRNV1ZuUkVqeTFNNjF0X29raUR5Si1HUUNnMHAtRmZTT0Q1dkNRWjNmMkJsWXJCdUJWUW9HbkRjcXFpSjRyUDNhdDdlMXFHZGNmaWdadlFTYVp4cUJwVXg2aHdPcmw1ZjFNWG0waw?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "jeju": {
+      "city_name": "제주",
+      "temperature_c": 2.3,
+      "humidity_pct": 76.0,
+      "wind_kmh": 46.0,
+      "weather_code": 3,
+      "observed_local_time": "2026-12-26T00:30",
+      "style_rule": {
+        "condition_ko": "흐림",
+        "is_wet": false,
+        "layer_tier": "한파·보온",
+        "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
+        "fabric": "캐시미어·울·기모 소재",
+        "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
+        "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
+        "makeup_finish": "세미매트 픽싱 베이스 + 유분 파우더 T존 마감",
+        "item_tags": [
+          "한파·보온",
+          "데일리"
+        ],
+        "wind_note": "강풍 주의 — 헤어 고정 및 여밈 있는 아우터 권장"
+      },
+      "source_url": "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "collected_at": "2026-12-25T15:35:45Z"
     }
-  ],
-  "fashion_trends": [
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "요즘 패션 피플은 이렇게 입습니다, 가을 코디 9가지 - 코스모폴리탄 코리아",
-      "publisher": "코스모폴리탄 코리아",
-      "published_at": "Fri, 02 Oct 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE96Qy1jNzBsUm01RUhlSFlQZklZLUl6ZW1ZVk44V1M2TXJZYVFMTHZFRFhvaEhxa25pTWMxOHZ5bDdpTThJTERhTUxsNmZ5NHFBLU5UakVJYXFPZw?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+  },
+  "domains": {
+    "hair_design": {
+      "name": "헤어디자인",
+      "step_scope": "Step 2, 5",
+      "count": 18,
+      "items": [
+        {
+          "category": "hair_design",
+          "query": "2026 헤어스타일 컷 펌 트렌드",
+          "title": "내 남자친구가 해줬으면 하는 2026년 헤어 트렌드 - Marie Claire Korea",
+          "publisher": "Marie Claire Korea",
+          "published_at": "Mon, 14 Sep 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1qRTB6VWVseXVOZ2dueldtQ0NnSThxSEJ2VkhWdEFDeHdJUGRBX0tTaUQtcm5aNGdoZWVnQ1ZaWnZqUG5saDZlOWQ2Nm5GUUUxbDZQN3lWdjJxMWNnYW5KR1hfbHlJOTZsS01zZFFsOHdWLXZmV1gxdElkcHM?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "hair_design",
+          "query": "2026 헤어스타일 컷 펌 트렌드",
+          "title": "아모스프로페셔널, 얼굴 비율 맞춘 2026 F/W 헤어 트렌드 ‘테일러드 밸런스’ 공개 - 코스인코리아닷컴",
+          "publisher": "코스인코리아닷컴",
+          "published_at": "Thu, 01 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9WYkRmZ3BtdklhVFpxOGNTcG5LY01QSEFDdlNoLWU2MG95NXFkNXFCQXFPNTJaMWJ1VWU4MllaY21WbTR1NU1RWkMyNXh4RWs1emthUmttZXhFRWticTdRWg?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "hair_design",
+          "query": "2026 헤어스타일 컷 펌 트렌드",
+          "title": "미용실 예약 전 무조건 정독해야 할 2026 최신 단발 트렌드 - 엘르 코리아 │ ELLE KOREA",
+          "publisher": "엘르 코리아 │ ELLE KOREA",
+          "published_at": "Mon, 08 Jun 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE8xa090RXd0TmVvLXNFUEk2UWNWNXdrMnVXUmhCNm0xLWp2Y1B0dERvS0U1LUFUYXd6ampCUGhhOThZb3ZZVG9adW1yNFdqbmc?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "hair_design",
+          "query": "2026 헤어스타일 컷 펌 트렌드",
+          "title": "가볍게 찰랑거리는 맛! 요즘 중단발 트렌드 - W Korea",
+          "publisher": "W Korea",
+          "published_at": "Tue, 25 Aug 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMingJBVV95cUxQMTZaelFGbnpxRDBZV0lKQVpfamdJemZDZjBmVWMza2o4Tlg4X2pXaHpLR0IwTVVqVU4ycVRJUGRUNzF5MVAxbE85RGZ4cktYQVVXZ2Fsc2ZKbHVEU0dQQ24xeS1oTmZqQldGbXdYMDI5NXRTN0I4eW8zUE9DY1lISU50dGNaOHZVVHExclhuT0gzZ2xmSjk0S1lPOEdZZWZsYUNsZ1BIMVF4N2dsNzF5am9SVklKRjJJQ0I2ek1CaTJjYWZRZU9ZcHRFWTVqT0cyVUxsWW1lX0I4TlJ2TlJta0YyRHFLa3pDZGt3em1aUVE5TDBsOE9aTE1KLTJtWjhya3BoRGNwQ1UxZThsZUpzTUxCMEV1UENtb0lSYi1R?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "hair_design",
+          "query": "2026 헤어스타일 컷 펌 트렌드",
+          "title": "제니·민니처럼 일부러 부스스하게! 요즘 유행하는 메시 헤어 스타일 - 코스모폴리탄 코리아",
+          "publisher": "코스모폴리탄 코리아",
+          "published_at": "Mon, 10 Aug 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9NRTZoVDZaS2FtM0FlR3hXMnRfY0U3X0FWNGJUYjE3ckJtSE1Ja1hYNzgyYmRVanFSd25ObE80VlVIbzJVWTZCaGNyeHMtRGFTY0hsMGdpYnlkZw?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "hair_design",
+          "query": "얼굴형 헤어 디자인 추천",
+          "title": "[브이엘이미지컨설팅③] 얼굴형만으로는 부족…헤어·안경 선택도 ‘선과 비율’로 세분화 - 케이트렌디뉴스",
+          "publisher": "케이트렌디뉴스",
+          "published_at": "Wed, 19 Aug 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBHbnJlTDRnNWRGZGhrSkpMQ2g5bVp5eGdFS3lzNnA4TURxWnNCbzdFSmpXYkFfX0VqVnpqSC1pY0F2cHo1b2pKRE1oNFd0bGxfOVBYRGh4Y08zOF9BRlpXU0VnSmoxWVY2S3oydURUSUU?oc=5",
+          "collected_at": "2026-12-25T15:35:46Z",
+          "domain_team": "hair_design",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "여름 데일리룩 추천, 지금 따라 하기 좋은 코디 8 - 코스모폴리탄 코리아",
-      "publisher": "코스모폴리탄 코리아",
-      "published_at": "Mon, 15 Jun 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE4wLXBsV0ZDeEpyYXhxZmRmSEgxUURTbWNHcFVBRVdyRWxKZjJRNGdyYXRURDZmZnVfSVJPc1c2UUpteXd4ZWh2X1BpcmRuQXJHQW8xQjhnTXZDdw?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "foundation_base": {
+      "name": "파운데이션·베이스",
+      "step_scope": "Step 3, 7",
+      "count": 21,
+      "items": [
+        {
+          "category": "foundation_base",
+          "query": "파운데이션 17호 21호 23호 쿠션 트렌드",
+          "title": "올리브영·네이버 베이스메이크업 키워드 - 코스모닝",
+          "publisher": "코스모닝",
+          "published_at": "Mon, 16 Jun 2025 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5VTW1LWHBCd25ITjBjSWg4bHRqcHkyV1dxVU1iUjlCalFKT09UMGdFaFM3cGxNX0NrTERrb2NQdENwQVlQcklPQTlCU1BwcEM2bTVMeDVMLVVIZ2ZhV1E?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "foundation_base",
+          "query": "파운데이션 17호 21호 23호 쿠션 트렌드",
+          "title": "K-색조의 미국 시장 도약기 - 오픈애즈",
+          "publisher": "오픈애즈",
+          "published_at": "Mon, 25 Aug 2025 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE95aWtyS0RyeWpLM2VGZGdmcFlPTzljYXFJbloxMG1DbnRZdlU5akduWkIzaEx2T1BhRXJTU0hPRXJfdDhxVzN3WEo5R05DWDhNbjlQcVVITkRTX1VjMzlJZlhMclhTMWJxMmtYRElB?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "foundation_base",
+          "query": "파운데이션 17호 21호 23호 쿠션 트렌드",
+          "title": "지베르니, 고밀착 시그니처 라인 '고밀착 시그니처 쿠션' 출시 - 코스인코리아닷컴",
+          "publisher": "코스인코리아닷컴",
+          "published_at": "Mon, 05 Sep 2022 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE85U0RMYWV5bFZjMzBOVUdOd3B2Q0I1OWtwZlV1UERrWWwwcEJLcTZhUVo2NW1kZ1JQckN6anlqT1g2OFZMcndBQ1pZNlYtQWQ4UF9wNjRRYnR6TFBhYWc?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "foundation_base",
+          "query": "파운데이션 17호 21호 23호 쿠션 트렌드",
+          "title": "내 피부에 딱 맞는 인기 절정 베이스컬러 21호 - 얼루어 코리아",
+          "publisher": "얼루어 코리아",
+          "published_at": "Tue, 23 Aug 2016 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxOcVV5SmJiaVZyb21WbzkyWjViTjRkdmlId281LW9GT3ZaXzBrd3Rib2JhMjRpSXZjN1M4NFFUa2tERE1RTmJaNUFrU1Q3cjhuUnluQTc5aUtTOGtvOGt6dlFKUDd1TVpXMVlDYkRoNzZHMmtFQVA5elIzNGhXaF9jRWhHekVzcVhPNTlrWmZpUnZoMFcwekM0akttMlQtd0FlY1o2bUdkclRnbEdkVGFXdFZsald6X3loRktTYjRqSmxmcnNmY0VvODRBYjFCdWJMczhMMW94WTEzcU9LMUpWTmxfUkF3M3BXd3JYR1dPYUFubkdkc3dfUDkzSS1zSks3bE9HQTBLeERFWmN6TEEzTUx2MjItS0ZwVDY4ckdwV1VVWHZGX1J0Rzhn?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "foundation_base",
+          "query": "파운데이션 17호 21호 23호 쿠션 트렌드",
+          "title": "아마존 날개 단 K뷰티, 미주 넘어 유럽까지 간다 - 팝콘뉴스",
+          "publisher": "팝콘뉴스",
+          "published_at": "Thu, 13 Jun 2024 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBVMVhPM0QzaVFrMzBfc1VFWWgxbHVPanRERERGYVBaWk5DNWtCN2pyQ0Fxajh1MjdQaFR2VUlvcHZBUlE5M2I1RVBPdFlFSklCYlFsOUtkTnJDMnJFYnZ2c1E4RW9JN1YzZm5Ua9IBcEFVX3lxTE1uZlo5MlRiZGpROUhUX1JyTU9GcUpPUTkxZUxhZDJUVlZhNjV5TkVNZ3lBZmx4c25kRzc3X3hLZVVMUm81Q0F3SnprNEt6YWptYUxaQUtuOW5HczhOMS13OC1fZ2NmOTRKaUhZc2JCY3k?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "foundation_base",
+          "query": "피부 언더톤 베이스 메이크업 피니시",
+          "title": "헤라 블랙 쿠션이 K뷰티의 아이콘으로 자리 잡은 이유 - 엘르 코리아 │ ELLE KOREA",
+          "publisher": "엘르 코리아 │ ELLE KOREA",
+          "published_at": "Thu, 24 Dec 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE40d1lUQzRWX0g0UjNrSTR6SXlPUUR3em5TNVBsUTZFaUZ1ejl6dGluRUJ0VzNBVzAxRmZBMVhtSE9FSjVUd3JBMTU0Q2duR0E?oc=5",
+          "collected_at": "2026-12-25T15:35:47Z",
+          "domain_team": "foundation_base",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "[트렌드] 미국서 쏘아올린 ‘쿼터 집업’ 국내 데일리룩으로 - 디토앤디토",
-      "publisher": "디토앤디토",
-      "published_at": "Mon, 12 Jan 2026 08:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFA0RmlVV1dHSFd1TlhJRDVwaURKZTBXN01ySHBUMEJ3cVQtVmgzU0JYdERkMUhiMkZieVMzODBDZGw3cG5UUW84aWNGMjQ2YVZGYlRoaHNwLWdQMnBTS1Rhd0tSR0NNS0gtVWc?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "lipstick": {
+      "name": "립스틱",
+      "step_scope": "Step 3, 7",
+      "count": 10,
+      "items": [
+        {
+          "category": "lipstick",
+          "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+          "title": "뷰티 제품 온라인 구매채널 ‘네이버-올리브영-쿠팡’ 順 - 지디넷코리아",
+          "publisher": "지디넷코리아",
+          "published_at": "Wed, 14 Sep 2022 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HN2ZROUNvWmJkVXdZTW9URURsUXVGcEk4MFVZRk9tUWdLVU12d3RsTGpHN0tyaXNCLXROWU5nWWdEb1J2c3lZcmxBZUk3YTZVNFJJMG1n?oc=5",
+          "collected_at": "2026-12-25T15:35:49Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "lipstick",
+          "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+          "title": "K-뷰티산업을 선도하는 전문 미디어 - 코스모닝",
+          "publisher": "코스모닝",
+          "published_at": "Thu, 02 Feb 2023 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1URzdFcXoxRmZWMzhlMnByOTM3RERZOWV3RGJZMEU0YlJETUlublAyUElTVUU0SDllRkh4Q0Z0ZGYxdVlrcFhvb2VOYkdEZjI2YV96bWxBNUxHbUV1dXI0U3QtdlducU1sNV9F?oc=5",
+          "collected_at": "2026-12-25T15:35:49Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "lipstick",
+          "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+          "title": "[고예인의 #사길잘했템] 올리브영 셀러에게 추천받은 립스틱 1위템 ‘3CEvs페리페라vs웨이크메이크’ 비교해봤다 - 한스경제",
+          "publisher": "한스경제",
+          "published_at": "Thu, 17 Sep 2020 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1saGFoWlBMX0ZVSGd2T2llcXdHTXNJeUJ2TmhlRlU0TXhCVnY1b1RoR0NCeGhmRk5GSjdDMzVRY3hqeFFmRE9aRmNmOWdqVDJacW9pazBPZ055VE1WYllOcnVwQTAzc1Q1V3M00gFvQVVfeXFMTm43eE1IcTk5UFdJZXVTSElkeFRVOFZIUzJyV0gtOTZxZ0wxUlBQU0VmZ3kxV0V5QzdCWVMxOGc2bnB4U2RZZXVfcWtoUlhpTTNEcEhMUW4tNWw4UUhPQm8wSy1UZlBNM01EM1o2REdV?oc=5",
+          "collected_at": "2026-12-25T15:35:49Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "lipstick",
+          "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+          "title": "‘립스틱 다시 바르고 매장 북적’…색조화장품 매출 56% '쑥’ - 뉴스케이프",
+          "publisher": "뉴스케이프",
+          "published_at": "Wed, 11 May 2022 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBKVmExUXQ3NmVORlFjaThSV21NNklPb3NYT2dncTdxYnJfQklKYkhnSTBXb1ZCOExmbFVsV3FFZ3VhaUI1dEtnUEpQYWQtMXlWOVl5UjdDd3RkcV9BX2xmMFR6Vm4wSnRnU1Fj0gFvQVVfeXFMT0l0Sl9sYlVnUFFFN0dOQlNmcEtob0tLWWxvMmlsbmR0VU5IUXpPLS1fSmo2Q2dqWEd0NTN3RzhhZ3hlRUVqMzlhMFNQaFczU05qdEQ1czJmWllMOGxvWk9qUVRCRlJMYzV3TThmU0Nz?oc=5",
+          "collected_at": "2026-12-25T15:35:49Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "lipstick",
+          "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+          "title": "씨앤씨인터내셔널 용인공장 완공 눈앞, CAPA 1.7억개 확장 - cncnews.co.kr",
+          "publisher": "cncnews.co.kr",
+          "published_at": "Tue, 19 Jan 2021 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIOTcyNThjZUxVWXZVWnd1S2x1em5oUXlpRl9RcG5FZHRrN3J5RXoyNGNFZE9EdFc4Z09YWWduUlJ2MGlORG1RLVRaOXZSUTlSTkhHU2dsay0xTnNCTWJDTEN2Vml1Wjg5?oc=5",
+          "collected_at": "2026-12-25T15:35:49Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "lipstick",
+          "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+          "title": "제니·안유진 앞세우더니 대박 터졌다…'역대 최대 기록' [오정민의 유통한입] - 한국경제",
+          "publisher": "한국경제",
+          "published_at": "Mon, 04 Sep 2023 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9ZTGRGTEtnOU1tZi1COHBaeFRTc2xMWFNySHlRZ0NGSk9JTnhSTFBNcFRDU2lrYTV4OVJ6Z01naXA5d2EzdFlfQ2pfUEtxOUI5dUl2Z1pyWlROZw?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "lipstick",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "\"가방보다 먼저 찾는다\"…제니가 신은 신발 하나에 다시 뜨는 '카프리 팬츠' 열풍 - kmjournal",
-      "publisher": "kmjournal",
-      "published_at": "Mon, 06 Jul 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5tMkphWFpNU05RTXI5MzAwOGtpNDBhRHFzUDYtbnd6ZU5Za2ZxR2VmRUZId2xnWFpPbWhYcmxLVzZ6QXNVNnNIeGRaTTJ5UmJjdTdYZDZvVVM0WGpHV01DeXljSnhtQ1NTRUw0?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "eyeshadow_eye": {
+      "name": "아이섀도우·아이",
+      "step_scope": "Step 3, 7",
+      "count": 20,
+      "items": [
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이섀도우 팔레트 음영 컬러 트렌드",
+          "title": "스모키 메이크업, 블랙 대신 브라운이면 달라진다 - 하퍼스 바자 코리아",
+          "publisher": "하퍼스 바자 코리아",
+          "published_at": "Thu, 22 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9kSTBuczd4bTY1U3dUUUpRdTRYWFg5QXNVOGhtN05YcWFmZE1Td2VoT3JIXzV5eklOUVRvUktmOEZKQjlscTFrckFYS25WNEVkOGpEN2d2enR6MUE?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이섀도우 팔레트 음영 컬러 트렌드",
+          "title": "클라우드 뷰티 - 노블레스닷컴",
+          "publisher": "노블레스닷컴",
+          "published_at": "Mon, 13 Apr 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxORlpUcDlCZDY2Y1VsSG1mVmUzM3pBTkQxMGREemxYdDdRQ3djdDRqZmRPR1Z5Vi1oVlEzeHRGSS1sQWViN00teGw5bFhwWmluV3pHaGllQVl1WkNSdjB5V1VxZWFXWWRrdWljZW5HV3Y2YWZmOW54c0w2SGxJQ2tESGY0Zw?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이섀도우 팔레트 음영 컬러 트렌드",
+          "title": "가을의 빛을 담은 나나 - 엘르 코리아 │ ELLE KOREA",
+          "publisher": "엘르 코리아 │ ELLE KOREA",
+          "published_at": "Fri, 20 Sep 2024 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1SYXlEeEFWZEdHUzRJU2RxUXB1Q2lFWXN5OUR0UlJoQmg4ZGs2ZmU1dFpUbG5yYXEzUlFCUERXOVRHUkRFdk50UFdBWmNQSTQ?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이섀도우 팔레트 음영 컬러 트렌드",
+          "title": "24 F/W 메이크업 트렌드 리포트 - 여성동아",
+          "publisher": "여성동아",
+          "published_at": "Wed, 02 Oct 2024 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1nZHpyYW9PVG9jV29wWnJDY2NzbzRqY2RqTUtLcURDN3did0ZVR19YYjFacU1ONDhhTGlVVWU4dzJFOG1jMzFLZjJhVk9oZlF4dUFvalljM0FnMXlWN3E4Rms5ZEU?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이섀도우 팔레트 음영 컬러 트렌드",
+          "title": "에뛰드, 팔레트 하나로 완성하는 블러링 메이크업 ‘플레이 멀티 아이즈’ - CNC NEWS",
+          "publisher": "CNC NEWS",
+          "published_at": "Mon, 21 Oct 2024 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9ub2hxWE1Xc1F2blNxZExzRExTRHV5eVA0MmZQRmdsQnpTQ25jMlJrNnliZnJWWmxqanNINDNhLXBSblc4WVNqQmFPZEVyRnRrcTNwc1A2OG53M2FQNlluRA?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "eyeshadow_eye",
+          "query": "아이라인 아이메이크업 데일리 2026",
+          "title": "겨울 아이 메이크업 5, 진한 아이라인 없이 눈매 살리는 법 - 코스모폴리탄 코리아",
+          "publisher": "코스모폴리탄 코리아",
+          "published_at": "Fri, 11 Dec 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1PMnMyUy1iaEg3clFzb1JTOW5yUWs0a2dNNHdWZ1lJdjRSX05mMmZXZ2tFQy1Qcl9saTh2cjlUbThwRjlYYk5sWW40b01QRVBpRXc0TmFVcG5MZw?oc=5",
+          "collected_at": "2026-12-25T15:35:50Z",
+          "domain_team": "eyeshadow_eye",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "데일리 룩 고민을 없애줄 ‘청바지와 신발’ 조합 5 - Vogue korea",
-      "publisher": "Vogue korea",
-      "published_at": "Wed, 07 Jan 2026 08:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMirwJBVV95cUxQV2gtZW83UjNvZ1p0LU9zbHdGTnNBZ29vNThncEJVa1dKNkFpVld5c2EwS0ZSWHV1WE9pd1JCb3dZb0p5TDYtRTI5ZjU1TFc3RlNObkRsb3RuaXRDZ1dpTTNSb3lDOFhOMDhHbDF1VU4tSF8yelhwcU1aNXp4a3VPcHJUSmRZYkxNc1h6SmhwOG5qRTZLaDNtcTNzM01RdHVDTzhOSi1GeWNqYm8ycW5qT012eV9sd1VqLTRjaTVDc0NiQlFBVzhGczJIMkhlOUlObDRsWVNITVRWdHFrMndkWVVRMzlOZEpzNU15dlppN2RJdElGQWk3bTZrR3JUdXZsYUE0dmt0TlcxbHEtYXZPUlZtQnZKYUZfdjVfNEN0ckx3MXIyWWg5ci1wOXM5WGM?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "accessories_bags_shoes": {
+      "name": "악세사리·가방·신발",
+      "step_scope": "Step 8",
+      "count": 15,
+      "items": [
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "‘한 철 장사’는 옛말...사계절로 확장하는 웨더웨어 - 디토앤디토",
+          "publisher": "디토앤디토",
+          "published_at": "Wed, 07 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBFNkRsTWhzY0NNcmlPN0pHNzhkR2xWNnBqOUNIbmJlMFpQNFNvbk9TYXFxV2YwazdHRkN4dkdFOUFtekpNUTlmem9tcG9jLW1jRTRmdlo2MFVtZjVwSklyUkZIUTEwQmRidVE?oc=5",
+          "collected_at": "2026-12-25T15:35:51Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "폭염·폭우가 바꾼 출근룩…'아저씨 바지' 버뮤다팬츠의 재발견 - 연합뉴스",
+          "publisher": "연합뉴스",
+          "published_at": "Sun, 19 Jul 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1IQnFkTTZpeEgxU0E2Sl9pa0lFUDRSVlp4MTdqbU5ockExV19FdU1QekhqT0VWT2R2bUFRdm1mZHY3aDRUaHlrUzBQVmE2T2FsWGkwWC0wc0pBc2_SAWBBVV95cUxOdWxKZ0hxRnF1LXFCMEVTNk9zYkg4N2dGenlvQll5VEVDR2xreWtySnBzYXdtR0h4R0t1YmdFRkNadGMyb051a3RfUDc0dmVRWjh3ZS1iQTlnNU41bVM0SzE?oc=5",
+          "collected_at": "2026-12-25T15:35:51Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "쉬인 “변덕스런 날씨, 나라마다 여름 패션 트렌드 달라” - 한국섬유신문",
+          "publisher": "한국섬유신문",
+          "published_at": "Thu, 23 Jul 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBOVkpEVHU0ZXNpZHNxNy1Dd3c0Vk1NYmFoQzByVFVkQm1KbUNRNzhCQTZlVGlnZDNJZXVMOGg2WUV3TWVWbjlLSHBVOWdvOXNQZF9JX3R4UGxoUTVrT3FHYWp5UDNwTDFs?oc=5",
+          "collected_at": "2026-12-25T15:35:51Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "내년에도 새것처럼 사용하고 싶다면… 외출 후 재질에 맞는 세심한 관리법 중요 - 국민기자뉴스",
+          "publisher": "국민기자뉴스",
+          "published_at": "Thu, 27 Jun 2024 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5aSWU3UHZLcWYyeVRjRGZkbkJsSi1VVWNRSnA3RjB6cmpLN3ZKeUwza29tYUdaaFVNdjJkMTJVSEJFb09sdVdIN2l4MThrV0pMbFFXMlJwSzRsRkpMcnU2VnJ30gFmQVVfeXFMT0V0Yk1RVGdwOWZaM1F4cHJhbGRTOXVhLTNPRlRUS09YU1g3bFNJQlNOX3c2eHhmc3BUdGxRcWF0WWNpTEUxUHRHeUo4WVlYNkVhYmk3ZkEtbktSQnU0WUpyaW1laDh3?oc=5",
+          "collected_at": "2026-12-25T15:35:51Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "W컨셉, ‘여름 잡화 위크’ 열고 최대 80% 할인 - 신세계그룹 뉴스룸",
+          "publisher": "신세계그룹 뉴스룸",
+          "published_at": "Mon, 30 Jun 2025 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE01QlNycHBrUW5lRDE1WjhjTnRsdUxIY0pKMFJYQ2pJbERkcXVVQWtmYm5DNFZGX2NGQkN5alBDWk5IeVR3TWRjcUE0ZG9EQ3dtUVNDNHNlWkFiaktzSFNIM01tTUVOd3gzNGtnSE5xTzBJaVBJUjhsdg?oc=5",
+          "collected_at": "2026-12-25T15:35:51Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
+          "title": "강남·명동 편집숍 문 닫는 무신사…신발·뷰티에 힘준다 - 이데일리",
+          "publisher": "이데일리",
+          "published_at": "Thu, 24 Dec 2026 08:07:35 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOVjlJVURQOUIweGRSQTNSUHhnUFZpTS1zZEdQejJYWHRWTTF5VENpQnBYeFQwZTdYUXJlaEVlWVVPWHdMYzRmUUY2SEE5ci12dVFNeVJfdDd6M2RlUlVQSUh2bm5STEp4S2FUS1M0UUoxSXF4T2tDOUVGcUoyODF5Zg?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "한국 데일리룩 코디 패션 트렌드",
-      "title": "지금 감성으로 재해석한 뉴 오피스 룩이라는 패션 트렌드 - 엘르 코리아 │ ELLE KOREA",
-      "publisher": "엘르 코리아 │ ELLE KOREA",
-      "published_at": "Tue, 08 Oct 2024 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9LYm00azY3cXFjenZ1dnJQN3FCRmlBMFF4cVQ5b3JQVGRvcWh1bUNRWE4zaDJ2aDdJNEtpZWtTM3FEVGZodjJHZTF3OHE5NHc?oc=5",
-      "collected_at": "2026-12-25T14:30:16Z"
+    "jewelry": {
+      "name": "쥬얼리",
+      "step_scope": "Step 8",
+      "count": 16,
+      "items": [
+        {
+          "category": "jewelry",
+          "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+          "title": "패션업체, 장신 잡화 비중 늘린다 - 어패럴뉴스",
+          "publisher": "어패럴뉴스",
+          "published_at": "Mon, 21 Dec 2026 01:47:26 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBDbm5UT3FjNnlVVjhYRXpkLTRfMWRrcERhUldpQ3JkWTBXRlJ6OEFxSF9kb0QwVmZwT2YxbDB6YlFaV1Jja1RvYlJpMG1KbDB2RWVjNlRVNHNpd3d2bDJLcjVxS0Ewb2JxWjlwVDUtdkhSQTFp?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "jewelry",
+          "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+          "title": "젊은 세대는 왜 빈티지 주얼리에 열광할까? - 보그 코리아 (Vogue Korea)",
+          "publisher": "보그 코리아 (Vogue Korea)",
+          "published_at": "Tue, 31 Mar 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQM09XeU9WczQ1Q05jMTZ0WVR5TFhpcW0zRTR0ZjZaVnpnSi1PUjRaYlJSQy1EMmlVUE91ekxKLXYyRmlFUHluN1VSbFNRMFdZUUpmOEtHdDdSY2tDTFJKLTZJVmh3MzRGVFY4SjNCWWRmeFN3d24tc2lma215TWg0dHQ0N0dyUmpjVnlMQ09LTEwtbURvbUx2TWpnM2VFZVYxUXZpczdUZnNsd05WQmY1My15Y3dpZXNaSHhQRktRa1VvbzlxWGJDcFk1Y2pEVWhwMG5udWgwYW1JQlp0Vk1WcGNPcjFMek13OF9Wc2hJUG5lb3BQek11MVdRSlptME0xeDU3N0cwRTZVZ01LWmY0N0hZcERBdDFaRTN4aXQzOA?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "jewelry",
+          "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+          "title": "“명품 백 든다고 돈이 되니? 차라리 금팔찌를 해”…‘하이주얼리’에 쏠린 눈 - 매일경제",
+          "publisher": "매일경제",
+          "published_at": "Mon, 26 Jan 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE10bHFEWUdtRnpkYW1zeW5kdS1WU25iMnZIbUQ0bGM4N3JjYlZvQU9Wc2tuR2lndlQ3RTEyNTUyeFpDNUlGUXU3NG15WVBZVTQ0NFUxRnln?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "jewelry",
+          "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+          "title": "온라인 주얼리 시장(2026~2035년) | 공유 및 예측 - Business Research Insights",
+          "publisher": "Business Research Insights",
+          "published_at": "Wed, 19 Aug 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQOFUzRnhfNFNyWDE3QmZYd0RULVlhSmNXUmhReE1KYU5JRzVwWVd2aWZiMGZ4RDNaU3otVUFsdjdfUEhLMGJSaTQ4T2s5QlppN1JpelFiMXN2WHNpOENlSlRObFpXUVdObFA5M0pMRm9uZ2RnQ0VfQ2NteHZqMHFLbHVNOWZPaGdqTUQ1ek9nTHBJb0E?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "jewelry",
+          "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+          "title": "2026년에는 어떤 주얼리 트렌드가 주를 이룰까요? - Vietnam.vn",
+          "publisher": "Vietnam.vn",
+          "published_at": "Mon, 16 Feb 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE53cFQ3Ump4OFgyQ0hyb1UtSF9VMS1wd00ybHBmT2dqcVZyaTc4emF6MlJpREtidl9IeXpjNW9GX1R2M1kzd0pxUmVISjZFNk4zOVpVSTZ4S196NDJwenlrakZ0TXdWa1lOT1RJcWtxeVE?oc=5",
+          "collected_at": "2026-12-25T15:35:52Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "jewelry",
+          "query": "골드 실버 퍼스널컬러 쥬얼리 매칭",
+          "title": "주얼리뮤지엄 메이앤리, 퍼스널컬러에 따른 웨딩밴드 컬러 제안...60주년 맞아 파인 주얼리 컬렉션 공개 예정 - 시선뉴스",
+          "publisher": "시선뉴스",
+          "published_at": "Tue, 01 Aug 2023 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBGX0x5eXBiWmZMNTQ3dDZNLTJfWEE4SXI3bEt1UEgtTTVyUTRManJQeWZDSGhkbWtxaUhqR0ZXMFltNE16SXFvMXpoN3ZXRDc1RGV0Zjcwd3Z1bTRGUUVHWU12UkFKTWlub3ZheFB30gFyQVVfeXFMTzVYN1gzeFo4eGlZZDA5Tm1TbXloQk9yYTRac18wTnY5eHJzalFvOWl6UVVMamFHUEpEdE1BdTFnc2RxSUJJM3U3b2hhNzQ1QmpfSEJCd0lTQWlfajJlM2NtaE1peXNCSDVMLTd3TkNaSXh3?oc=5",
+          "collected_at": "2026-12-25T15:35:53Z",
+          "domain_team": "jewelry",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "가방 신발 악세사리 패션 스타일링",
-      "title": "올해 뭐 입지? 2026 봄,여름 트렌드 미리보기 - 디자인플러스",
-      "publisher": "디자인플러스",
-      "published_at": "Sun, 08 Feb 2026 08:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE0zbUZzNFpYc3Q1WVc1U2tVRV9PZFhBZVJIYlVRaDFUbGVKRVVuZDEzUXpxZ1B5WDQ0WmtvRjJjTmZLa1hkdG9YZlJjS3E?oc=5",
-      "collected_at": "2026-12-25T14:30:17Z"
+    "fashion_design": {
+      "name": "패션디자인",
+      "step_scope": "Step 4, 6",
+      "count": 18,
+      "items": [
+        {
+          "category": "fashion_design",
+          "query": "2026 패션 실루엣 원단 트렌드",
+          "title": "패딩 사이 존재감 키우는 ‘코트’… 달라진 겨울 아우터 트렌드 - 뉴스웰",
+          "publisher": "뉴스웰",
+          "published_at": "Tue, 22 Dec 2026 23:26:52 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5tZVUxMzFyN0VWZmV3V0s5WmlOaWxWX2dJM2t4djNqVkJTcGkxUzNodmlWTFpLLXg0N1MyNGFJOWNfamRhOTVaSWtvcmI0RTBPQjRFbUQ4U2ZyY1VySlE0UDhLd2MxQUxNQ0NMUQ?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_design",
+          "query": "2026 패션 실루엣 원단 트렌드",
+          "title": "SS27 트렌드: 역대 가장 뜨거운 패션 시즌 다음은? - Hypebeast.KR",
+          "publisher": "Hypebeast.KR",
+          "published_at": "Mon, 27 Jul 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQSHJrczI3dXVrd0NvZzM1VGU1YVE4U3puS2M0Z3R3dGFXZ0ZRV1ltY0xENVZzV1ZsSUg5M1RDcXhDa1ZqbHJ1Wm54VTlwOXFnR1lGU3Y4ejFPVllySHJ2em4tTzRaNVhqLTk3UlNJSFI5ZVVndWx2ZHQ4X3hZVjQ5dGNweFdrNjNEYlQyZQ?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_design",
+          "query": "2026 패션 실루엣 원단 트렌드",
+          "title": "AI가 다시 짜는 트렌드 예측 시장…‘유행 제시’ 넘어 ‘수요 검증’까지 - 한국섬유신문",
+          "publisher": "한국섬유신문",
+          "published_at": "Sun, 13 Sep 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1DSmI3UHJJbHBjNDg1N0ZtZng5Q0c4X09BekEtd2FoWmdDeHVTN0J0T2hrOXVzeXJXc3ZCSTc2RjdxbDJhMnhxVDRvS0NDbWFBS3FRNVBQY3NsMlVzeXpTNDhHaXRKQ3Zp?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_design",
+          "query": "2026 패션 실루엣 원단 트렌드",
+          "title": "남자가 핑크와 스카프를 입을 때, 2026 가을/겨울 남성복 트렌드 12 - 보그 코리아 (Vogue Korea)",
+          "publisher": "보그 코리아 (Vogue Korea)",
+          "published_at": "Tue, 08 Sep 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQbHFqMER2RVhFTHRaY3c1eWMtU0poSHQzaTk4N1RhbGRETE9BRGIxN2prSXhBU0N4S1lHN29DVVpJVkl6THZuU3NISUZJb1dSeXg0bWNmOGZMZVF0cGZoSzQyTE5DNjFoYW1tMUVYUGltUUhTYjlQRndQU19LSG9wRXNENW8xU2lEci1vV2x0d3pYaHB5N2hjYzY3dDFFa0FxRGVRSzk4ZWxiWGx1aTFMS0pScG5JSUtHdDlSckxxOGprZWFFZTNuZUVMNWlXcVJhbF80?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_design",
+          "query": "2026 패션 실루엣 원단 트렌드",
+          "title": "[패션트렌드2026④] 리세일의 주류화, 신상품을 압박하는 과거 시즌 - 케이트렌디뉴스",
+          "publisher": "케이트렌디뉴스",
+          "published_at": "Tue, 23 Jun 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBabERnR1AxR0Zzc2RQTmVCS0MzdGpnX21VUm1uMGg2S2I3MDNwaUNrUTFENHhTNExwdHg0WVdGZDhfa2lwVVlZRTVuTEpWU2FHeTB5T296c0xsX25wbTU5RG10Y0VJRFVyOXNLUzF3bTE?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_design",
+          "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 코디",
+          "title": "바지만 입던 사람도 혹할 스커트 코디법 7 - 보그 코리아 (Vogue Korea)",
+          "publisher": "보그 코리아 (Vogue Korea)",
+          "published_at": "Fri, 23 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNSGR3Q0dzU05kaVg5aWJLVmFzdDNMWlhSdU9Xa2ROQWhkU1FEeU1hOUJONDUweXZBekVIMU14SWdDZ2xPX1FMd0I4NXJJSWRaS2NZa3QxeFNoUHdJNFo1Z2dvZXF3Y2tBWHZiNkE4RFh3R1diWlI1ejZ0dG5jbUp1T3FrU19HOEFhQmJIOEx4QmZqSEJheGI3cHJSaVBENGxwZ0RBUkVHcGhrejNJeTZneVFQYVJkaWR5OE1hMHRQN2Q1bFYzRHFTeUhTQ3VMNF9iRHM3dGM0N2xQbEJYazRBS3F4X0tEYzE4a2I1OXpkWDYxSDh2Zkp6T201dlU2dk5HNVBVU0FhT0lXR3RxOGJDV2pXYURiZw?oc=5",
+          "collected_at": "2026-12-25T15:35:54Z",
+          "domain_team": "fashion_design",
+          "source_kind": "news_rss"
+        }
+      ]
     },
-    {
-      "category": "fashion_styling",
-      "query": "가방 신발 악세사리 패션 스타일링",
-      "title": "15명의 바이어가 꼽은 2027 봄 액세서리 트렌드 - 더블유더블유디코리아",
-      "publisher": "더블유더블유디코리아",
-      "published_at": "Wed, 14 Oct 2026 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE41LWYzZkNFeG1ReG9DZUtsalk0dVNKSUtZMkpzVGR1N1RXdENHSjFfTUVIR3NldHRnUVBjajJENTFBUE9tX3FnbjlGMm1Zb1NuaHFFZzVoY0pILURNczdFbzR3aUVPOWNzaUE?oc=5",
-      "collected_at": "2026-12-25T14:30:17Z"
+    "beauty_global_trends": {
+      "name": "뷰티 트렌드 수집팀",
+      "step_scope": "Step 3, 7 (글로벌)",
+      "count": 18,
+      "items": [
+        {
+          "category": "beauty_global_trends",
+          "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+          "title": "2026 K-뷰티 트렌드 : Trend - 리테일톡",
+          "publisher": "리테일톡",
+          "published_at": "Wed, 02 Sep 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBYakJqckwzX1FYQnRmRWNqdGdnOE9Ld2ctelRzb2NPbEo3azd2YS1SUm9pVVVGdDFRMjNBQkowQ19oRzJpS1IzNW1OZ3ItM2JFelVlbGNpRnZxaEljZXdZclgtLWFoSE0?oc=5",
+          "collected_at": "2026-12-25T15:35:55Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "beauty_global_trends",
+          "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+          "title": "[뷰티 트렌드] 유한킴벌리 포레스트 서울, 산리오 ‘챠미키티’ 에디션 출시 外 - 베이비뉴스",
+          "publisher": "베이비뉴스",
+          "published_at": "Fri, 18 Dec 2026 12:25:41 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE53MzNXLW9Oak91alpJTWlwdGtRRTg2dmxqdGszRmpnUFhCQmhmSklKRnZPUlRsZmpLcTdGeElGYnBrOGRSY3N2SFYxb2hmcVdSMmNBMVdwLVRkUThYeGZsNm1xMGJUWkxlMG5iNQ?oc=5",
+          "collected_at": "2026-12-25T15:35:55Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "beauty_global_trends",
+          "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+          "title": "제품 개발 문법 된 K-뷰티…글로벌 기업 '리버스 듀프' 뚜렷 - 약업신문",
+          "publisher": "약업신문",
+          "published_at": "Sun, 09 Aug 2026 21:25:33 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PS0tKWlM2SnNkYXVma0lmTHlXQVU0MVJaQ3JhR0V2R18wa3VVdTdXQUoxNTdXWDdEYnZVamtyRnpid3RKNUE3Z2l3TXZFaGlUcE44b3FrV0FXRlpzSVEzWUJnb1NxQQ?oc=5",
+          "collected_at": "2026-12-25T15:35:55Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "beauty_global_trends",
+          "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+          "title": "일본 화장품시장, 성분 경쟁 & AX·DX 트렌드 확산... 신흥 브랜드 대거 등장, 효능 중심 시장 재편 가속화 - 코스인코리아닷컴",
+          "publisher": "코스인코리아닷컴",
+          "published_at": "Tue, 21 Jul 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE0xYmhMTTZyOElHQnYwQ040TDJxUlpUejdVMUJhQndPZ09vY05vSVpPTXFKVXgzNVhxTmlWLXhaQWFKWi1oSVVRZEJNcktlSklZei04ckVxaUY2SDRQa29NOA?oc=5",
+          "collected_at": "2026-12-25T15:35:55Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "beauty_global_trends",
+          "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+          "title": "내년 글로벌 뷰티 트렌드는 ‘메디컬 프로시저 더마’ - 주간신문씨엠엔",
+          "publisher": "주간신문씨엠엔",
+          "published_at": "Sun, 18 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBjU1oteWlsSEF2YVFWOGM2NWdZN01BRzlhenBvRVhsNGRCN0dSTW4tNjVjY0xHTGFYODZEZXNuRmlWSTRER1FSVGlBcm1TQzFoLWpGM3VBRVlXOHFtOEJFWElSRHlkbW5oUVVJ?oc=5",
+          "collected_at": "2026-12-25T15:35:55Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "beauty_global_trends",
+          "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+          "title": "[2026 송년기획] K뷰티, 세계 뷰티 판을 바꾸다 - 주간신문씨엠엔",
+          "publisher": "주간신문씨엠엔",
+          "published_at": "Wed, 16 Dec 2026 07:26:02 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB3U1l0X0xEanItOWMyYUh0ZVFUT0ZVdkhYRHVjYkc1NkkyX2VjRXIyQ18tbVFYM0thTHdHdkFzcmU5VnVYTF95MlhqTDFGazJuY0VtSVo0WkxONktNdjVmRFk5RWV0eXQ0eGZj?oc=5",
+          "collected_at": "2026-12-25T15:35:56Z",
+          "domain_team": "beauty_global_trends",
+          "source_kind": "news_rss"
+        }
+      ]
+    },
+    "fashion_global_trends": {
+      "name": "패션 트렌드 수집팀",
+      "step_scope": "Step 4, 6 (글로벌)",
+      "count": 13,
+      "items": [
+        {
+          "category": "fashion_global_trends",
+          "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+          "title": "올가을 패션은 ‘보라색’이 대세…쉬인 검색량 220% 급증 - 뉴스탭",
+          "publisher": "뉴스탭",
+          "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9TYVdMOW5WUnBCa1VnbGhaNTFXNllSNHAtbHRXbnRubFVXeHNmR1dlYUtIeHdtUFF4WGRzbUR5NTVZME5Wa3YzMGJLMFh2Q2Y0ak16Ul9ES3JvaG9zRi11bHJ2QjFZVmFmTW5pOQ?oc=5",
+          "collected_at": "2026-12-25T15:35:57Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_global_trends",
+          "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+          "title": "[2027 컬러 인사이트②] 2027 SS 패션, 원색과 자연색의 새로운 조합 - 케이트렌디뉴스",
+          "publisher": "케이트렌디뉴스",
+          "published_at": "Sun, 06 Dec 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVzNTbzhYNnBNRjFMZS02cjRmNV9JSnROM05HbGQ3cXRjcTRVX3BGa2tDNzIyMjBhRlVycWJfNFUtR21MZzJZVUpzTVZKUnNJUU9oNmFkTzM4X1pCTFJWNmVCXy1TZFduYzFSSW4xQlg?oc=5",
+          "collected_at": "2026-12-25T15:35:57Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_global_trends",
+          "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+          "title": "2027 S/S 컬러 트렌드 ‘강렬함과 내추럴’ - 국제섬유신문",
+          "publisher": "국제섬유신문",
+          "published_at": "Tue, 06 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oVE0tR3A4b0Znd0pZOUlxSGp6Tm9ZT2tNVXBNQmNHNlR1VHpRazRkYUNfaXhGM3NVYkVWYzZ3Vlh1VDFSZ19wVjlsR041UUFienNkX0gtR0ZJZ3duX25LZlQzSF9Fb3c?oc=5",
+          "collected_at": "2026-12-25T15:35:57Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_global_trends",
+          "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+          "title": "2026 패션 유행템은? 포엣코어·오픈백... 초단기 트렌드 더 빨라진다 - 패션비즈",
+          "publisher": "패션비즈",
+          "published_at": "Wed, 06 May 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBDN0J1OHBYMjBmZDc4c3hqSlFIRk5JY3ZhaXk2TjctWm55M3lpc3M3T215b1FHOFhoYU9rZ3BuNnRENVlVSGVQUGlTVWY0TkZl?oc=5",
+          "collected_at": "2026-12-25T15:35:57Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_global_trends",
+          "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+          "title": "쉬인, 가을 패션 검색 분석…‘퍼플코어’ 트렌드 부상 - 소셜밸류",
+          "publisher": "소셜밸류",
+          "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9UZF9QaHZkbnlLbjVOUWwzMk1ZXzI0WTd1enFlV3JLbXlOZFVWcWVLV2lmZ1lXN0ItSU5VaGJYdFBKUXNYdlQ4QWVWeGRINGtEVmZXWXRsbC1vNzEtclhDRUZPVdIBbEFVX3lxTE1DTWRTb0pPemJmX3VuZThaLXZwME5KQ1AwR2t3dGhKZU02cHNyeUR2X2F5bGYtcHFUSlgzMVBuOGEzNDB6eVVDeDdnZlZwQWo0THh2UDlxTlRhOUl3UktnUjhpbFBoaWVYWXRKTA?oc=5",
+          "collected_at": "2026-12-25T15:35:57Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "fashion_global_trends",
+          "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+          "title": "[라이프 트렌드&] 햄버거에 패션을 입혔다 … 무신사 손잡자 50만개 팔려 - 중앙일보",
+          "publisher": "중앙일보",
+          "published_at": "Mon, 21 Dec 2026 20:31:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84dWR4NnRmVGZxUFZUaEExZHNsMVUtbWZrQ3gtTnh3MEhkTTlWVzRPNWRqRWY3VHlGd0tIVWQ1anpsLWdfQVlhOHd6YXllaUJMcTFhZ3ZB?oc=5",
+          "collected_at": "2026-12-25T15:35:58Z",
+          "domain_team": "fashion_global_trends",
+          "source_kind": "news_rss"
+        }
+      ]
     }
-  ],
-  "research_highlights": [
-    {
-      "category": "arxiv_research",
-      "query": "virtual try-on garment",
-      "title": "Compressed Planning for In-Place Interval Relocation: Unit Write Amplification and Bounded-Scratch Parallelism",
-      "summary": "Relocating overlapping intervals in place requires linear payload movement, but planning a parallel relocation need not incur a corresponding unit-by-unit dependency analysis. Direct traversal performs volume-proportional work and follows sequential dependency...",
-      "authors": [
-        "Naoki Shibata"
-      ],
-      "published_at": "2026-12-24T18:26:32Z",
-      "source_url": "http://arxiv.org/abs/2612.41375v1",
-      "collected_at": "2026-12-25T14:30:18Z"
+  },
+  "brand_sources": {
+    "beauty_brand_count": 8,
+    "fashion_brand_count": 6,
+    "youtube_channel_count": 0,
+    "policy": "public_rss_only_no_direct_mall_scraping"
+  },
+  "youtube_trends": {
+    "status": "skipped_no_channels",
+    "count": 0,
+    "items": []
+  },
+  "render_spec": {
+    "passed": true,
+    "poster": {
+      "width": 900,
+      "height": 1200,
+      "format": "image/png",
+      "target_step": 9
     },
-    {
-      "category": "arxiv_research",
-      "query": "virtual try-on garment",
-      "title": "World2Code: Rethinking the Role of Video Diffusion in Code World Models",
-      "summary": "Video world models leverage video diffusion models to generate dynamic and interactive virtual worlds, yet struggle to maintain persistent world states and causal consistency. Code World Models (CWMs) address these challenges through executable code and explic...",
-      "authors": [
-        "Xuechen Wang",
-        "Yangguang Zhang",
-        "Yanming Yang",
-        "Bingshan Hu"
+    "vertex_tryon_interface": {
+      "provider": "vertex-ai-virtual-try-on",
+      "enabled": false,
+      "mode": "contract_only",
+      "required_inputs": [
+        "person_image_uri",
+        "garment_image_uri",
+        "shade_profile"
       ],
-      "published_at": "2026-12-24T14:54:24Z",
-      "source_url": "http://arxiv.org/abs/2612.41084v1",
-      "collected_at": "2026-12-25T14:30:18Z"
-    },
-    {
-      "category": "arxiv_research",
-      "query": "virtual try-on garment",
-      "title": "Context-dependent coherent errors of CZ gates and their correction with virtual Z rotations",
-      "summary": "Learning and correcting the coherent errors of quantum gates usually assumes that a gate makes the same error every time it is executed, whether it is characterized in isolation or in a periodic sequence. We test this assumption on layers of CZ gates of an IBM...",
-      "authors": [
-        "Unai Pérez Uribe",
-        "Aitor Moreno Fdz de Leceta"
-      ],
-      "published_at": "2026-12-24T11:56:58Z",
-      "source_url": "http://arxiv.org/abs/2612.40853v1",
-      "collected_at": "2026-12-25T14:30:18Z"
-    },
-    {
-      "category": "arxiv_research",
-      "query": "virtual try-on garment",
-      "title": "SpectraSim: Characterizing and Modeling Modern GPU Ray-Tracing Architectures",
-      "summary": "Modern GPUs split ray tracing between programmable shaders and fixed-function traversal hardware, where APIs leave hit-feedback timing and internal resource sharing unspecified. We present a model-guided reverse-engineering framework that uses competing timing...",
-      "authors": [
-        "Wenbin Liao",
-        "Zengshi Wang",
-        "Zhuoyuan Yang",
-        "Chao Fu"
-      ],
-      "published_at": "2026-12-24T10:45:31Z",
-      "source_url": "http://arxiv.org/abs/2612.40742v1",
-      "collected_at": "2026-12-25T14:30:18Z"
-    },
-    {
-      "category": "arxiv_research",
-      "query": "virtual try-on garment",
-      "title": "PanoDPG: Decoupled Pose and Geometry Estimation for High-Resolution Panoramic 3D Reconstruction",
-      "summary": "Panoramic imagery captures 360-degree scene context for applications such as robotics and virtual reality. However, its wide field of view limits local detail at low resolution, making high-resolution inputs important for accurate, high-fidelity 3D reconstruct...",
-      "authors": [
-        "Jing Ou",
-        "Zidong Cao",
-        "Liaoyuan Fan",
-        "Shuai Zhang"
-      ],
-      "published_at": "2026-12-24T09:18:34Z",
-      "source_url": "http://arxiv.org/abs/2612.40650v1",
-      "collected_at": "2026-12-25T14:30:18Z"
+      "output_mime": "image/png"
     }
-  ],
+  },
   "teams_health": [
     {
-      "team_id": "skin_tone",
-      "name": "얼굴·피부톤 분석팀",
-      "step_scope": "Step 2",
+      "team_id": "hair_design",
+      "name": "헤어디자인",
+      "group": "domain_collector",
+      "step_scope": "Step 2, 5",
+      "status": "ok",
+      "measured_count": 18
+    },
+    {
+      "team_id": "foundation_base",
+      "name": "파운데이션·베이스",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "status": "ok",
+      "measured_count": 21
+    },
+    {
+      "team_id": "lipstick",
+      "name": "립스틱",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "status": "degraded",
+      "measured_count": 10
+    },
+    {
+      "team_id": "eyeshadow_eye",
+      "name": "아이섀도우·아이",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "status": "ok",
+      "measured_count": 20
+    },
+    {
+      "team_id": "accessories_bags_shoes",
+      "name": "악세사리·가방·신발",
+      "group": "domain_collector",
+      "step_scope": "Step 8",
+      "status": "ok",
+      "measured_count": 15
+    },
+    {
+      "team_id": "jewelry",
+      "name": "쥬얼리",
+      "group": "domain_collector",
+      "step_scope": "Step 8",
+      "status": "ok",
+      "measured_count": 16
+    },
+    {
+      "team_id": "fashion_design",
+      "name": "패션디자인",
+      "group": "domain_collector",
+      "step_scope": "Step 4, 6",
+      "status": "degraded",
+      "measured_count": 18
+    },
+    {
+      "team_id": "beauty_global_trends",
+      "name": "뷰티 트렌드 수집팀",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7 (글로벌)",
+      "status": "degraded",
+      "measured_count": 18
+    },
+    {
+      "team_id": "fashion_global_trends",
+      "name": "패션 트렌드 수집팀",
+      "group": "domain_collector",
+      "step_scope": "Step 4, 6 (글로벌)",
+      "status": "degraded",
+      "measured_count": 13
+    },
+    {
+      "team_id": "weather_outfit",
+      "name": "날씨·코디 룰",
+      "group": "core_engine",
+      "step_scope": "Step 6",
       "status": "ok",
       "measured_count": 5
     },
     {
-      "team_id": "beauty_catalog",
-      "name": "화장품 호수·파우치팀",
-      "step_scope": "Step 3",
-      "status": "ok",
-      "measured_count": 9
-    },
-    {
-      "team_id": "body_fit",
-      "name": "신체 치수·핏 계산팀",
-      "step_scope": "Step 1, 4",
-      "status": "ok",
-      "measured_count": 9
-    },
-    {
-      "team_id": "mannequin_assets",
-      "name": "마네킹·실사 에셋팀",
-      "step_scope": "Step 5",
+      "team_id": "visual_assets",
+      "name": "비주얼·에셋",
+      "group": "core_engine",
+      "step_scope": "Step 5, 9",
       "status": "ok",
       "measured_count": 19
     },
     {
-      "team_id": "weather_outfit",
-      "name": "날씨·코디 룰팀",
-      "step_scope": "Step 6",
-      "status": "error",
-      "measured_count": 0
-    },
-    {
-      "team_id": "makeup_style",
-      "name": "메이크업·팬톤 매칭팀",
-      "step_scope": "Step 7",
-      "status": "ok",
-      "measured_count": 14
-    },
-    {
-      "team_id": "accessory_bag",
-      "name": "악세사리·가방·신발팀",
-      "step_scope": "Step 8",
-      "status": "ok",
-      "measured_count": 12
-    },
-    {
       "team_id": "lookbook_render",
       "name": "최종 실사 렌더링팀",
+      "group": "core_engine",
       "step_scope": "Step 9",
       "status": "ok",
-      "measured_count": 4
-    },
-    {
-      "team_id": "trend_knowledge",
-      "name": "K-뷰티·패션 지식수집팀",
-      "step_scope": "전체",
-      "status": "ok",
-      "measured_count": 31
+      "measured_count": 13
     },
     {
       "team_id": "quality_audit",
-      "name": "무결성·진실데이터 감사팀",
+      "name": "무결성 감사",
+      "group": "core_engine",
       "step_scope": "전체",
       "status": "ok",
-      "measured_count": 31
+      "measured_count": 154
     },
     {
       "team_id": "pwa_sync",
-      "name": "PWA 연동·배포팀",
+      "name": "PWA 연동·배포",
+      "group": "core_engine",
       "step_scope": "전체",
       "status": "ok",
       "measured_count": 1

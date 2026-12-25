@@ -1,0 +1,181 @@
+{
+  "generated_at": "2026-12-25T15:35:58Z",
+  "team_id": "fashion_global_trends",
+  "name": "패션 트렌드 수집팀",
+  "step_scope": "Step 4, 6 (글로벌)",
+  "output_file": "data/stylebook/domains/fashion_global_trends.json",
+  "brand_queries": [
+    "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+    "(29CM OR COS) 패션 트렌드"
+  ],
+  "status": "partial",
+  "count": 13,
+  "rss_count": 10,
+  "arxiv_count": 3,
+  "duplicates_dropped": 0,
+  "items": [
+    {
+      "category": "fashion_global_trends",
+      "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+      "title": "올가을 패션은 ‘보라색’이 대세…쉬인 검색량 220% 급증 - 뉴스탭",
+      "publisher": "뉴스탭",
+      "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9TYVdMOW5WUnBCa1VnbGhaNTFXNllSNHAtbHRXbnRubFVXeHNmR1dlYUtIeHdtUFF4WGRzbUR5NTVZME5Wa3YzMGJLMFh2Q2Y0ak16Ul9ES3JvaG9zRi11bHJ2QjFZVmFmTW5pOQ?oc=5",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+      "title": "[2027 컬러 인사이트②] 2027 SS 패션, 원색과 자연색의 새로운 조합 - 케이트렌디뉴스",
+      "publisher": "케이트렌디뉴스",
+      "published_at": "Sun, 06 Dec 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVzNTbzhYNnBNRjFMZS02cjRmNV9JSnROM05HbGQ3cXRjcTRVX3BGa2tDNzIyMjBhRlVycWJfNFUtR21MZzJZVUpzTVZKUnNJUU9oNmFkTzM4X1pCTFJWNmVCXy1TZFduYzFSSW4xQlg?oc=5",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+      "title": "2027 S/S 컬러 트렌드 ‘강렬함과 내추럴’ - 국제섬유신문",
+      "publisher": "국제섬유신문",
+      "published_at": "Tue, 06 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oVE0tR3A4b0Znd0pZOUlxSGp6Tm9ZT2tNVXBNQmNHNlR1VHpRazRkYUNfaXhGM3NVYkVWYzZ3Vlh1VDFSZ19wVjlsR041UUFienNkX0gtR0ZJZ3duX25LZlQzSF9Fb3c?oc=5",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+      "title": "2026 패션 유행템은? 포엣코어·오픈백... 초단기 트렌드 더 빨라진다 - 패션비즈",
+      "publisher": "패션비즈",
+      "published_at": "Wed, 06 May 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBDN0J1OHBYMjBmZDc4c3hqSlFIRk5JY3ZhaXk2TjctWm55M3lpc3M3T215b1FHOFhoYU9rZ3BuNnRENVlVSGVQUGlTVWY0TkZl?oc=5",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "글로벌 패션 컬렉션 시즌 컬러 트렌드 2026",
+      "title": "쉬인, 가을 패션 검색 분석…‘퍼플코어’ 트렌드 부상 - 소셜밸류",
+      "publisher": "소셜밸류",
+      "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9UZF9QaHZkbnlLbjVOUWwzMk1ZXzI0WTd1enFlV3JLbXlOZFVWcWVLV2lmZ1lXN0ItSU5VaGJYdFBKUXNYdlQ4QWVWeGRINGtEVmZXWXRsbC1vNzEtclhDRUZPVdIBbEFVX3lxTE1DTWRTb0pPemJmX3VuZThaLXZwME5KQ1AwR2t3dGhKZU02cHNyeUR2X2F5bGYtcHFUSlgzMVBuOGEzNDB6eVVDeDdnZlZwQWo0THh2UDlxTlRhOUl3UktnUjhpbFBoaWVYWXRKTA?oc=5",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+      "title": "[라이프 트렌드&] 햄버거에 패션을 입혔다 … 무신사 손잡자 50만개 팔려 - 중앙일보",
+      "publisher": "중앙일보",
+      "published_at": "Mon, 21 Dec 2026 20:31:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84dWR4NnRmVGZxUFZUaEExZHNsMVUtbWZrQ3gtTnh3MEhkTTlWVzRPNWRqRWY3VHlGd0tIVWQ1anpsLWdfQVlhOHd6YXllaUJMcTFhZ3ZB?oc=5",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+      "title": "무신사, 패션·뷰티 12개 부문에 'AI트렌드 큐레이션' 확대 적용 - 연합뉴스",
+      "publisher": "연합뉴스",
+      "published_at": "Tue, 03 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBPWDRyZkdqbVhNcmlkOGxOM3RFZGZvMXJ6T1RyN2JIU3ZGT0JsZllvMmpkQkFya3g0NUp2NzhlVTU5aVVFX0JDM1VRTWZEeHFIcHRZUTQ1R2ZELVXSAWBBVV95cUxObXUzNWZzd3VsZUlrNGIwbDU1czBqUlRHanM1aWwzcTVCTWJ1bllkMmFucE1WREZ5SW9KMEE1NDJvU3lyemF0S211Xzl0RWhrRTZkYVZsdG83dVhsTWliNEk?oc=5",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+      "title": "무신사 'AI 트렌드 큐레이션', 패션·뷰티로 확장한다 - 지디넷코리아",
+      "publisher": "지디넷코리아",
+      "published_at": "Tue, 03 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5tekJiUXJzTWQ5NDlDVUZjaDVYaU9ObXE1UG91N0xDUHdpa01sWmMtVTJyM2NVd0IxYk1VUzYtblhUQnRjVnBpaENhMUxsTkdqN3U0UDN3?oc=5",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+      "title": "무신사, '급상승 일간 랭킹 아카이브' 오픈…패션 트렌드 기록 - 전자신문",
+      "publisher": "전자신문",
+      "published_at": "Tue, 11 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1YU2dTUGFzWmZYVmJ6ZTY4dmRocjd2NU12VS1vYkRTOXk2MnA5aDdfMW1IbUhVVnlaazAzRXBHdVVPdmlsMG5zRDlfUnFRZw?oc=5",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "fashion_global_trends",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
+      "title": "프라다가 이제 필수품은 ‘브라 파우치’에 넣으라 합니다 - Vogue korea",
+      "publisher": "Vogue korea",
+      "published_at": "Tue, 29 Sep 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxPcG42RU92aE9lU1JrNTA3OE01WWNkUmxuYkZVNnpubXNqS1hNNkJDbGEtTXpBeVNhRnZjU0xuQkhjbUhyZTZ0TVBTek5IYU1RaWxkYmVsN0xvd2J0TWgyX2QweFZXS1RGNmRHc1I4dDJ0WnF2MVhtS19OSlNiR0Jza2liV3NCekhVSzNnRlVLS2d3YWVSUVhWLWY3SVpNSnoxMzA1MTJHc2t1NTctbS1yZ3JCb1hEMXNWNVIzRm1yYm1YZWlvYjFVb3d6TlZUazBkM1dDWEpMcmxPWE9iV3hnTHJZOExNbmtjWHNEMkRlX2lFOXRmQkFLN0xfeEhYR3BidVdCSE4tbVNFSWROc3ZvcHRBNW1YaEF0TG0wWE1CZU9KYVhrbnBvT2QtWVd0a2VNUmFjLTBVN1puQW1IMnRlVF9uX0p4dlBjZlQ0VTVMT04?oc=5",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "fashion trend forecasting runway color",
+      "title": "Volume conjecture for the Turaev-Viro invariants of certain nonorientable \\(3\\)-manifolds",
+      "summary": "We express the odd-level Turaev--Viro invariant of a compact nonorientable \\(3\\)-manifold as a sum of framed colored Jones evaluations. We apply the formula to the Gieseking manifold and to \\(N_{2_1}\\). Finally we prove asymptotics of their Turaev--Viro invari...",
+      "authors": [
+        "Qingtao Chen",
+        "Shengmao Zhu"
+      ],
+      "published_at": "2026-12-24T18:56:33Z",
+      "source_url": "http://arxiv.org/abs/2612.41433v1",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "arxiv"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "fashion trend forecasting runway color",
+      "title": "Beyond Full Rank: Jacobian Volume Inversion in Gaussianized JEPAs",
+      "summary": "Joint-embedding models such as LeJEPA train an encoder to map data to a standard Gaussian while giving augmented views the same embedding. If an invertible encoder met the Gaussian goal exactly, the volume change measured by its Jacobian would track data densi...",
+      "authors": [
+        "Recep Kerem Çelik",
+        "Can Göloğlu"
+      ],
+      "published_at": "2026-12-24T17:07:58Z",
+      "source_url": "http://arxiv.org/abs/2612.41268v1",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "arxiv"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "fashion trend forecasting runway color",
+      "title": "Thermodynamics of Asset Allocation",
+      "summary": "Going beyond conventional mean variance optimization, we develop a thermodynamically motivated framework for portfolio allocation. Portfolio free energy incorporates two distinct temperatures: an allocation temperature, linked to economic policy uncertainty, c...",
+      "authors": [
+        "Revant Nayar",
+        "Ravindra Koneru"
+      ],
+      "published_at": "2026-12-24T17:06:17Z",
+      "source_url": "http://arxiv.org/abs/2612.41262v1",
+      "collected_at": "2026-12-25T15:35:58Z",
+      "domain_team": "fashion_global_trends",
+      "source_kind": "arxiv"
+    }
+  ],
+  "errors": [
+    {
+      "query": "(29CM OR COS) 패션 트렌드",
+      "url": "https://news.google.com/rss/search?q=%2829CM%20OR%20COS%29%20%ED%8C%A8%EC%85%98%20%ED%8A%B8%EB%A0%8C%EB%93%9C&hl=ko&gl=KR&ceid=KR:ko",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    }
+  ],
+  "collected_at": "2026-12-25T15:35:58Z"
+}

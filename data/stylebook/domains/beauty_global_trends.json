@@ -1,0 +1,238 @@
+{
+  "generated_at": "2026-12-25T15:35:58Z",
+  "team_id": "beauty_global_trends",
+  "name": "뷰티 트렌드 수집팀",
+  "step_scope": "Step 3, 7 (글로벌)",
+  "output_file": "data/stylebook/domains/beauty_global_trends.json",
+  "brand_queries": [
+    "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+    "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품"
+  ],
+  "status": "partial",
+  "count": 18,
+  "rss_count": 15,
+  "arxiv_count": 3,
+  "duplicates_dropped": 0,
+  "items": [
+    {
+      "category": "beauty_global_trends",
+      "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+      "title": "2026 K-뷰티 트렌드 : Trend - 리테일톡",
+      "publisher": "리테일톡",
+      "published_at": "Wed, 02 Sep 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBYakJqckwzX1FYQnRmRWNqdGdnOE9Ld2ctelRzb2NPbEo3azd2YS1SUm9pVVVGdDFRMjNBQkowQ19oRzJpS1IzNW1OZ3ItM2JFelVlbGNpRnZxaEljZXdZclgtLWFoSE0?oc=5",
+      "collected_at": "2026-12-25T15:35:55Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+      "title": "[뷰티 트렌드] 유한킴벌리 포레스트 서울, 산리오 ‘챠미키티’ 에디션 출시 外 - 베이비뉴스",
+      "publisher": "베이비뉴스",
+      "published_at": "Fri, 18 Dec 2026 12:25:41 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE53MzNXLW9Oak91alpJTWlwdGtRRTg2dmxqdGszRmpnUFhCQmhmSklKRnZPUlRsZmpLcTdGeElGYnBrOGRSY3N2SFYxb2hmcVdSMmNBMVdwLVRkUThYeGZsNm1xMGJUWkxlMG5iNQ?oc=5",
+      "collected_at": "2026-12-25T15:35:55Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+      "title": "제품 개발 문법 된 K-뷰티…글로벌 기업 '리버스 듀프' 뚜렷 - 약업신문",
+      "publisher": "약업신문",
+      "published_at": "Sun, 09 Aug 2026 21:25:33 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PS0tKWlM2SnNkYXVma0lmTHlXQVU0MVJaQ3JhR0V2R18wa3VVdTdXQUoxNTdXWDdEYnZVamtyRnpid3RKNUE3Z2l3TXZFaGlUcE44b3FrV0FXRlpzSVEzWUJnb1NxQQ?oc=5",
+      "collected_at": "2026-12-25T15:35:55Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+      "title": "일본 화장품시장, 성분 경쟁 & AX·DX 트렌드 확산... 신흥 브랜드 대거 등장, 효능 중심 시장 재편 가속화 - 코스인코리아닷컴",
+      "publisher": "코스인코리아닷컴",
+      "published_at": "Tue, 21 Jul 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE0xYmhMTTZyOElHQnYwQ040TDJxUlpUejdVMUJhQndPZ09vY05vSVpPTXFKVXgzNVhxTmlWLXhaQWFKWi1oSVVRZEJNcktlSklZei04ckVxaUY2SDRQa29NOA?oc=5",
+      "collected_at": "2026-12-25T15:35:55Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "글로벌 뷰티 신제품 성분 트렌드 2026",
+      "title": "내년 글로벌 뷰티 트렌드는 ‘메디컬 프로시저 더마’ - 주간신문씨엠엔",
+      "publisher": "주간신문씨엠엔",
+      "published_at": "Sun, 18 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBjU1oteWlsSEF2YVFWOGM2NWdZN01BRzlhenBvRVhsNGRCN0dSTW4tNjVjY0xHTGFYODZEZXNuRmlWSTRER1FSVGlBcm1TQzFoLWpGM3VBRVlXOHFtOEJFWElSRHlkbW5oUVVJ?oc=5",
+      "collected_at": "2026-12-25T15:35:55Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+      "title": "[2026 송년기획] K뷰티, 세계 뷰티 판을 바꾸다 - 주간신문씨엠엔",
+      "publisher": "주간신문씨엠엔",
+      "published_at": "Wed, 16 Dec 2026 07:26:02 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB3U1l0X0xEanItOWMyYUh0ZVFUT0ZVdkhYRHVjYkc1NkkyX2VjRXIyQ18tbVFYM0thTHdHdkFzcmU5VnVYTF95MlhqTDFGazJuY0VtSVo0WkxONktNdjVmRFk5RWV0eXQ0eGZj?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+      "title": "K-뷰티의 성장과 새로운 기회 - Deloitte",
+      "publisher": "Deloitte",
+      "published_at": "Wed, 21 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQSDlGdnR4VFVmTmViQk1JQ2NGTXlDaE5nS3p4N1RHOHlobXQ4d2U3X3hzYm5XUTdEZVREWVlLVTh5RWFzY0xiNVJmZlY3cFpIVE5fSHF3dUZLblhhZ2w2NE9mM2xPZEVaNTNZN295QndlYllUbTVkMHNXU1RwdnVfV2JJaXQwVzB4TWgyWDBydG91UmRDcFJxa3o3RlhoRHlCbS1MWmNDcXJBUQ?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+      "title": "K-뷰티 수출, AI가 돕는다…복지부, 화장품 수출 통합정보 플랫폼 ‘코스뷰에이아이’ 가동 - 인공지능신문",
+      "publisher": "인공지능신문",
+      "published_at": "Tue, 01 Dec 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9Id1hwc1VQd0ZGc1NUVjQ2a0pZam0xTE5MMHZqTFpfQTloQXUxd2gybWJrNmhjR1hLd0hDVHpmZE5USTFxY29NRHprSzZQS2x4a3hPemNTWXdDaGpYNHpkZWdwejRfdWs?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+      "title": "\"K뷰티 잘나가지만 '브랜드 인지도'는 부족\"…해외 거물의 '경고' [박수림의 트렌딧(Trend:it)] - 한국경제",
+      "publisher": "한국경제",
+      "published_at": "Tue, 20 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE8yTVBocmRkYWR2TG1lVWdZZTdZczhiR0ZfSThtc3BOMC1qVm9xdHRRMk1YZl8xZTc1OG1WYmxuX0RSM2FZcTlib2pVcGMzLUdRM25yMm1oTGY0UQ?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "K-뷰티 해외 수출 시장 화장품 트렌드",
+      "title": "태국, 내수 넘어 아세안 뷰티 허브로... T-뷰티의 부상, K-뷰티 변수 될까? - 코스인코리아닷컴",
+      "publisher": "코스인코리아닷컴",
+      "published_at": "Wed, 02 Dec 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ZSzRZUGpYWEY5c1hacl9LM0hCMEJjUE1YenJmeGZoTzRHY0xsenZac19lVWtZa0RtRDZubWRBSm9JYlRQeU1uejc4eWNOdzFCMU1lMXRHR2d1U3RTN2c2d2dMbw?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+      "title": "[단독]中 국영 유통사, K뷰티 직매입···韓 신제품도 당일 진열대 - 뉴스웨이",
+      "publisher": "뉴스웨이",
+      "published_at": "Wed, 23 Dec 2026 02:04:53 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1IMjBSSXF6M08tamRCSzNYQW4zaHFnNk9yOHBlV0lUSzVWYzhvb1JQc0d4MXduY0JiTkctZHNaZ1NzeDllc1RQeGZvcVIxdERXcnZJX1J4b3dXUkk3eGVBS3VWVUJic0wzcGc?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+      "title": "출시 첫날 올리브영 1위…어뮤즈, '세럼 메이크업' 신제품 흥행 - 전자신문",
+      "publisher": "전자신문",
+      "published_at": "Fri, 02 Oct 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTFBTaUVzU2d0c29wc2VSd1hCWmRKYk0wbFZWeTJiRmxsemtsbnlSdmlsMl9KdTI5Nm5yNDVFdnc4cGtyYm0xeG1xUjYyX0JaQQ?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+      "title": "크리스챤 디올 뷰티, PDRN 샷 신제품 출시 - 한스경제",
+      "publisher": "한스경제",
+      "published_at": "Mon, 03 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9DYi1vbWpCUGwtMjhURUVCR2s4NUVnVzAxdlpyaV9IY2xBRy10dnF2ekxZT3ZGeE9VMUFCMTFjREtEVVBHc0lZTHRsdW1uRTJxM3hrV203Ym9XeTNkSmJVdUtLM1BkaHVsZnpZ0gFvQVVfeXFMTl9HY2ZlVUNYMGFXU2laMVBxYzk3RXBOMHZqSk1fVFRyV1VwVUljYVV1T1VUR01YMmFFQ1JqdVFYMnpKeWV3clJIeUZfUGZoR3l1SG9fWXhJTXEyZEVrTWQ4QWplb2JHYk1tTE5aNUY4?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+      "title": "\"마트에 없어요\"…K과자, 올리브영 단독 판매 늘린다 - 굿모닝경제",
+      "publisher": "굿모닝경제",
+      "published_at": "Wed, 30 Sep 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBsa0hzd0M1Unh6azlWYVNjZ1R3RG5HRHNvUWZ1aVJ1YU5nNlFXTThiZnhVUzNKZjNkWVc5bU50d0kzVlNISkxIMUgzZmU4Nk9QTmxSdUxSdGl1RmgwZHExb1FzbzdLRmpOYjVVdQ?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "beauty_global_trends",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 뷰티 신제품",
+      "title": "디올 뷰티, 디올 캡춰 신제품 2종 공개…PDRN·히알루론산 기술 적용 - https://www.ppss.kr/",
+      "publisher": "https://www.ppss.kr/",
+      "published_at": "Mon, 03 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE14WVZucXZlRDFuZ3lyMnY2eldrcngzN1dsWEctYTZ0N0FvN3h2TkJqZnlPbnRlcmlNZFRFNzdxVkdfNXlwbzdlMzBfWldtNm5kV052Y3dPelNhN25TOUtaYmxHY3E?oc=5",
+      "collected_at": "2026-12-25T15:35:56Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "cosmetic ingredient recommendation skincare",
+      "title": "Supersymmetric Observables in All $\\mathcal{N}=2$ Superconformal Quivers at All Couplings",
+      "summary": "We present simple and universal representations for supersymmetric observables in planar $\\mathcal{N}=2$ superconformal quiver theories at finite coupling. Our result applies to arbitrary quivers and encompasses a broad class of observables, including the free...",
+      "authors": [
+        "Carlos Bercini",
+        "Deniz Bozkurt",
+        "Shota Komatsu",
+        "Gabriel Lefundes"
+      ],
+      "published_at": "2026-12-24T17:59:32Z",
+      "source_url": "http://arxiv.org/abs/2612.41340v1",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "arxiv"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "cosmetic ingredient recommendation skincare",
+      "title": "Rethinking Multimodal Assessment of Anxiety: A Pilot Study on Binaural Beats Embedded in Classical Music",
+      "summary": "Low-cost, non-invasive auditory interventions such as music listening and binaural beat stimulation have been widely explored for their potential to alleviate state anxiety, and a growing number of studies combine the two. Given that the benefit of adding beat...",
+      "authors": [
+        "Sarah S. Jo",
+        "Yuxuan Liu",
+        "Youngjun Cho"
+      ],
+      "published_at": "2026-12-24T17:56:57Z",
+      "source_url": "http://arxiv.org/abs/2612.41333v1",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "arxiv"
+    },
+    {
+      "category": "arxiv_research",
+      "query": "cosmetic ingredient recommendation skincare",
+      "title": "Drifting apart: Suomi NPP and NOAA-20 nighttime lights across the satellite switch",
+      "summary": "Satellite images of nighttime lights are widely used to measure regional economic activity. NASA's Black Marble products, the main source of calibrated nighttime lights since 2012, were built from the VIIRS instrument on the Suomi NPP satellite, whose data del...",
+      "authors": [
+        "Serik Iskakov"
+      ],
+      "published_at": "2026-12-24T16:53:01Z",
+      "source_url": "http://arxiv.org/abs/2612.41248v1",
+      "collected_at": "2026-12-25T15:35:57Z",
+      "domain_team": "beauty_global_trends",
+      "source_kind": "arxiv"
+    }
+  ],
+  "errors": [
+    {
+      "query": "(헤라 OR 롬앤 OR 클리오 OR 에스쁘아) 뷰티 신제품",
+      "url": "https://news.google.com/rss/search?q=%28%ED%97%A4%EB%9D%BC%20OR%20%EB%A1%AC%EC%95%A4%20OR%20%ED%81%B4%EB%A6%AC%EC%98%A4%20OR%20%EC%97%90%EC%8A%A4%EC%81%98%EC%95%84%29%20%EB%B7%B0%ED%8B%B0%20%EC%8B%A0%EC%A0%9C%ED%92%88&hl=ko&gl=KR&ceid=KR:ko",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    }
+  ],
+  "collected_at": "2026-12-25T15:35:57Z"
+}

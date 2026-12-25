@@ -1,133 +1,190 @@
 {
-  "generated_at": "2026-12-25T14:30:18Z",
+  "schema_version": 3,
+  "generated_at": "2026-12-25T15:35:58Z",
   "program": "my-style-book",
-  "teams_count": 11,
+  "teams_count": 14,
   "weakest_link": {
-    "team_id": "weather_outfit",
-    "team_name": "날씨·코디 룰팀",
-    "status": "error",
-    "measured_count": 0,
-    "missing_fields": 5,
+    "team_id": "lipstick",
+    "team_name": "립스틱",
+    "status": "degraded",
+    "measured_count": 10,
+    "missing_fields": 0,
     "failure_reasons": [
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
       "HTTPError: HTTP Error 429: Too Many Requests"
     ]
   },
   "teams": [
     {
-      "team_id": "skin_tone",
-      "name": "얼굴·피부톤 분석팀",
-      "step_scope": "Step 2",
-      "role": "17~25호 휘도(0~255) 및 웜·뉴트럴·쿨 언더톤 판정 규칙 관리",
+      "team_id": "hair_design",
+      "name": "헤어디자인",
+      "group": "domain_collector",
+      "step_scope": "Step 2, 5",
+      "output_file": "data/stylebook/domains/hair_trends.json",
+      "status": "ok",
+      "measured_count": 18,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": []
+    },
+    {
+      "team_id": "foundation_base",
+      "name": "파운데이션·베이스",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/foundation_trends.json",
+      "status": "ok",
+      "measured_count": 21,
+      "duplicates_dropped": 1,
+      "missing_fields": 0,
+      "failure_reasons": []
+    },
+    {
+      "team_id": "lipstick",
+      "name": "립스틱",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/lipstick_trends.json",
+      "status": "degraded",
+      "measured_count": 10,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": [
+        "HTTPError: HTTP Error 429: Too Many Requests"
+      ]
+    },
+    {
+      "team_id": "eyeshadow_eye",
+      "name": "아이섀도우·아이",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7",
+      "output_file": "data/stylebook/domains/eyeshadow_trends.json",
+      "status": "ok",
+      "measured_count": 20,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": []
+    },
+    {
+      "team_id": "accessories_bags_shoes",
+      "name": "악세사리·가방·신발",
+      "group": "domain_collector",
+      "step_scope": "Step 8",
+      "output_file": "data/stylebook/domains/accessories_trends.json",
+      "status": "ok",
+      "measured_count": 15,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": []
+    },
+    {
+      "team_id": "jewelry",
+      "name": "쥬얼리",
+      "group": "domain_collector",
+      "step_scope": "Step 8",
+      "output_file": "data/stylebook/domains/jewelry_trends.json",
+      "status": "ok",
+      "measured_count": 16,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": []
+    },
+    {
+      "team_id": "fashion_design",
+      "name": "패션디자인",
+      "group": "domain_collector",
+      "step_scope": "Step 4, 6",
+      "output_file": "data/stylebook/domains/fashion_design_trends.json",
+      "status": "degraded",
+      "measured_count": 18,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": [
+        "HTTPError: HTTP Error 429: Too Many Requests"
+      ]
+    },
+    {
+      "team_id": "beauty_global_trends",
+      "name": "뷰티 트렌드 수집팀",
+      "group": "domain_collector",
+      "step_scope": "Step 3, 7 (글로벌)",
+      "output_file": "data/stylebook/domains/beauty_global_trends.json",
+      "status": "degraded",
+      "measured_count": 18,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": [
+        "HTTPError: HTTP Error 429: Too Many Requests"
+      ]
+    },
+    {
+      "team_id": "fashion_global_trends",
+      "name": "패션 트렌드 수집팀",
+      "group": "domain_collector",
+      "step_scope": "Step 4, 6 (글로벌)",
+      "output_file": "data/stylebook/domains/fashion_global_trends.json",
+      "status": "degraded",
+      "measured_count": 13,
+      "duplicates_dropped": 0,
+      "missing_fields": 0,
+      "failure_reasons": [
+        "HTTPError: HTTP Error 429: Too Many Requests"
+      ]
+    },
+    {
+      "team_id": "weather_outfit",
+      "name": "날씨·코디 룰",
+      "group": "core_engine",
+      "step_scope": "Step 6",
+      "role": "한국 5대 도시 Open-Meteo 실시간 기상 및 아우터·소재·신발 룰",
+      "output_file": "data/stylebook/weather_rules.json",
       "status": "ok",
       "measured_count": 5,
       "missing_fields": 0,
       "failure_reasons": []
     },
     {
-      "team_id": "beauty_catalog",
-      "name": "화장품 호수·파우치팀",
-      "step_scope": "Step 3",
-      "role": "피부 호수별 베이스·립·블러셔·아이 제품 카탈로그 및 톤 매칭",
-      "status": "ok",
-      "measured_count": 9,
-      "missing_fields": 0,
-      "failure_reasons": []
-    },
-    {
-      "team_id": "body_fit",
-      "name": "신체 치수·핏 계산팀",
-      "step_scope": "Step 1, 4",
-      "role": "남여 프로필 및 신체 치수 기반 사이즈·체형 스케일 계산",
-      "status": "ok",
-      "measured_count": 9,
-      "missing_fields": 0,
-      "failure_reasons": []
-    },
-    {
-      "team_id": "mannequin_assets",
-      "name": "마네킹·실사 에셋팀",
-      "step_scope": "Step 5",
-      "role": "남여 마네킹·착장·화장·악세사리 WebP 실사 에셋 무결성 관리",
+      "team_id": "visual_assets",
+      "name": "비주얼·에셋",
+      "group": "core_engine",
+      "step_scope": "Step 5, 9",
+      "role": "마네킹·발색·제품 WebP 실사 에셋 체크섬 무결성 관리",
+      "output_file": "data/stylebook/audit_report.json#checks.pwa_assets",
       "status": "ok",
       "measured_count": 19,
       "missing_fields": 0,
       "failure_reasons": []
     },
     {
-      "team_id": "weather_outfit",
-      "name": "날씨·코디 룰팀",
-      "step_scope": "Step 6",
-      "role": "한국 5대 도시 Open-Meteo 실시간 기상 및 아우터·소재·신발 룰",
-      "status": "error",
-      "measured_count": 0,
-      "missing_fields": 5,
-      "failure_reasons": [
-        "HTTPError: HTTP Error 429: Too Many Requests",
-        "HTTPError: HTTP Error 429: Too Many Requests",
-        "HTTPError: HTTP Error 429: Too Many Requests",
-        "HTTPError: HTTP Error 429: Too Many Requests",
-        "HTTPError: HTTP Error 429: Too Many Requests"
-      ]
-    },
-    {
-      "team_id": "makeup_style",
-      "name": "메이크업·팬톤 매칭팀",
-      "step_scope": "Step 7",
-      "role": "피부톤 × 의상 컬러 × TPO 6단계 메이크업 및 립 매크로 매칭",
-      "status": "ok",
-      "measured_count": 14,
-      "missing_fields": 0,
-      "failure_reasons": []
-    },
-    {
-      "team_id": "accessory_bag",
-      "name": "악세사리·가방·신발팀",
-      "step_scope": "Step 8",
-      "role": "날씨·TPO별 가방·신발·주얼리·시계 핀맵 추천 규칙 관리",
-      "status": "ok",
-      "measured_count": 12,
-      "missing_fields": 0,
-      "failure_reasons": []
-    },
-    {
       "team_id": "lookbook_render",
       "name": "최종 실사 렌더링팀",
+      "group": "core_engine",
       "step_scope": "Step 9",
-      "role": "최종 실사 캐릭 합성 캔버스, PNG 저장, 스타일북 드로어 관리",
+      "role": "900x1200 룩북 포스터 스펙·썸네일 체크섬·Vertex AI Try-On 계약 검증",
+      "output_file": "data/stylebook/render_manifest.json",
       "status": "ok",
-      "measured_count": 4,
-      "missing_fields": 0,
-      "failure_reasons": []
-    },
-    {
-      "team_id": "trend_knowledge",
-      "name": "K-뷰티·패션 지식수집팀",
-      "step_scope": "전체",
-      "role": "K-뷰티·패션 RSS 및 가상피팅/컬러메트리 arXiv 논문 자동 수집",
-      "status": "ok",
-      "measured_count": 31,
+      "measured_count": 13,
       "missing_fields": 0,
       "failure_reasons": []
     },
     {
       "team_id": "quality_audit",
-      "name": "무결성·진실데이터 감사팀",
+      "name": "무결성 감사",
+      "group": "core_engine",
       "step_scope": "전체",
-      "role": "거짓/가짜 데이터 0건, 출처 URL, UTC 수집 시각 검증",
+      "role": "출처 URL·도메인 간 중복 제거·필수 피드 누락 실패 처리",
+      "output_file": "data/stylebook/audit_report.json",
       "status": "ok",
-      "measured_count": 31,
+      "measured_count": 154,
       "missing_fields": 0,
       "failure_reasons": []
     },
     {
       "team_id": "pwa_sync",
-      "name": "PWA 연동·배포팀",
+      "name": "PWA 연동·배포",
+      "group": "core_engine",
       "step_scope": "전체",
-      "role": "live_feed.json 발행 및 coarfamily-cyber/my-style-book 연동",
+      "role": "My style book.용 live_feed.json 발행 및 Pages 배포",
+      "output_file": "data/stylebook/live_feed.json",
       "status": "ok",
       "measured_count": 1,
       "missing_fields": 0,

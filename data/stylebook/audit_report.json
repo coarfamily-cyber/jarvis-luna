@@ -1,34 +1,42 @@
 {
-  "generated_at": "2026-12-25T14:30:18Z",
+  "schema_version": 3,
+  "generated_at": "2026-12-25T15:35:58Z",
   "program": "my-style-book",
   "truth_passed": true,
   "summary": {
-    "total_collected_items": 31,
-    "weather_cities": 0,
-    "beauty_trends": 9,
-    "fashion_trends": 12,
-    "arxiv_papers": 10,
+    "total_collected_items": 154,
+    "total_domain_items": 149,
+    "weather_cities": 5,
+    "youtube_videos": 0,
+    "domain_counts": {
+      "hair_design": 18,
+      "foundation_base": 21,
+      "lipstick": 10,
+      "eyeshadow_eye": 20,
+      "accessories_bags_shoes": 15,
+      "jewelry": 16,
+      "fashion_design": 18,
+      "beauty_global_trends": 18,
+      "fashion_global_trends": 13
+    },
+    "cross_domain_duplicates_dropped": 1,
     "missing_fields": 0,
     "fake_data_hits": 0,
     "teams_ok": 10,
-    "teams_total": 11
+    "teams_total": 14
   },
   "previous_run_comparison": {
-    "previous_generated_at": null,
-    "previous_total_items": null,
-    "delta_items": null
+    "previous_generated_at": "2026-12-25T14:30:18Z",
+    "previous_total_items": 31,
+    "delta_items": 123
   },
   "weakest_link": {
-    "team_id": "weather_outfit",
-    "team_name": "날씨·코디 룰팀",
-    "status": "error",
-    "measured_count": 0,
-    "missing_fields": 5,
+    "team_id": "lipstick",
+    "team_name": "립스틱",
+    "status": "degraded",
+    "measured_count": 10,
+    "missing_fields": 0,
     "failure_reasons": [
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
-      "HTTPError: HTTP Error 429: Too Many Requests",
       "HTTPError: HTTP Error 429: Too Many Requests"
     ]
   },
@@ -38,114 +46,49 @@
       "wizard_step_count": 9,
       "shade_count": 5,
       "city_count": 5,
+      "domain_team_count": 9,
       "required_asset_count": 19,
       "issues": []
     },
     "pwa_assets": {
-      "checked": true,
+      "checked": false,
       "passed": true,
-      "pwa_dir": "my-style-book",
-      "present_count": 19,
-      "expected_count": 19,
+      "pwa_dir": null,
+      "present_count": 0,
       "missing_assets": [],
-      "sw_cache_version": "my-style-book-v30",
-      "assets": [
-        {
-          "path": "assets/mannequin-f-bob.webp",
-          "bytes": 28898,
-          "sha256": "e0289d671a8cdd33"
-        },
-        {
-          "path": "assets/mannequin-f-wave.webp",
-          "bytes": 33926,
-          "sha256": "a8f880bc49b28487"
-        },
-        {
-          "path": "assets/mannequin-f-long.webp",
-          "bytes": 32420,
-          "sha256": "51fd18254d9c1da3"
-        },
-        {
-          "path": "assets/mannequin-f-fit.webp",
-          "bytes": 10532,
-          "sha256": "d31bfc310413b67b"
-        },
-        {
-          "path": "assets/mannequin-m-short.webp",
-          "bytes": 30694,
-          "sha256": "3927635bc2dbad7b"
-        },
-        {
-          "path": "assets/mannequin-m-fit.webp",
-          "bytes": 11764,
-          "sha256": "8255237dc8affe78"
-        },
-        {
-          "path": "assets/lookbook-f-real.webp",
-          "bytes": 50028,
-          "sha256": "a940a882a2cd450b"
-        },
-        {
-          "path": "assets/lookbook-m-real.webp",
-          "bytes": 26496,
-          "sha256": "125f88ad3bf08097"
-        },
-        {
-          "path": "assets/wear-look-f.webp",
-          "bytes": 18812,
-          "sha256": "816998f7023768db"
-        },
-        {
-          "path": "assets/wear-look-m.webp",
-          "bytes": 18906,
-          "sha256": "804dce765f3acae7"
-        },
-        {
-          "path": "assets/blush-cool-pink.webp",
-          "bytes": 19040,
-          "sha256": "6bd3cfb49539f822"
-        },
-        {
-          "path": "assets/blush-warm-peach.webp",
-          "bytes": 23902,
-          "sha256": "e78bc9bb12f46de0"
-        },
-        {
-          "path": "assets/eye-brown-liner.webp",
-          "bytes": 33452,
-          "sha256": "cce86360f0a21a6f"
-        },
-        {
-          "path": "assets/lip-cool-rose.webp",
-          "bytes": 22546,
-          "sha256": "5f03bd2871e1354e"
-        },
-        {
-          "path": "assets/lip-warm-brick.webp",
-          "bytes": 26204,
-          "sha256": "947ba6b6c3b618a5"
-        },
-        {
-          "path": "assets/item-bag-black.webp",
-          "bytes": 4148,
-          "sha256": "b24c16023b3b4990"
-        },
-        {
-          "path": "assets/item-necklace-gold.webp",
-          "bytes": 2808,
-          "sha256": "aa49453e185df3c0"
-        },
-        {
-          "path": "assets/item-shoes-loafer.webp",
-          "bytes": 5294,
-          "sha256": "f5f3703fd296e928"
-        },
-        {
-          "path": "assets/item-watch-silver.webp",
-          "bytes": 2640,
-          "sha256": "d0ac9786773ebef1"
-        }
-      ],
+      "assets": [],
+      "issues": [],
+      "note": "Local sibling PWA checkout not mounted in this environment; skipped disk asset check."
+    },
+    "render_manifest": {
+      "schema_version": 1,
+      "generated_at": "2026-12-25T15:35:58Z",
+      "passed": true,
+      "poster": {
+        "width": 900,
+        "height": 1200,
+        "format": "image/png",
+        "target_step": 9
+      },
+      "thumbnails": {
+        "disk_checked": false,
+        "pwa_dir": null,
+        "expected_count": 13,
+        "present_count": 13,
+        "missing": [],
+        "records": []
+      },
+      "vertex_tryon_interface": {
+        "provider": "vertex-ai-virtual-try-on",
+        "enabled": false,
+        "mode": "contract_only",
+        "required_inputs": [
+          "person_image_uri",
+          "garment_image_uri",
+          "shade_profile"
+        ],
+        "output_mime": "image/png"
+      },
       "issues": []
     },
     "workflow_quarantine": {
@@ -156,37 +99,108 @@
       ],
       "legacy_leaks": []
     },
+    "cross_domain_uniqueness": {
+      "passed": true,
+      "unique_url_count": 149,
+      "duplicate_count": 0,
+      "duplicates": []
+    },
+    "feed_completeness": {
+      "passed": true,
+      "expected_weather_cities": 5,
+      "collected_weather_cities": 5,
+      "missing_weather_cities": 0,
+      "empty_domain_teams": []
+    },
     "weather": {
       "label": "weather_cities",
+      "count": 5,
+      "missing_fields": 0,
+      "fake_hits": 0,
+      "passed": true,
+      "issues": []
+    },
+    "youtube": {
+      "label": "youtube_trends",
       "count": 0,
       "missing_fields": 0,
       "fake_hits": 0,
       "passed": true,
       "issues": []
     },
-    "beauty": {
-      "label": "beauty_trends",
-      "count": 9,
-      "missing_fields": 0,
-      "fake_hits": 0,
-      "passed": true,
-      "issues": []
-    },
-    "fashion": {
-      "label": "fashion_trends",
-      "count": 12,
-      "missing_fields": 0,
-      "fake_hits": 0,
-      "passed": true,
-      "issues": []
-    },
-    "arxiv": {
-      "label": "arxiv_papers",
-      "count": 10,
-      "missing_fields": 0,
-      "fake_hits": 0,
-      "passed": true,
-      "issues": []
+    "domains": {
+      "hair_design": {
+        "label": "domain:hair_design",
+        "count": 18,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "foundation_base": {
+        "label": "domain:foundation_base",
+        "count": 21,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "lipstick": {
+        "label": "domain:lipstick",
+        "count": 10,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "eyeshadow_eye": {
+        "label": "domain:eyeshadow_eye",
+        "count": 20,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "accessories_bags_shoes": {
+        "label": "domain:accessories_bags_shoes",
+        "count": 15,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "jewelry": {
+        "label": "domain:jewelry",
+        "count": 16,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "fashion_design": {
+        "label": "domain:fashion_design",
+        "count": 18,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "beauty_global_trends": {
+        "label": "domain:beauty_global_trends",
+        "count": 18,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      },
+      "fashion_global_trends": {
+        "label": "domain:fashion_global_trends",
+        "count": 13,
+        "missing_fields": 0,
+        "fake_hits": 0,
+        "passed": true,
+        "issues": []
+      }
     }
   }
 }

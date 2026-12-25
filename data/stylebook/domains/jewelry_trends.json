@@ -1,0 +1,196 @@
+{
+  "generated_at": "2026-12-25T15:35:58Z",
+  "team_id": "jewelry",
+  "name": "쥬얼리",
+  "step_scope": "Step 8",
+  "output_file": "data/stylebook/domains/jewelry_trends.json",
+  "brand_queries": [
+    "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+    "(29CM OR COS) 쥬얼리"
+  ],
+  "status": "ok",
+  "count": 16,
+  "rss_count": 16,
+  "arxiv_count": 0,
+  "duplicates_dropped": 0,
+  "items": [
+    {
+      "category": "jewelry",
+      "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+      "title": "패션업체, 장신 잡화 비중 늘린다 - 어패럴뉴스",
+      "publisher": "어패럴뉴스",
+      "published_at": "Mon, 21 Dec 2026 01:47:26 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBDbm5UT3FjNnlVVjhYRXpkLTRfMWRrcERhUldpQ3JkWTBXRlJ6OEFxSF9kb0QwVmZwT2YxbDB6YlFaV1Jja1RvYlJpMG1KbDB2RWVjNlRVNHNpd3d2bDJLcjVxS0Ewb2JxWjlwVDUtdkhSQTFp?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+      "title": "젊은 세대는 왜 빈티지 주얼리에 열광할까? - 보그 코리아 (Vogue Korea)",
+      "publisher": "보그 코리아 (Vogue Korea)",
+      "published_at": "Tue, 31 Mar 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQM09XeU9WczQ1Q05jMTZ0WVR5TFhpcW0zRTR0ZjZaVnpnSi1PUjRaYlJSQy1EMmlVUE91ekxKLXYyRmlFUHluN1VSbFNRMFdZUUpmOEtHdDdSY2tDTFJKLTZJVmh3MzRGVFY4SjNCWWRmeFN3d24tc2lma215TWg0dHQ0N0dyUmpjVnlMQ09LTEwtbURvbUx2TWpnM2VFZVYxUXZpczdUZnNsd05WQmY1My15Y3dpZXNaSHhQRktRa1VvbzlxWGJDcFk1Y2pEVWhwMG5udWgwYW1JQlp0Vk1WcGNPcjFMek13OF9Wc2hJUG5lb3BQek11MVdRSlptME0xeDU3N0cwRTZVZ01LWmY0N0hZcERBdDFaRTN4aXQzOA?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+      "title": "“명품 백 든다고 돈이 되니? 차라리 금팔찌를 해”…‘하이주얼리’에 쏠린 눈 - 매일경제",
+      "publisher": "매일경제",
+      "published_at": "Mon, 26 Jan 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE10bHFEWUdtRnpkYW1zeW5kdS1WU25iMnZIbUQ0bGM4N3JjYlZvQU9Wc2tuR2lndlQ3RTEyNTUyeFpDNUlGUXU3NG15WVBZVTQ0NFUxRnln?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+      "title": "온라인 주얼리 시장(2026~2035년) | 공유 및 예측 - Business Research Insights",
+      "publisher": "Business Research Insights",
+      "published_at": "Wed, 19 Aug 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQOFUzRnhfNFNyWDE3QmZYd0RULVlhSmNXUmhReE1KYU5JRzVwWVd2aWZiMGZ4RDNaU3otVUFsdjdfUEhLMGJSaTQ4T2s5QlppN1JpelFiMXN2WHNpOENlSlRObFpXUVdObFA5M0pMRm9uZ2RnQ0VfQ2NteHZqMHFLbHVNOWZPaGdqTUQ1ek9nTHBJb0E?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
+      "title": "2026년에는 어떤 주얼리 트렌드가 주를 이룰까요? - Vietnam.vn",
+      "publisher": "Vietnam.vn",
+      "published_at": "Mon, 16 Feb 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE53cFQ3Ump4OFgyQ0hyb1UtSF9VMS1wd00ybHBmT2dqcVZyaTc4emF6MlJpREtidl9IeXpjNW9GX1R2M1kzd0pxUmVISjZFNk4zOVpVSTZ4S196NDJwenlrakZ0TXdWa1lOT1RJcWtxeVE?oc=5",
+      "collected_at": "2026-12-25T15:35:52Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "골드 실버 퍼스널컬러 쥬얼리 매칭",
+      "title": "주얼리뮤지엄 메이앤리, 퍼스널컬러에 따른 웨딩밴드 컬러 제안...60주년 맞아 파인 주얼리 컬렉션 공개 예정 - 시선뉴스",
+      "publisher": "시선뉴스",
+      "published_at": "Tue, 01 Aug 2023 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBGX0x5eXBiWmZMNTQ3dDZNLTJfWEE4SXI3bEt1UEgtTTVyUTRManJQeWZDSGhkbWtxaUhqR0ZXMFltNE16SXFvMXpoN3ZXRDc1RGV0Zjcwd3Z1bTRGUUVHWU12UkFKTWlub3ZheFB30gFyQVVfeXFMTzVYN1gzeFo4eGlZZDA5Tm1TbXloQk9yYTRac18wTnY5eHJzalFvOWl6UVVMamFHUEpEdE1BdTFnc2RxSUJJM3U3b2hhNzQ1QmpfSEJCd0lTQWlfajJlM2NtaE1peXNCSDVMLTd3TkNaSXh3?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+      "title": "프라다 파인 주얼리 ‘쿠뢰르 비방뜨’ 컬렉션 - 아이즈매거진 | eyesmag",
+      "publisher": "아이즈매거진 | eyesmag",
+      "published_at": "Tue, 24 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9ZNHBmSE4zR09lWTFtVGt1TEQzdl9uZDBPZWxxQ05qWmdVWjE5b05VNUVUbkE0QmpmelJHZnhLYld3dVg0R2QzMkYwY29oMHpOeDRVX0hOdjduaFczNUo1U3pvOU1VZFVZSmxNbHNYd29tX2tmUmVNbUZ4Zw?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+      "title": "프라다, 색채의 미학을 담은 파인 주얼리 ‘쿠뢰르 비방뜨’ 컬렉션 확장 - 더블유더블유디코리아",
+      "publisher": "더블유더블유디코리아",
+      "published_at": "Sun, 29 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE8xSFZjMWwzQUZYRlI4RUVZRjUtQVdkVDVJTkJ2NVpnR3FCdVJYNVdHZlNCUW0zSXlMN1pqd2dtQkdZUC1fbHpTZVVLNWwzMDYyeHpjUTJqZ0hZRXVic2pRNEN5WU5EdmZuclE?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+      "title": "비대칭과 변주된 비율이 완성한 새로운 아름다움 - 노블레스닷컴",
+      "publisher": "노블레스닷컴",
+      "published_at": "Thu, 10 Sep 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMisAJBVV95cUxNYjVpNGItcUg4dkhlb2xfNHpIQXVEaVF4dmQzQWR3U0xtMjJSYVhzbVRvSmdsZG1ZUFZjUHF0bXVCcUtjUzJ0aVRHN1c3MVp6U2llV3R5cVRtQjMzSXl3YTZJbHhfQlUwU2xZc0huNnc0dmFtR21Gbl9rMHFyN0h5eEFhZFFhOERuVGhuNFpGY21xTkZPZ3I4ZE0zTTRmcjh4ZUdzc2VYMXp3ZXYtU1FZcHVXc2dlTE5LMTRZZVd1T09xS3FWTDNDWTBTcEZnOE1Yd0c2RFY0VFNaNTNJaWJNRGhUUnlhb2hhS0I0aWphMDdkQVlBenpkMnFpdHgzNTAxVno1TXZUdzY2YzlIRXlfYlo1QmpUYlhnUTNSdWNuZlRha1FRajAzNjczV09Qbldl?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+      "title": "공승연, 프라다 주얼리 화보 공개…초근접 컷에도 빛난 비주얼 - 스페셜타임스",
+      "publisher": "스페셜타임스",
+      "published_at": "Thu, 19 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9UNkdtUmU4anBHYjN3bjFDYXlIa1lkU1ByVkVOWWpUWFVkQk9zR2tMcTJ6eXpybkJTc3ZzTENjalNOS0FVelRjdlo1ZDl4dG1rYUN0WWFDa25NS3o3VVJhb3V4ZVJRQW4tTDVOM3FkZ1E4SFE?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 쥬얼리",
+      "title": "김태리, 프라다 주얼리 화보로 빛낸 우아한 아우라 - 톱스타뉴스",
+      "publisher": "톱스타뉴스",
+      "published_at": "Thu, 19 Nov 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1aNU5YZHVoeVBCXzRpeEdLd1czSHpwdmpteXZoVHRwQTlIRXRyZFM1eUR6U3pKcnZ1d1ZSdk4yUFdfd1BtSXJIWjNybTZfWFhCMFVhYTlxZGEzZE9rZkdjeTdyLW1YWGIzX1poSUctQVJlZw?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(29CM OR COS) 쥬얼리",
+      "title": "젠더리스 주얼리 ‘컨템포러리 젠더’, 29CM 공식 입점… 12월 9일 ‘수요입점회’ 참여 - 패션비즈",
+      "publisher": "패션비즈",
+      "published_at": "Fri, 27 Nov 2026 03:04:55 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5KWEhJb2tKUFNxMFZTOHhkMEJfWF9MbVlmWEEyUXNKclVJUW5STGFfSTNIc256LWw4V3F3aE80OUxQWDl0UTZhR3pDVHljdXE2?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(29CM OR COS) 쥬얼리",
+      "title": "소품부터 명품까지…\"행운을 팝니다\" - 한국경제",
+      "publisher": "한국경제",
+      "published_at": "Wed, 02 Dec 2026 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5BdEYzQno0bnpuaXlSREdwQ2l6Uzh6S3ZYNW9rMktQQU5XbTdfbUFIdTFaNkhSMFpXb25ySkoxazJhVjZJZGhOdmJJMExJdWg2YU9lcksxNDE2Zw?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(29CM OR COS) 쥬얼리",
+      "title": "카인드오브(KINDOF), 무신사·29CM 협업 통해 론칭 - 스포츠동아",
+      "publisher": "스포츠동아",
+      "published_at": "Thu, 04 Jun 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE11amt6TmpHVV8weEZDckVFb3BzaU82YjBkZWhzT0Ewc1ZRd1BtNmJpd0tidmZUaG1sb2ZCX0JvR0tTbm15c25yS2FkeDV3Y0plVkk3b3RfcU1qVDJ3YWdKbTQtOEVocjVac0NmdHVzNA?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(29CM OR COS) 쥬얼리",
+      "title": "29CM, '세레모니 룩' 기획전 실시 - 지디넷코리아",
+      "publisher": "지디넷코리아",
+      "published_at": "Fri, 27 Mar 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1TTzh1THQyeVBYWXZwaWtfM01pRnBNSkFUQkZTOTJxWHdQa1lKME9MSDk2NlpWMjl2TXVxSHBZMVdqVUJhaW5kUEw5WmU0c1E2RUVNZFJ3?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "jewelry",
+      "query": "(29CM OR COS) 쥬얼리",
+      "title": "부쉐론 하이주얼리와 초록빛 자연의 어울림 - 엘르 코리아 │ ELLE KOREA",
+      "publisher": "엘르 코리아 │ ELLE KOREA",
+      "published_at": "Sat, 05 Sep 2026 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5VUzg1Tm1kVjRlNnNST3hzcjcyQkFPZXQyRklGV0duZ0xpNks2ZFJoNjV0Sm9EUzBDM2hKVFBZcU52RFN0V2RVTzR2TV8zRGs?oc=5",
+      "collected_at": "2026-12-25T15:35:53Z",
+      "domain_team": "jewelry",
+      "source_kind": "news_rss"
+    }
+  ],
+  "errors": [],
+  "collected_at": "2026-12-25T15:35:53Z"
+}

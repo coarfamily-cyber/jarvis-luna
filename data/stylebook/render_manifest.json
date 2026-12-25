@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25T15:35:58Z",
+  "passed": true,
+  "poster": {
+    "width": 900,
+    "height": 1200,
+    "format": "image/png",
+    "target_step": 9
+  },
+  "thumbnails": {
+    "disk_checked": false,
+    "pwa_dir": null,
+    "expected_count": 13,
+    "present_count": 13,
+    "missing": [],
+    "records": []
+  },
+  "vertex_tryon_interface": {
+    "provider": "vertex-ai-virtual-try-on",
+    "enabled": false,
+    "mode": "contract_only",
+    "required_inputs": [
+      "person_image_uri",
+      "garment_image_uri",
+      "shade_profile"
+    ],
+    "output_mime": "image/png"
+  },
+  "issues": []
+}

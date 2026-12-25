@@ -1,0 +1,136 @@
+{
+  "generated_at": "2026-12-25T15:35:58Z",
+  "team_id": "lipstick",
+  "name": "립스틱",
+  "step_scope": "Step 3, 7",
+  "output_file": "data/stylebook/domains/lipstick_trends.json",
+  "brand_queries": [
+    "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+    "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트"
+  ],
+  "status": "partial",
+  "count": 10,
+  "rss_count": 10,
+  "arxiv_count": 0,
+  "duplicates_dropped": 0,
+  "items": [
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "뷰티 제품 온라인 구매채널 ‘네이버-올리브영-쿠팡’ 順 - 지디넷코리아",
+      "publisher": "지디넷코리아",
+      "published_at": "Wed, 14 Sep 2022 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HN2ZROUNvWmJkVXdZTW9URURsUXVGcEk4MFVZRk9tUWdLVU12d3RsTGpHN0tyaXNCLXROWU5nWWdEb1J2c3lZcmxBZUk3YTZVNFJJMG1n?oc=5",
+      "collected_at": "2026-12-25T15:35:49Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "K-뷰티산업을 선도하는 전문 미디어 - 코스모닝",
+      "publisher": "코스모닝",
+      "published_at": "Thu, 02 Feb 2023 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1URzdFcXoxRmZWMzhlMnByOTM3RERZOWV3RGJZMEU0YlJETUlublAyUElTVUU0SDllRkh4Q0Z0ZGYxdVlrcFhvb2VOYkdEZjI2YV96bWxBNUxHbUV1dXI0U3QtdlducU1sNV9F?oc=5",
+      "collected_at": "2026-12-25T15:35:49Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "[고예인의 #사길잘했템] 올리브영 셀러에게 추천받은 립스틱 1위템 ‘3CEvs페리페라vs웨이크메이크’ 비교해봤다 - 한스경제",
+      "publisher": "한스경제",
+      "published_at": "Thu, 17 Sep 2020 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1saGFoWlBMX0ZVSGd2T2llcXdHTXNJeUJ2TmhlRlU0TXhCVnY1b1RoR0NCeGhmRk5GSjdDMzVRY3hqeFFmRE9aRmNmOWdqVDJacW9pazBPZ055VE1WYllOcnVwQTAzc1Q1V3M00gFvQVVfeXFMTm43eE1IcTk5UFdJZXVTSElkeFRVOFZIUzJyV0gtOTZxZ0wxUlBQU0VmZ3kxV0V5QzdCWVMxOGc2bnB4U2RZZXVfcWtoUlhpTTNEcEhMUW4tNWw4UUhPQm8wSy1UZlBNM01EM1o2REdV?oc=5",
+      "collected_at": "2026-12-25T15:35:49Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "‘립스틱 다시 바르고 매장 북적’…색조화장품 매출 56% '쑥’ - 뉴스케이프",
+      "publisher": "뉴스케이프",
+      "published_at": "Wed, 11 May 2022 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBKVmExUXQ3NmVORlFjaThSV21NNklPb3NYT2dncTdxYnJfQklKYkhnSTBXb1ZCOExmbFVsV3FFZ3VhaUI1dEtnUEpQYWQtMXlWOVl5UjdDd3RkcV9BX2xmMFR6Vm4wSnRnU1Fj0gFvQVVfeXFMT0l0Sl9sYlVnUFFFN0dOQlNmcEtob0tLWWxvMmlsbmR0VU5IUXpPLS1fSmo2Q2dqWEd0NTN3RzhhZ3hlRUVqMzlhMFNQaFczU05qdEQ1czJmWllMOGxvWk9qUVRCRlJMYzV3TThmU0Nz?oc=5",
+      "collected_at": "2026-12-25T15:35:49Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "씨앤씨인터내셔널 용인공장 완공 눈앞, CAPA 1.7억개 확장 - cncnews.co.kr",
+      "publisher": "cncnews.co.kr",
+      "published_at": "Tue, 19 Jan 2021 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIOTcyNThjZUxVWXZVWnd1S2x1em5oUXlpRl9RcG5FZHRrN3J5RXoyNGNFZE9EdFc4Z09YWWduUlJ2MGlORG1RLVRaOXZSUTlSTkhHU2dsay0xTnNCTWJDTEN2Vml1Wjg5?oc=5",
+      "collected_at": "2026-12-25T15:35:49Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+      "title": "제니·안유진 앞세우더니 대박 터졌다…'역대 최대 기록' [오정민의 유통한입] - 한국경제",
+      "publisher": "한국경제",
+      "published_at": "Mon, 04 Sep 2023 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9ZTGRGTEtnOU1tZi1COHBaeFRTc2xMWFNySHlRZ0NGSk9JTnhSTFBNcFRDU2lrYTV4OVJ6Z01naXA5d2EzdFlfQ2pfUEtxOUI5dUl2Z1pyWlROZw?oc=5",
+      "collected_at": "2026-12-25T15:35:50Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+      "title": "[베트남 리포트] 베트남 여성, 가장 선호하는 립틴트 컬러 10가지는? - 코스인코리아닷컴",
+      "publisher": "코스인코리아닷컴",
+      "published_at": "Fri, 25 Feb 2022 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBUNGdzdV9lOHdfMEgzQUxkcG83enQxZUFsSTI3WklTV3Y1a1hZYmpsd0JVWlVPSGUxWWZHSk9sQ3d2Wnk4akJnRUE4cTRyUWF2MExRQWJ6cl9TcW4ySVQwb3FFdw?oc=5",
+      "collected_at": "2026-12-25T15:35:50Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+      "title": "프롤로그, 대기업 취업과 BM으로서 커리어 이야기 - 브런치",
+      "publisher": "브런치",
+      "published_at": "Tue, 05 Aug 2025 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE44bzZvMDdfTmFkbm1wa3V0MFZaRGhEWnEyaXhSejItTjhLTE5WTWtmdjZHengyVEw0X0k3WURKTHYwcUlMSVUtdg?oc=5",
+      "collected_at": "2026-12-25T15:35:50Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+      "title": "\"립틴트의 기적은 올해도 계속\"... 롬앤, 2분기 최고 매출 경신 - 시장경제신문",
+      "publisher": "시장경제신문",
+      "published_at": "Fri, 15 Aug 2025 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBrN211cGRDdDEyY0pGSHlLZF84eGd5cGhhVThXTzFnd2ZjOUF3alpacm56MFRuaEk5N18wVldwZVJmYU9ZaEpMOGtBQXptTnkzeElpQV8yVGk0SUxITFpUcERRYjFrZFBXVHhDZGVuMWE?oc=5",
+      "collected_at": "2026-12-25T15:35:50Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(헤라 OR 롬앤 OR 에스쁘아) 립스틱 립틴트",
+      "title": "아이패밀리에스씨, 日 채널 확장에 성장 꽃길 ‘활짝’ - 이투데이",
+      "publisher": "이투데이",
+      "published_at": "Thu, 06 Jun 2024 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBDdnp4aklPOFpUNWE3eWZXcHkzNGMtYWhmM0toVWVxc25uMnNHaEQ3aGtOUWtFMHp1bkd2WExNM0lnNXJrUzQ2YkdoYkl4VmFNNktjSQ?oc=5",
+      "collected_at": "2026-12-25T15:35:50Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    }
+  ],
+  "errors": [
+    {
+      "query": "2026 글로시 매트 립 텍스처",
+      "url": "https://news.google.com/rss/search?q=2026%20%EA%B8%80%EB%A1%9C%EC%8B%9C%20%EB%A7%A4%ED%8A%B8%20%EB%A6%BD%20%ED%85%8D%EC%8A%A4%EC%B2%98&hl=ko&gl=KR&ceid=KR:ko",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    }
+  ],
+  "collected_at": "2026-12-25T15:35:50Z"
+}
