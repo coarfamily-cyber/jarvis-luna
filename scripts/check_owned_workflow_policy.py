@@ -114,7 +114,9 @@ EXPECTED = {KNOWLEDGE_WORKFLOW: {'blob': '369b59290807bf5d763aa84654ebdadb7d37f1
  # Reviewed owner-audit home-card Pages bytes v2; all execution policies remain unchanged.
  # 2026-10-25 owner-approved (PR #2): only the expected site_hash changed for the
  # 국내 판매처 랭킹 card and display-only JPY line in index.html. Still 36 public files.
- '.github/workflows/owned-pages-once.yml': {'blob': 'd385b45f30b9e500bfd7fe438b9d7514e62269e7',
+ # 2026-12-25 owner-approved deploy: updated active_schedules (2->3 for owned-repo-smoke.yml)
+ # and expected site_hash after fixing broken TRENDING_AI_SUITE_GUIDE.md relative link in index.html.
+ '.github/workflows/owned-pages-once.yml': {'blob': 'af79f226a5de8fda96631666d3a383c48cab76c3',
                                             'mode': '100644'},
  '.github/workflows/owned-repo-smoke.yml': {'blob': '8cd6c141576c9af9bc5066713d78a31007a5194f',
                                             'mode': '100644'},
