@@ -1,0 +1,45 @@
+name: StyleBook Engine Offline CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '53 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stylebook-offline-ci
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run socket-blocked offline StyleBook engine tests
+        run: |
+          python3 -B - <<'PY'
+          import socket, unittest
+          def deny(*args, **kwargs):
+              raise RuntimeError('Network access prohibited during offline StyleBook CI')
+          socket.create_connection = deny
+          socket.socket.connect = deny
+          socket.socket.connect_ex = deny
+          suite = unittest.defaultTestLoader.discover('tests', pattern='test_stylebook_*.py')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
+      - name: Verify StyleBook policy and legacy workflow quarantine
+        run: python3 -B -m stylebook_engine.run_pipeline --root . --offline-validate-only

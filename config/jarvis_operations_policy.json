@@ -1,12 +1,43 @@
 {
-  "schema_version": 1,
-  "organization": "existing_secretary_team_leads_specialists",
-  "teams": ["sourcing", "institutions", "market", "listing", "pricing", "legal", "robotics", "design", "channels", "knowledge", "graph"],
-  "engines": ["manager", "router", "task", "handoff", "watch", "approval", "execution", "knowledge"],
-  "max_tasks_per_goal": 32,
-  "max_depth": 6,
-  "watch": {"max_age_seconds": 172800, "cooldown_seconds": 3600},
-  "execution": {"enabled_kinds": ["read_snapshot", "snapshot_report"], "external_enabled": false, "privileged_repairs_enabled": false, "retry_pure_read": 1, "retry_external_or_metered": 0},
-  "approval": {"authority": "trusted_human_verifier_only", "plain_json_is_authority": false, "client_side_is_authority": false, "external_draft_level": 4},
-  "feedback": {"synthetic_sales_allowed": false, "auto_training": false, "same_metric_unit_cohort_window_required": true}
+  "schema_version": 2,
+  "program": "my-style-book",
+  "program_title": "JARVIS LUNA — My style book. Engine",
+  "organization": "stylebook_11_specialist_teams",
+  "target_pwa_repo": "coarfamily-cyber/my-style-book",
+  "target_pwa_url": "https://coarfamily-cyber.github.io/my-style-book/",
+  "live_feed_url": "https://coarfamily-cyber.github.io/jarvis-luna/data/stylebook/live_feed.json",
+  "teams": [
+    "skin_tone",
+    "beauty_catalog",
+    "body_fit",
+    "mannequin_assets",
+    "weather_outfit",
+    "makeup_style",
+    "accessory_bag",
+    "lookbook_render",
+    "trend_knowledge",
+    "quality_audit",
+    "pwa_sync"
+  ],
+  "engines": [
+    "weather_collector",
+    "beauty_trend_collector",
+    "fashion_trend_collector",
+    "arxiv_vton_collector",
+    "catalog_validator",
+    "feed_builder",
+    "truth_auditor"
+  ],
+  "truth_invariants": {
+    "fake_data_allowed": false,
+    "require_source_url": true,
+    "require_utc_timestamp": true,
+    "fail_loudly_on_violation": true,
+    "recursive_improvement_loop": true
+  },
+  "legacy_quarantine": {
+    "archived_domain": "daiso-shopify",
+    "quarantined_workflows_dir": ".github/workflows-quarantined/legacy-daiso-shopify-20261225",
+    "archived_configs_dir": "archive/legacy-daiso-shopify-20261225/config"
+  }
 }

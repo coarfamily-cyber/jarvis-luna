@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "app_name": "My style book.",
+  "wizard_steps": [
+    { "step": 1, "id": "gender", "title": "남여 선택", "owner_team": "body_fit" },
+    { "step": 2, "id": "face_capture", "title": "얼굴 사진 촬영", "owner_team": "skin_tone" },
+    { "step": 3, "id": "cosmetic_shade", "title": "피부에 맞는 화장품 호수", "owner_team": "beauty_catalog" },
+    { "step": 4, "id": "body_size", "title": "신체 사이즈 등록", "owner_team": "body_fit" },
+    { "step": 5, "id": "mannequin_real", "title": "마네킹 실사", "owner_team": "mannequin_assets" },
+    { "step": 6, "id": "outfit_weather", "title": "입을 옷 사진 촬영", "owner_team": "weather_outfit" },
+    { "step": 7, "id": "makeup_style", "title": "화장 스타일 추천", "owner_team": "makeup_style" },
+    { "step": 8, "id": "accessory_bag", "title": "악세사리 추천", "owner_team": "accessory_bag" },
+    { "step": 9, "id": "final_look", "title": "최종 실사 캐릭 모습", "owner_team": "lookbook_render" }
+  ],
+  "cities": [
+    { "id": "seoul", "name": "서울", "lat": 37.5665, "lon": 126.9780 },
+    { "id": "incheon", "name": "인천", "lat": 37.4563, "lon": 126.7052 },
+    { "id": "busan", "name": "부산", "lat": 35.1796, "lon": 129.0756 },
+    { "id": "daegu", "name": "대구", "lat": 35.8714, "lon": 128.6014 },
+    { "id": "jeju", "name": "제주", "lat": 33.4996, "lon": 126.5312 }
+  ],
+  "skin_shades": [
+    { "code": "17호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 212, "luminance_max": 255 },
+    { "code": "19호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 192, "luminance_max": 211 },
+    { "code": "21호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 168, "luminance_max": 191 },
+    { "code": "23호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 140, "luminance_max": 167 },
+    { "code": "25호", "undertones": ["쿨", "뉴트럴", "웜"], "luminance_min": 0, "luminance_max": 139 }
+  ],
+  "required_pwa_assets": [
+    "assets/mannequin-f-bob.webp",
+    "assets/mannequin-f-wave.webp",
+    "assets/mannequin-f-long.webp",
+    "assets/mannequin-f-fit.webp",
+    "assets/mannequin-m-short.webp",
+    "assets/mannequin-m-fit.webp",
+    "assets/lookbook-f-real.webp",
+    "assets/lookbook-m-real.webp",
+    "assets/wear-look-f.webp",
+    "assets/wear-look-m.webp",
+    "assets/blush-cool-pink.webp",
+    "assets/blush-warm-peach.webp",
+    "assets/eye-brown-liner.webp",
+    "assets/lip-cool-rose.webp",
+    "assets/lip-warm-brick.webp",
+    "assets/item-bag-black.webp",
+    "assets/item-necklace-gold.webp",
+    "assets/item-shoes-loafer.webp",
+    "assets/item-watch-silver.webp"
+  ],
+  "knowledge_sources": {
+    "beauty_rss_queries": [
+      "K-뷰티 퍼스널컬러 파운데이션 호수 트렌드",
+      "메이크업 립 블러셔 트렌드 2026"
+    ],
+    "fashion_rss_queries": [
+      "한국 데일리룩 코디 패션 트렌드",
+      "가방 신발 악세사리 패션 스타일링"
+    ],
+    "arxiv_queries": [
+      "virtual try-on garment",
+      "skin tone colorimetry makeup recommendation"
+    ]
+  }
+}

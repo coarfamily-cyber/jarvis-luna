@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-25T14:30:18Z",
+  "source": "open-meteo",
+  "status": "error",
+  "count": 0,
+  "cities": [],
+  "errors": [
+    {
+      "city_id": "seoul",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    },
+    {
+      "city_id": "incheon",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    },
+    {
+      "city_id": "busan",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=129.0756&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    },
+    {
+      "city_id": "daegu",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    },
+    {
+      "city_id": "jeju",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
+      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+    }
+  ],
+  "collected_at": null
+}

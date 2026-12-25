@@ -1,0 +1,192 @@
+{
+  "generated_at": "2026-12-25T14:30:18Z",
+  "program": "my-style-book",
+  "truth_passed": true,
+  "summary": {
+    "total_collected_items": 31,
+    "weather_cities": 0,
+    "beauty_trends": 9,
+    "fashion_trends": 12,
+    "arxiv_papers": 10,
+    "missing_fields": 0,
+    "fake_data_hits": 0,
+    "teams_ok": 10,
+    "teams_total": 11
+  },
+  "previous_run_comparison": {
+    "previous_generated_at": null,
+    "previous_total_items": null,
+    "delta_items": null
+  },
+  "weakest_link": {
+    "team_id": "weather_outfit",
+    "team_name": "날씨·코디 룰팀",
+    "status": "error",
+    "measured_count": 0,
+    "missing_fields": 5,
+    "failure_reasons": [
+      "HTTPError: HTTP Error 429: Too Many Requests",
+      "HTTPError: HTTP Error 429: Too Many Requests",
+      "HTTPError: HTTP Error 429: Too Many Requests",
+      "HTTPError: HTTP Error 429: Too Many Requests",
+      "HTTPError: HTTP Error 429: Too Many Requests"
+    ]
+  },
+  "checks": {
+    "policy": {
+      "passed": true,
+      "wizard_step_count": 9,
+      "shade_count": 5,
+      "city_count": 5,
+      "required_asset_count": 19,
+      "issues": []
+    },
+    "pwa_assets": {
+      "checked": true,
+      "passed": true,
+      "pwa_dir": "/home/antigravity/coarfamily-cyber/my-style-book",
+      "present_count": 19,
+      "expected_count": 19,
+      "missing_assets": [],
+      "sw_cache_version": "my-style-book-v30",
+      "assets": [
+        {
+          "path": "assets/mannequin-f-bob.webp",
+          "bytes": 28898,
+          "sha256": "e0289d671a8cdd33"
+        },
+        {
+          "path": "assets/mannequin-f-wave.webp",
+          "bytes": 33926,
+          "sha256": "a8f880bc49b28487"
+        },
+        {
+          "path": "assets/mannequin-f-long.webp",
+          "bytes": 32420,
+          "sha256": "51fd18254d9c1da3"
+        },
+        {
+          "path": "assets/mannequin-f-fit.webp",
+          "bytes": 10532,
+          "sha256": "d31bfc310413b67b"
+        },
+        {
+          "path": "assets/mannequin-m-short.webp",
+          "bytes": 30694,
+          "sha256": "3927635bc2dbad7b"
+        },
+        {
+          "path": "assets/mannequin-m-fit.webp",
+          "bytes": 11764,
+          "sha256": "8255237dc8affe78"
+        },
+        {
+          "path": "assets/lookbook-f-real.webp",
+          "bytes": 50028,
+          "sha256": "a940a882a2cd450b"
+        },
+        {
+          "path": "assets/lookbook-m-real.webp",
+          "bytes": 26496,
+          "sha256": "125f88ad3bf08097"
+        },
+        {
+          "path": "assets/wear-look-f.webp",
+          "bytes": 18812,
+          "sha256": "816998f7023768db"
+        },
+        {
+          "path": "assets/wear-look-m.webp",
+          "bytes": 18906,
+          "sha256": "804dce765f3acae7"
+        },
+        {
+          "path": "assets/blush-cool-pink.webp",
+          "bytes": 19040,
+          "sha256": "6bd3cfb49539f822"
+        },
+        {
+          "path": "assets/blush-warm-peach.webp",
+          "bytes": 23902,
+          "sha256": "e78bc9bb12f46de0"
+        },
+        {
+          "path": "assets/eye-brown-liner.webp",
+          "bytes": 33452,
+          "sha256": "cce86360f0a21a6f"
+        },
+        {
+          "path": "assets/lip-cool-rose.webp",
+          "bytes": 22546,
+          "sha256": "5f03bd2871e1354e"
+        },
+        {
+          "path": "assets/lip-warm-brick.webp",
+          "bytes": 26204,
+          "sha256": "947ba6b6c3b618a5"
+        },
+        {
+          "path": "assets/item-bag-black.webp",
+          "bytes": 4148,
+          "sha256": "b24c16023b3b4990"
+        },
+        {
+          "path": "assets/item-necklace-gold.webp",
+          "bytes": 2808,
+          "sha256": "aa49453e185df3c0"
+        },
+        {
+          "path": "assets/item-shoes-loafer.webp",
+          "bytes": 5294,
+          "sha256": "f5f3703fd296e928"
+        },
+        {
+          "path": "assets/item-watch-silver.webp",
+          "bytes": 2640,
+          "sha256": "d0ac9786773ebef1"
+        }
+      ],
+      "issues": []
+    },
+    "workflow_quarantine": {
+      "passed": true,
+      "active_workflows": [
+        "stylebook-engine-sync.yml",
+        "stylebook-offline-ci.yml"
+      ],
+      "legacy_leaks": []
+    },
+    "weather": {
+      "label": "weather_cities",
+      "count": 0,
+      "missing_fields": 0,
+      "fake_hits": 0,
+      "passed": true,
+      "issues": []
+    },
+    "beauty": {
+      "label": "beauty_trends",
+      "count": 9,
+      "missing_fields": 0,
+      "fake_hits": 0,
+      "passed": true,
+      "issues": []
+    },
+    "fashion": {
+      "label": "fashion_trends",
+      "count": 12,
+      "missing_fields": 0,
+      "fake_hits": 0,
+      "passed": true,
+      "issues": []
+    },
+    "arxiv": {
+      "label": "arxiv_papers",
+      "count": 10,
+      "missing_fields": 0,
+      "fake_hits": 0,
+      "passed": true,
+      "issues": []
+    }
+  }
+}
