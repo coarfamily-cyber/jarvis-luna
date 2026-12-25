@@ -13,41 +13,48 @@ import argparse
 import json
 import logging
 import math
-import random
-from datetime import datetime, timedelta
-from pathlib import Path
-from typing import Dict, Any, List, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Any, List
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("KronosForecaster")
 
 
 class KronosForecaster:
-    """Ecommerce price and demand forecasting engine."""
+    """Ecommerce price and demand heuristic forecaster stub."""
 
     def forecast_price_series(self, historical_prices: List[float], days_ahead: int = 7) -> Dict[str, Any]:
         """Forecast future prices based on historical trend and volatility."""
-        if not historical_prices:
-            historical_prices = [12000.0, 12500.0, 12200.0, 12800.0, 13000.0]
+        valid_prices = [float(p) for p in (historical_prices or []) if isinstance(p, (int, float)) and p > 0]
+        if not valid_prices:
+            return {
+                "status": "skipped_no_data",
+                "simulated": True,
+                "historical_data_points": 0,
+                "forecast_horizon_days": max(0, int(days_ahead)),
+                "projections": [],
+                "recommendation": "INSUFFICIENT_DATA",
+                "engine": "Kronos-Heuristic-LinearSine-Stub",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
 
-        n = len(historical_prices)
-        avg_price = sum(historical_prices) / n
-        trend = (historical_prices[-1] - historical_prices[0]) / max(n - 1, 1)
+        n = len(valid_prices)
+        avg_price = sum(valid_prices) / n
+        trend = (valid_prices[-1] - valid_prices[0]) / max(n - 1, 1)
 
-        # Variance calculation
-        variance = sum((p - avg_price) ** 2 for p in historical_prices) / max(n, 1)
+        variance = sum((p - avg_price) ** 2 for p in valid_prices) / max(n, 1)
         std_dev = math.sqrt(variance)
 
         forecasts = []
-        last_price = historical_prices[-1]
-        today = datetime.now()
+        last_price = valid_prices[-1]
+        today = datetime.now(timezone.utc)
 
-        for day in range(1, days_ahead + 1):
-            projected = last_price + (trend * day) + (math.sin(day) * (std_dev * 0.3))
+        for day in range(1, max(0, int(days_ahead)) + 1):
+            projected = max(0.0, last_price + (trend * day) + (math.sin(day) * (std_dev * 0.3)))
             forecasts.append({
                 "date": (today + timedelta(days=day)).strftime("%Y-%m-%d"),
                 "projected_price": round(projected, 2),
-                "lower_bound": round(projected - std_dev, 2),
+                "lower_bound": round(max(0.0, projected - std_dev), 2),
                 "upper_bound": round(projected + std_dev, 2),
             })
 
@@ -58,14 +65,16 @@ class KronosForecaster:
             recommendation = "PROMOTIONAL DISCOUNT (Price Softening)"
 
         return {
+            "status": "heuristic_estimate",
+            "simulated": True,
             "historical_data_points": n,
-            "last_known_price": historical_prices[-1],
+            "last_known_price": valid_prices[-1],
             "estimated_trend_daily": round(trend, 2),
-            "forecast_horizon_days": days_ahead,
+            "forecast_horizon_days": max(0, int(days_ahead)),
             "projections": forecasts,
             "recommendation": recommendation,
-            "engine": "Kronos-Ecommerce-TS-v1",
-            "timestamp": datetime.now().isoformat(),
+            "engine": "Kronos-Heuristic-LinearSine-Stub",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
 

@@ -401,6 +401,38 @@ class TestPricingResearchAndOrchestrator(unittest.TestCase):
         self.assertFalse(kbs.robots_verdict(200, robots, "https://example.com", "/private/x/a.json")[0])
         self.assertTrue(kbs.robots_verdict(200, robots, "https://example.com", "/private/x/a.json2")[0])
 
+    def test_local_ai_hub_and_kronos_honest_simulation_and_bounds(self):
+        from automation.kronos_forecaster import KronosForecaster
+        from automation.local_ai_engines import LocalAIHub
+
+        hub_res = LocalAIHub().query("hello")
+        self.assertTrue(hub_res["simulated"])
+        self.assertEqual(hub_res["status"], "simulated_not_executed")
+
+        kf = KronosForecaster()
+        empty_res = kf.forecast_price_series([])
+        self.assertEqual(empty_res["status"], "skipped_no_data")
+        self.assertEqual(empty_res["projections"], [])
+
+        falling_res = kf.forecast_price_series([10000.0, 2000.0, 100.0], days_ahead=5)
+        self.assertTrue(falling_res["simulated"])
+        for row in falling_res["projections"]:
+            self.assertGreaterEqual(row["projected_price"], 0.0)
+            self.assertGreaterEqual(row["lower_bound"], 0.0)
+
+    def test_cleaned_scripts_have_no_hardcoded_windows_desktop_paths(self):
+        cleaned = (
+            "scripts/sync_obsidian.py",
+            "verify_images.py",
+            "strong_process.py",
+            "docs/jarvis_luna_complete.py",
+            "fix-obsidian-spaces.ps1",
+            "setup-obsidian-backup.ps1",
+        )
+        for rel in cleaned:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn(r"C:\Users\Desktop", text, f"Hardcoded Windows path in {rel}")
+
 
 if __name__ == "__main__":
     unittest.main()

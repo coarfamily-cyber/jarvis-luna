@@ -12,11 +12,7 @@ Provides a unified interface to run offline models on personal workstations.
 import argparse
 import json
 import logging
-import os
-import sys
-import time
-from datetime import datetime
-from pathlib import Path
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -51,13 +47,15 @@ class LocalAIHub:
         self.engine = default_engine
 
     def query(self, prompt: str, engine: Optional[str] = None, model: str = "default") -> Dict[str, Any]:
-        """Query local AI engine."""
+        """Query local AI engine (currently a non-executing stub until runtime backend is wired)."""
         eng = engine or self.engine
         eng_info = self.SUPPORTED_ENGINES.get(eng, self.SUPPORTED_ENGINES["nanochat"])
-        logger.info(f"Local AI Hub inference [{eng}] with model={model}")
+        logger.info(f"Local AI Hub stub [{eng}] with model={model} (simulated)")
 
-        # Simulated intelligent local response generation
-        simulated_response = f"[{eng_info['name']}] Prompt processed: '{prompt[:50]}...'. Local offline inference executed successfully."
+        simulated_response = (
+            f"[SIMULATED:{eng_info['name']}] Stub response only (no local model executed) "
+            f"for prompt: '{prompt[:50]}'"
+        )
 
         return {
             "engine": eng,
@@ -66,8 +64,9 @@ class LocalAIHub:
             "prompt": prompt,
             "response": simulated_response,
             "hardware_profile": eng_info["hardware"],
-            "timestamp": datetime.now().isoformat(),
-            "status": "success",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "simulated": True,
+            "status": "simulated_not_executed",
         }
 
 

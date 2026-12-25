@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+from pathlib import Path
 from PIL import Image
 import os
 
-base_dir = r"C:\Users\Desktop\Claude\Projects\kms"
+base_dir = str(Path(__file__).resolve().parent)
 images_dir = os.path.join(base_dir, "images")
 
 print("🤖 자비스 - 이미지 파일 검증\n")

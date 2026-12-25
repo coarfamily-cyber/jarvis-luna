@@ -1,9 +1,15 @@
+param(
+    [string]$ObsidianPath = $(if ($env:OBSIDIAN_VAULT_PATH) { $env:OBSIDIAN_VAULT_PATH } else { Join-Path $PSScriptRoot "obsidian" })
+)
+
 # Obsidian vault 파일명 끝 공백 제거 스크립트
 
 Write-Host "🧹 Obsidian vault 공백 제거 시작..." -ForegroundColor Cyan
 
-$obsidianPath = "C:\Users\Desktop\Obsidian"
-Set-Location $obsidianPath
+if (-not (Test-Path $ObsidianPath)) {
+    throw "Obsidian 경로를 찾을 수 없습니다: $ObsidianPath"
+}
+Set-Location $ObsidianPath
 
 # 파일/폴더명 끝 공백 찾기 및 제거
 $files = Get-ChildItem -Recurse -Force | Where-Object {$_.Name -match '\s+$'}

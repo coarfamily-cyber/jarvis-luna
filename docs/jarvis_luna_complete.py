@@ -8,8 +8,11 @@ from datetime import datetime
 from groq import Groq
 import pathlib
 
-# Obsidian vault 경로
-OBSIDIAN_VAULT = r"C:\Users\Desktop\Obsidian"
+# Obsidian vault 경로 (환경변수 OBSIDIAN_VAULT_PATH 우선)
+OBSIDIAN_VAULT = os.environ.get(
+    "OBSIDIAN_VAULT_PATH",
+    str(pathlib.Path(__file__).resolve().parents[1] / "obsidian"),
+)
 OBSIDIAN_FOLDER = os.path.join(OBSIDIAN_VAULT, "JARVIS_LUNA_Data")
 OUTPUT_FILE = "jarvis_luna_realtime.json"
 
