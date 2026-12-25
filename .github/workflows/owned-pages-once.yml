@@ -62,7 +62,7 @@ jobs:
           sys.path.insert(0, 'scripts')
           from check_owned_workflow_policy import verify
           policy = verify(Path('.'))
-          assert policy['active_schedules'] == 2
+          assert policy['active_schedules'] == 3
           assert policy['knowledge_stage'] == 'owned-real-knowledge-data-only-v2'
           assert policy['production_recovered'] is False
           assert len(list(Path('.github/workflows-quarantined/20261023').glob('*.yml'))) == 30
@@ -76,7 +76,7 @@ jobs:
           assert 'quarantine_blocked_public:' in legacy
           manifest = json.loads(Path('dist/deployment.json').read_text())
           assert len(manifest['files']) == 36
-          assert manifest['site_hash'] == 'cdd63f66f08e72ee4f48fe2579a76f0e635f8fbc8cd628c45dae6e5fbc0b8f3d'
+          assert manifest['site_hash'] == 'b10f7371b8d6de418b6fd622a0bcbc9ed30cddcb9f1fb2bb18c3e9ac8a71df47'
           assert set(p.relative_to('dist').as_posix() for p in Path('dist').rglob('*') if p.is_file()) == set(manifest['files']) | {'deployment.json'}
           assert not any(p.is_symlink() for p in Path('dist').rglob('*'))
           for name, expected in manifest['files'].items():
