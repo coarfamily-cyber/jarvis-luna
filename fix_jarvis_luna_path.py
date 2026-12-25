@@ -5,6 +5,7 @@
 """
 
 import subprocess
+import shlex
 import os
 from datetime import datetime
 from pathlib import Path
@@ -13,12 +14,13 @@ from pathlib import Path
 REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 def run_cmd(cmd, desc=""):
-    print(f"\n📌 {cmd}")
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    print(f"\n📌 {argv}")
     if desc:
         print(f"   {desc}")
     try:
         result = subprocess.run(
-            cmd, cwd=REPO_PATH, shell=True,
+            argv, cwd=REPO_PATH, shell=False,
             capture_output=True, text=True,
             encoding='utf-8', errors='ignore', timeout=30
         )

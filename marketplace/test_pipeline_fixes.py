@@ -76,6 +76,50 @@ class TestSecurityAndHardening(unittest.TestCase):
         self.assertNotIn("coar0000-wq/jarvis-luna", text)
         self.assertIn("coarfamily-cyber/jarvis-luna/actions", text)
 
+    LEGACY_GIT_SCRIPTS = (
+        "JARVIS_AUTO_FIX_ALL.py",
+        "JARVIS_DEEP_DIAGNOSTIC.py",
+        "JARVIS_FINAL_FIX.py",
+        "deploy.py",
+        "fix_jarvis_luna_path.py",
+        "jarvis_deep_analysis.py",
+        "jarvis_github_diagnose.py",
+        "jarvis_github_fix_advanced.py",
+        "jarvis_instant_commit.py",
+        "push_realtime_data.py",
+        "push_to_github.py",
+        "run_fix.py",
+    )
+
+    def test_legacy_git_scripts_no_shell_true(self):
+        """P1: 레거시 Git 스크립트가 shell=True로 명령 문자열을 실행하지 않는다."""
+        for rel in self.LEGACY_GIT_SCRIPTS:
+            tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    for kw in node.keywords:
+                        if kw.arg == "shell" and isinstance(kw.value, ast.Constant):
+                            self.assertIsNot(kw.value.value, True, f"shell=True must not be used in {rel}")
+
+    def test_render_blueprint_matches_jarvis_luna_runtime(self):
+        """P1: render.yaml이 jarvis_luna_complete.py의 실행 방식·환경변수와 맞는다."""
+        import yaml
+
+        doc = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+        svc = doc["services"][0]
+        script = (ROOT / "jarvis_luna_complete.py").read_text(encoding="utf-8")
+        keys = {e["key"] for e in svc["envVars"]}
+
+        # jarvis_luna_complete.py는 포트를 여는 웹 서버가 아니라 1회 실행 후 종료하는 배치다.
+        self.assertEqual(svc["type"], "cron")
+        self.assertTrue(svc["schedule"])
+        self.assertEqual(svc["runtime"], "python")
+        self.assertEqual(svc["startCommand"], "python jarvis_luna_complete.py")
+        self.assertIn("PYTHON_VERSION", keys)
+        self.assertIn("GEMINI_API_KEY", keys)
+        self.assertIn("GEMINI_API_KEY", script)
+        self.assertNotIn("OPENAI_API_KEY", keys)
+
 
 class TestCoupangClientSpec(unittest.TestCase):
     """P0-2: 쿠팡 WING HMAC 서명 순서 및 v4 vendorId 경로 검증."""

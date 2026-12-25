@@ -10,6 +10,7 @@ Purpose: GitHub Pages에 최신 데이터 파일 푸시
 """
 
 import subprocess
+import shlex
 import os
 import json
 from datetime import datetime
@@ -50,21 +51,22 @@ def print_section(title, step=""):
     print("-" * 80)
 
 def run_command(cmd, cwd=None, description=""):
-    """Run shell command with UTF-8 encoding"""
+    """Run command without a shell (argv list) with UTF-8 encoding"""
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
     if cwd is None:
         cwd = REPO_PATH
 
-    print(f"\n📌 Running: {cmd}")
+    print(f"\n📌 Running: {argv}")
     if description:
         print(f"   Description: {description}")
 
     try:
         result = subprocess.run(
-            cmd,
+            argv,
             cwd=cwd,
             capture_output=True,
             text=True,
-            shell=True,
+            shell=False,
             encoding='utf-8',
             errors='ignore',
             timeout=30

@@ -5,15 +5,17 @@ JARVIS LUNA - GitHub Pages Auto Deploy
 """
 
 import subprocess
+import shlex
 import os
 from datetime import datetime
 
 def run_command(cmd, cwd=None):
-    """Git 명령 실행"""
+    """Git 명령 실행 (셸을 거치지 않고 인자 리스트로 실행)"""
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
     try:
         result = subprocess.run(
-            cmd,
-            shell=True,
+            argv,
+            shell=False,
             cwd=cwd or "C:\\Users\\Desktop\\Claude\\Projects\\kms",
             capture_output=True,
             text=True,

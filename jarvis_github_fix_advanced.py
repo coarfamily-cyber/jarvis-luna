@@ -9,6 +9,7 @@ Date: 2026-08-19
 """
 
 import subprocess
+import shlex
 import os
 from datetime import datetime
 from pathlib import Path
@@ -26,17 +27,18 @@ def print_step(step_num, title):
     print("-"*80)
 
 def run_command(cmd, description=""):
-    print(f"\n📌 실행: {cmd}")
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    print(f"\n📌 실행: {argv}")
     if description:
         print(f"   설명: {description}")
 
     try:
         result = subprocess.run(
-            cmd,
+            argv,
             cwd=REPO_PATH,
             capture_output=True,
             text=True,
-            shell=True,
+            shell=False,
             encoding='utf-8',
             errors='ignore',
             timeout=30

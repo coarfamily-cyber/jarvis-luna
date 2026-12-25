@@ -13,18 +13,18 @@ print("🔥 JARVIS - 웹사이트 경로 수정 즉시 커밋 및 푸시")
 print("="*80)
 
 cmds = [
-    ("git add index.html", "index.html 스테이징"),
-    ('git commit -m "🔥 FIX: 웹사이트 경로 jarvis-agi → jarvis-luna (실시간 데이터 연동)"', "커밋"),
-    ("git pull --rebase origin main", "Pull with rebase"),
-    ("git push origin main", "GitHub 푸시"),
-    ("git log --oneline -3", "최종 커밋 확인"),
+    (["git", "add", "index.html"], "index.html 스테이징"),
+    (["git", "commit", "-m", "🔥 FIX: 웹사이트 경로 jarvis-agi → jarvis-luna (실시간 데이터 연동)"], "커밋"),
+    (["git", "pull", "--rebase", "origin", "main"], "Pull with rebase"),
+    (["git", "push", "origin", "main"], "GitHub 푸시"),
+    (["git", "log", "--oneline", "-3"], "최종 커밋 확인"),
 ]
 
 for cmd, desc in cmds:
     print(f"\n✅ {desc}")
-    print(f"   명령: {cmd}")
+    print(f"   명령: {' '.join(cmd)}")
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=30)
+        result = subprocess.run(cmd, shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=30)
         if result.stdout:
             for line in result.stdout.strip().split('\n')[:5]:
                 print(f"   {line}")

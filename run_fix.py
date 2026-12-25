@@ -5,6 +5,7 @@
 """
 
 import subprocess
+import shlex
 import os
 from datetime import datetime
 from pathlib import Path
@@ -13,13 +14,14 @@ from pathlib import Path
 REPO_PATH = Path(os.environ.get("JARVIS_REPO_PATH") or Path(__file__).resolve().parent)
 
 def run_cmd(cmd, desc=""):
-    """Git 명령 실행"""
-    print(f"\n📌 실행: {cmd}")
+    """Git 명령 실행 (셸을 거치지 않고 인자 리스트로 실행)"""
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    print(f"\n📌 실행: {argv}")
     if desc:
         print(f"   설명: {desc}")
     try:
         result = subprocess.run(
-            cmd, cwd=REPO_PATH, shell=True,
+            argv, cwd=REPO_PATH, shell=False,
             capture_output=True, text=True,
             encoding='utf-8', errors='ignore', timeout=30
         )

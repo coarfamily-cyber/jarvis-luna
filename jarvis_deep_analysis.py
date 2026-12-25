@@ -3,14 +3,15 @@ jarvis_deep_analysis.py - FULL FILE 전체 덮어쓰기용
 CLAUDE.md: gosi + 다이소 + 웹채널 -> Gemini url_context + Deep Analysis -> Pages 배포
 1번, 2번, 3번 수정본 포함 전체 실행 + push + 보고 (Rule 3)
 """
-import json, datetime, subprocess
+import json, datetime, subprocess, shlex
 from pathlib import Path
 ROOT = Path(__file__).parent
 
 def run(cmd, timeout=180):
-    print(f"\n$ {cmd}")
+    argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    print(f"\n$ {argv}")
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(argv, shell=False, capture_output=True, text=True, timeout=timeout)
         print(r.stdout[-2000:])
         if r.stderr:
             print(f"STDERR: {r.stderr[-1000:]}")

@@ -1,10 +1,16 @@
 services:
-  - type: web
+  - type: cron
     name: jarvis-luna
-    runtime: python3.11
+    runtime: python
+    # jarvis_luna_complete.py는 HTTP 서버가 아니라 1회 실행 후 종료하는 배치 스크립트라
+    # 포트를 열지 않는다. Render cron으로 매시 정각(UTC) 실행한다.
+    schedule: "0 * * * *"
     buildCommand: "pip install -r requirements.txt"
     startCommand: "python jarvis_luna_complete.py"
     envVars:
-      - key: OPENAI_API_KEY
-        scope: run
+      # Render는 runtime: python에서 버전을 PYTHON_VERSION(정식 버전)으로 지정한다.
+      - key: PYTHON_VERSION
+        value: "3.11.14"
+      # jarvis_luna_complete.py가 읽는 키는 GEMINI_API_KEY다(OPENAI_API_KEY 아님).
+      - key: GEMINI_API_KEY
         sync: false

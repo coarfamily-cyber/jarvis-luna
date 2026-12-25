@@ -23,7 +23,7 @@ print(f"📁 경로: {REPO_PATH}\n")
 
 # Step 1: Git 상태 확인
 print("✅ Step 1: Git 상태 확인")
-result = subprocess.run("git status -s", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "status", "-s"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 modified_files = [line for line in result.stdout.split('\n') if line.strip() and 'M ' in line]
 untracked_files = [line for line in result.stdout.split('\n') if line.strip() and '??' in line]
 
@@ -70,17 +70,17 @@ else:
 print("\n✅ Step 4: Git 자동 커밋 및 푸시")
 
 commands = [
-    ("git add .", "모든 변경사항 스테이징"),
-    ('git commit -m "🔥 JARVIS AUTO: index.html 경로 수정 (jarvis-agi→jarvis-luna) + 실시간 데이터 연동"', "커밋"),
-    ("git pull --rebase origin main", "최신 코드 동기화"),
-    ("git push origin main", "GitHub 푸시"),
+    (["git", "add", "."], "모든 변경사항 스테이징"),
+    (["git", "commit", "-m", "🔥 JARVIS AUTO: index.html 경로 수정 (jarvis-agi→jarvis-luna) + 실시간 데이터 연동"], "커밋"),
+    (["git", "pull", "--rebase", "origin", "main"], "최신 코드 동기화"),
+    (["git", "push", "origin", "main"], "GitHub 푸시"),
 ]
 
 success_count = 0
 for cmd, desc in commands:
     print(f"\n   📌 {desc}")
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=30)
+        result = subprocess.run(cmd, shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=30)
         if result.returncode == 0 or "Everything up-to-date" in result.stdout or "up to date" in result.stdout:
             print(f"   ✅ 성공")
             success_count += 1
@@ -95,13 +95,13 @@ for cmd, desc in commands:
 
 # Step 5: 최종 상태 확인
 print("\n✅ Step 5: 최종 상태 확인")
-result = subprocess.run("git log --oneline -3", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "log", "--oneline", "-3"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 print("   최근 커밋:")
 for line in result.stdout.strip().split('\n')[:3]:
     if line:
         print(f"      {line}")
 
-result = subprocess.run("git status", shell=True, capture_output=True, text=True, encoding='utf-8', errors='ignore')
+result = subprocess.run(["git", "status"], shell=False, capture_output=True, text=True, encoding='utf-8', errors='ignore')
 if "working tree clean" in result.stdout or "nothing to commit" in result.stdout:
     print("   ✅ Working Tree: CLEAN (모든 변경사항 동기화됨!)")
 else:
