@@ -1,7 +1,153 @@
 {
   "schemaVersion": "3.2",
-  "updatedAt": "2026-12-25T16:25:50Z",
+  "updatedAt": "2026-12-26T00:46:00Z",
   "source": "jarvis-luna",
-  "items": [],
-  "note": "No verified hairstyle keyword matches found in collected RSS/YouTube feeds; zero fake rows generated."
+  "items": [
+    {
+      "id": "personal_hair-f964816a",
+      "gender": "female",
+      "name": "퍼스널 헤어 컨설팅",
+      "length": "medium",
+      "tag": "맞춤·얼굴형",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "각진형",
+        "하트형"
+      ],
+      "season": "사계절",
+      "source": "잡포스트",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTFB6MjhEdTlIRDBsWXlYdEQybWN3eGhqdFZVWWhoam1hZEdDM3BmWklUSnJDdS1vU3ZfWHNBcnQtbGRRQXk1OHc4bkVtTTJtX1RObzQtMXozMDVYaTdQdUJNdE9YMktnTjlaVll6YzFR0gFyQVVfeXFMTjY3Z2c3ZlhHQkk4a3BGOG9PZktiZnFNWklfRkF0TUFkN2ZHV2tKekVMVExBVGdsbWtCUExPUlBqOThIaDRDc3JnR3ZSOS1DeXp3eC1kMFA2NzBHenlGU0VxdDNIUXdlb1RaTXE3cFFvWmxR?oc=5",
+      "publishedAt": "Wed, 15 Apr 2026 07:00:00 GMT"
+    },
+    {
+      "id": "medium_bob-f0eca76d",
+      "gender": "female",
+      "name": "중단발 트렌드",
+      "length": "medium",
+      "tag": "내추럴·데일리",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "하트형"
+      ],
+      "season": "사계절",
+      "source": "W Korea",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMingJBVV95cUxQMTZaelFGbnpxRDBZV0lKQVpfamdJemZDZjBmVWMza2o4Tlg4X2pXaHpLR0IwTVVqVU4ycVRJUGRUNzF5MVAxbE85RGZ4cktYQVVXZ2Fsc2ZKbHVEU0dQQ24xeS1oTmZqQldGbXdYMDI5NXRTN0I4eW8zUE9DY1lISU50dGNaOHZVVHExclhuT0gzZ2xmSjk0S1lPOEdZZWZsYUNsZ1BIMVF4N2dsNzF5am9SVklKRjJJQ0I2ek1CaTJjYWZRZU9ZcHRFWTVqT0cyVUxsWW1lX0I4TlJ2TlJta0YyRHFLa3pDZGt3em1aUVE5TDBsOE9aTE1KLTJtWjhya3BoRGNwQ1UxZThsZUpzTUxCMEV1UENtb0lSYi1R?oc=5",
+      "publishedAt": "Tue, 25 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "short_bob-f0eca76d",
+      "gender": "female",
+      "name": "단발 트렌드",
+      "length": "short",
+      "tag": "트렌드·산뜻",
+      "faceShapes": [
+        "계란형",
+        "하트형",
+        "긴얼굴형"
+      ],
+      "season": "봄·여름",
+      "source": "W Korea",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMingJBVV95cUxQMTZaelFGbnpxRDBZV0lKQVpfamdJemZDZjBmVWMza2o4Tlg4X2pXaHpLR0IwTVVqVU4ycVRJUGRUNzF5MVAxbE85RGZ4cktYQVVXZ2Fsc2ZKbHVEU0dQQ24xeS1oTmZqQldGbXdYMDI5NXRTN0I4eW8zUE9DY1lISU50dGNaOHZVVHExclhuT0gzZ2xmSjk0S1lPOEdZZWZsYUNsZ1BIMVF4N2dsNzF5am9SVklKRjJJQ0I2ek1CaTJjYWZRZU9ZcHRFWTVqT0cyVUxsWW1lX0I4TlJ2TlJta0YyRHFLa3pDZGt3em1aUVE5TDBsOE9aTE1KLTJtWjhya3BoRGNwQ1UxZThsZUpzTUxCMEV1UENtb0lSYi1R?oc=5",
+      "publishedAt": "Tue, 25 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "mens_trend-8a0c5cd6",
+      "gender": "male",
+      "name": "남자 헤어 트렌드",
+      "length": "short",
+      "tag": "댄디·트렌드",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "각진형"
+      ],
+      "season": "사계절",
+      "source": "뉴스와이어",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0xazJ2RDAyR3hmTnlXVExvQWNNVGI1eEdZbE5CSmlGWkhXUW1RdFBlWVFBa2NiUC12X1N0Q3JSNVNxV2ZPWVViRnp1anQ3djlPVGxzTnBvOENyVGpoYXo4?oc=5",
+      "publishedAt": "Tue, 19 May 2026 07:00:00 GMT"
+    },
+    {
+      "id": "short_bob-0c9c6bf8",
+      "gender": "female",
+      "name": "단발 트렌드",
+      "length": "short",
+      "tag": "트렌드·산뜻",
+      "faceShapes": [
+        "계란형",
+        "하트형",
+        "긴얼굴형"
+      ],
+      "season": "봄·여름",
+      "source": "코스모폴리탄 코리아",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE01LVhaNnozaGc0dnhfUm0zZGRBekpYTnYzTFM4US12SURTempuZXh2eGt0cmtLYzJybUREamdSNG9VcV9jUnNmSUNFUjhQeTJjZDhtYUw0akJMdw?oc=5",
+      "publishedAt": "Thu, 18 Jun 2026 07:00:00 GMT"
+    },
+    {
+      "id": "tailored_balance-1e05debd",
+      "gender": "female",
+      "name": "테일러드 밸런스 (F/W)",
+      "length": "medium",
+      "tag": "얼굴비율·컨투어",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "긴얼굴형"
+      ],
+      "season": "가을·겨울",
+      "source": "코스인코리아닷컴",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9WYkRmZ3BtdklhVFpxOGNTcG5LY01QSEFDdlNoLWU2MG95NXFkNXFCQXFPNTJaMWJ1VWU4MllaY21WbTR1NU1RWkMyNXh4RWs1emthUmttZXhFRWticTdRWg?oc=5",
+      "publishedAt": "Thu, 01 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "personal_hair-fa9d1acc",
+      "gender": "female",
+      "name": "퍼스널 헤어 컨설팅",
+      "length": "medium",
+      "tag": "맞춤·얼굴형",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "각진형",
+        "하트형"
+      ],
+      "season": "사계절",
+      "source": "Navercorp",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBadFRjNTJMelhXMm1mMlhzV3ZLNm9ueFBFWDdNZTd3NDJMMlhqa1hUcVRBWXFjeHBKb2I1R2tDU3JpOEw0S3phSkdHVzN3RVhxMms2Vk8xbnVXQTU4UGx1c3RoUU82eUNPbURCRmVR?oc=5",
+      "publishedAt": "Sun, 16 Mar 2025 07:00:00 GMT"
+    },
+    {
+      "id": "mens_trend-40a768f6",
+      "gender": "male",
+      "name": "남자 헤어 트렌드",
+      "length": "short",
+      "tag": "댄디·트렌드",
+      "faceShapes": [
+        "계란형",
+        "둥근형",
+        "각진형"
+      ],
+      "season": "사계절",
+      "source": "Marie Claire Korea",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1qRTB6VWVseXVOZ2dueldtQ0NnSThxSEJ2VkhWdEFDeHdJUGRBX0tTaUQtcm5aNGdoZWVnQ1ZaWnZqUG5saDZlOWQ2Nm5GUUUxbDZQN3lWdjJxMWNnYW5KR1hfbHlJOTZsS01zZFFsOHdWLXZmV1gxdElkcHM?oc=5",
+      "publishedAt": "Mon, 14 Sep 2026 07:00:00 GMT"
+    },
+    {
+      "id": "short_bob-43497621",
+      "gender": "female",
+      "name": "단발 트렌드",
+      "length": "short",
+      "tag": "트렌드·산뜻",
+      "faceShapes": [
+        "계란형",
+        "하트형",
+        "긴얼굴형"
+      ],
+      "season": "봄·여름",
+      "source": "엘르 코리아 │ ELLE KOREA",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE8xa090RXd0TmVvLXNFUEk2UWNWNXdrMnVXUmhCNm0xLWp2Y1B0dERvS0U1LUFUYXd6ampCUGhhOThZb3ZZVG9adW1yNFdqbmc?oc=5",
+      "publishedAt": "Mon, 08 Jun 2026 07:00:00 GMT"
+    }
+  ]
 }

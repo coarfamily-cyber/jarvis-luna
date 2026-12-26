@@ -145,7 +145,16 @@ class ExportAppFeedsTests(unittest.TestCase):
         bs_path = Path(__file__).resolve().parent.parent / "config" / "brand_sources.json"
         if bs_path.is_file():
             bs = json.loads(bs_path.read_text(encoding="utf-8"))
-            self.assertEqual(bs.get("youtube_channels"), [])
+            channels = bs.get("youtube_channels")
+            self.assertIsInstance(channels, list)
+            seen: set[str] = set()
+            for ch in channels:
+                cid = str(ch.get("channel_id") or "")
+                self.assertRegex(cid, r"^UC[0-9A-Za-z_-]{20,}$")
+                self.assertNotIn("xxx", cid.lower())
+                self.assertTrue(ch.get("verified_via"), f"missing verified_via for {ch.get('id')}")
+                self.assertNotIn(cid, seen)
+                seen.add(cid)
 
 
 if __name__ == "__main__":

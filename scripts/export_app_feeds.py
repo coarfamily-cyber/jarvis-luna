@@ -31,11 +31,16 @@ HAIR_KEYWORD_RULES: list[dict[str, Any]] = [
     {"id": "hush", "match": ("허쉬컷", "허쉬 컷"), "gender": "female", "name": "허쉬컷", "length": "medium", "tag": "트렌디·레이어", "faceShapes": ["둥근형", "각진형"], "season": "사계절"},
     {"id": "layered", "match": ("레이어드컷", "레이어드 컷", "레이어드"), "gender": "female", "name": "레이어드컷", "length": "long", "tag": "내추럴·볼륨", "faceShapes": ["계란형", "둥근형", "각진형"], "season": "사계절"},
     {"id": "build_perm", "match": ("빌드펌", "빌드 펌"), "gender": "female", "name": "빌드펌", "length": "medium", "tag": "페미닌·S컬", "faceShapes": ["계란형", "각진형", "긴얼굴형"], "season": "가을·겨울"},
+    {"id": "medium_bob", "match": ("중단발", "거지존", "어깨단발"), "gender": "female", "name": "중단발 트렌드", "length": "medium", "tag": "내추럴·데일리", "faceShapes": ["계란형", "둥근형", "하트형"], "season": "사계절"},
+    {"id": "short_bob", "match": ("단발 트렌드", "단발 스타일", "최신 단발", "단발"), "gender": "female", "name": "단발 트렌드", "length": "short", "tag": "트렌드·산뜻", "faceShapes": ["계란형", "하트형", "긴얼굴형"], "season": "봄·여름"},
     {"id": "leaf", "match": ("리프컷", "리프 컷"), "gender": "male", "name": "리프컷", "length": "medium", "tag": "내추럴·트렌드", "faceShapes": ["계란형", "긴얼굴형"], "season": "가을·겨울"},
     {"id": "garmaperm", "match": ("가르마펌", "가르마 펌"), "gender": "male", "name": "가르마펌", "length": "medium", "tag": "댄디·볼륨", "faceShapes": ["계란형", "둥근형"], "season": "사계절"},
     {"id": "asperm", "match": ("애즈펌", "애즈 펌"), "gender": "male", "name": "애즈펌", "length": "medium", "tag": "부드러운·인기", "faceShapes": ["계란형", "둥근형", "각진형"], "season": "사계절"},
     {"id": "guile", "match": ("가일컷", "가일 컷"), "gender": "male", "name": "가일컷", "length": "short", "tag": "포멀·샤프", "faceShapes": ["계란형", "둥근형"], "season": "사계절"},
     {"id": "ivyleague", "match": ("아이비리그컷", "아이비리그 컷"), "gender": "male", "name": "아이비리그컷", "length": "short", "tag": "깔끔·스포티", "faceShapes": ["계란형", "각진형"], "season": "봄·여름"},
+    {"id": "mens_trend", "match": ("남자 헤어", "남성 헤어", "남자친구", "남자 스타일"), "gender": "male", "name": "남자 헤어 트렌드", "length": "short", "tag": "댄디·트렌드", "faceShapes": ["계란형", "둥근형", "각진형"], "season": "사계절"},
+    {"id": "tailored_balance", "match": ("테일러드 밸런스", "2026 F/W 헤어"), "gender": "female", "name": "테일러드 밸런스 (F/W)", "length": "medium", "tag": "얼굴비율·컨투어", "faceShapes": ["계란형", "둥근형", "긴얼굴형"], "season": "가을·겨울"},
+    {"id": "personal_hair", "match": ("퍼스널 헤어", "AI 헤어", "헤어 컨설팅"), "gender": "female", "name": "퍼스널 헤어 컨설팅", "length": "medium", "tag": "맞춤·얼굴형", "faceShapes": ["계란형", "둥근형", "각진형", "하트형"], "season": "사계절"},
 ]
 
 BEAUTY_TREND_KEYWORDS = (

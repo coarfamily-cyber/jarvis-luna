@@ -227,7 +227,16 @@ class StyleBookEngineV2Tests(unittest.TestCase):
         bs = json.loads((REPO_ROOT / "config" / "brand_sources.json").read_text(encoding="utf-8"))
         self.assertEqual(len(bs["beauty_brands"]), 8)
         self.assertEqual(len(bs["fashion_brands"]), 6)
-        self.assertEqual(bs["youtube_channels"], [])  # zero fake/guessed IDs
+        yt_channels = bs["youtube_channels"]
+        self.assertIsInstance(yt_channels, list)
+        seen_cids: set[str] = set()
+        for ch in yt_channels:
+            cid = str(ch.get("channel_id") or "")
+            self.assertRegex(cid, r"^UC[0-9A-Za-z_-]{20,}$")
+            self.assertNotIn("xxx", cid.lower())
+            self.assertTrue(ch.get("verified_via"), f"missing verified_via on {ch.get('id')}")
+            self.assertNotIn(cid, seen_cids)
+            seen_cids.add(cid)
         q_lip = build_brand_rss_queries("lipstick", bs)
         joined_lip = " ".join(q_lip)
         for name in ("샤넬뷰티", "올리브영", "디올뷰티", "입생로랑뷰티", "헤라", "롬앤", "에스쁘아"):

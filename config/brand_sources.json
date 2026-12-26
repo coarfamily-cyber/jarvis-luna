@@ -172,7 +172,228 @@
       ]
     }
   ],
-  "youtube_channels": [],
+  "youtube_channels": [
+    {
+      "id": "chanel_beauty",
+      "name": "CHANEL",
+      "handle": "@CHANEL",
+      "channel_id": "UCclHSnngVTZK7LEOQAzcg1w",
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_wikidata_Q218115"
+    },
+    {
+      "id": "olive_young",
+      "name": "OLIVEYOUNG (올영TV)",
+      "handle": "@oliveyoung.official",
+      "channel_id": "UCJtAFDmVo5_9dnobfV-rl1g",
+      "domain_teams": [
+        "hair_design",
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "dior_beauty",
+      "name": "Christian Dior",
+      "handle": "@Dior",
+      "channel_id": "UC6xD-jKli-_qIYXDTsNv4dw",
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_wikidata_Q542767"
+    },
+    {
+      "id": "ysl_beauty",
+      "name": "YSL Beauty",
+      "handle": "@YSLBeautyOfficial",
+      "channel_id": "UC2MhJT_Xogab9QMFNs2i99g",
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "hera",
+      "name": "헤라HERA",
+      "handle": "@HeraKorea",
+      "channel_id": "UCMZh0eog1xLXm3ISV91EFVQ",
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_playboard"
+    },
+    {
+      "id": "romand",
+      "name": "롬앤 romand",
+      "channel_id": "UC2uKY1XseEBI5Gorsy2DRZg",
+      "domain_teams": [
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "clio",
+      "name": "CLIO COSMETICS 클리오 코스메틱",
+      "handle": "@CLIOCOSMETICS",
+      "channel_id": "UC6qv5d7yVfKpnmwXxUMUsyA",
+      "domain_teams": [
+        "foundation_base",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "espoir",
+      "name": "에스쁘아 espoir",
+      "handle": "@eSpoirstory",
+      "channel_id": "UCRc9PE-hiqlObQHYzkbPl2w",
+      "domain_teams": [
+        "foundation_base",
+        "lipstick",
+        "eyeshadow_eye",
+        "beauty_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "prada",
+      "name": "Prada",
+      "handle": "@Prada",
+      "channel_id": "UCyKqxNOVX6e1kBKB23g8r6g",
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_wikidata_Q193136"
+    },
+    {
+      "id": "miu_miu",
+      "name": "Miu Miu",
+      "handle": "@miumiu",
+      "channel_id": "UCm1E_-vk6Y0e_frZZRIavtw",
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "saint_laurent",
+      "name": "Saint Laurent",
+      "handle": "@yvessaintlaurent",
+      "channel_id": "UCPKgOkL5T1HiWpdp8de0U4g",
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_wikidata_Q2282172"
+    },
+    {
+      "id": "musinsa",
+      "name": "MUSINSA TV",
+      "handle": "@musinsatv",
+      "channel_id": "UCtfyAiqf095_0_ux8ruwGfA",
+      "domain_teams": [
+        "hair_design",
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_playboard"
+    },
+    {
+      "id": "29cm",
+      "name": "29CM이십구센티미터",
+      "handle": "@29CM",
+      "channel_id": "UCKM3JvN8ZNrpdRFXlvnO_fg",
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "gucci",
+      "name": "GUCCI",
+      "handle": "@gucci",
+      "channel_id": "UCo6fjlKg6GuCmEMeqYbGJng",
+      "domain_teams": [
+        "accessories_bags_shoes",
+        "jewelry",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_wikidata_Q178516"
+    },
+    {
+      "id": "vogue_korea",
+      "name": "VOGUE KOREA",
+      "handle": "@VogueKorea",
+      "channel_id": "UC2DHU9RPlx9DpY0pMfL7jBg",
+      "domain_teams": [
+        "hair_design",
+        "beauty_global_trends",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page"
+    },
+    {
+      "id": "elle_korea",
+      "name": "엘르 코리아_ELLE KOREA",
+      "handle": "@ellemagazinekr",
+      "channel_id": "UCchRZl7m_2EZgY60m9qNPDg",
+      "domain_teams": [
+        "hair_design",
+        "beauty_global_trends",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_page_and_playboard"
+    }
+  ],
   "_youtube_channels_howto": {
     "note": "No guessed or fake channel IDs are prefilled. Add only verified official YouTube channel IDs starting with 'UC'.",
     "rss_template": "https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>",
