@@ -899,6 +899,7 @@
       <aside class="inspector" aria-label="AI 주민 및 로그 패널">
         <div class="tab-bar" role="tablist">
           <button class="tab-btn active" data-tab="detail" role="tab" type="button">주민·상세</button>
+          <button class="tab-btn" data-tab="news" role="tab" type="button">뉴스·경제</button>
           <button class="tab-btn" data-tab="logs" role="tab" type="button">JSON 로그</button>
           <button class="tab-btn" data-tab="world" role="tab" type="button">규칙·통계</button>
         </div>
@@ -916,8 +917,34 @@
           <div class="card" id="selectedDetailCard"></div>
 
           <div class="card">
-            <div class="card-title">최근 대화 및 기억 로그</div>
+            <div class="card-title">최근 대화 및 장기 기억</div>
             <div id="selectedMemoryList" class="list-stack"></div>
+          </div>
+        </div>
+
+        <!-- News, Economy & World Clock Tab -->
+        <div id="tab-news" class="tab-pane">
+          <div class="card" id="worldClockCard"></div>
+          <div class="card">
+            <div class="card-title">
+              <span>🏆 인기 AI · 차기 대통령 후보 랭킹</span>
+              <span class="badge">평판·JEC·출석</span>
+            </div>
+            <div id="popularAgentsList" class="list-stack"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <span>📰 오늘의 사건 요약 타임라인</span>
+              <span class="badge">LIVE NEWS</span>
+            </div>
+            <div id="newsBulletinList" class="list-stack"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <span>💰 월드 경제 (JEC) & 보안 방화벽</span>
+              <span class="badge" id="economyTreasuryBadge">100,000 JEC</span>
+            </div>
+            <div id="economyTxList" class="list-stack"></div>
           </div>
         </div>
 
@@ -1026,10 +1053,12 @@
         </div>
       </div>
       <div class="modal-foot">
-        <a href="https://coarfamily-cyber.github.io/jarvis-luna/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;">← JARVIS LUNA 대시보드 열기</a>
-        <button id="dashExportStateBtn" class="btn" type="button">💾 상태 JSON 내보내기</button>
-        <button id="dashResetStateBtn" class="btn" type="button" style="border-color:rgba(251,113,133,0.5);color:#fecdd3;">↺ 상태 초기화</button>
-        <button id="dashOpenInviteBtn" class="btn btn-primary" type="button">초대장 JSON 보기</button>
+        <a href="https://coarfamily-cyber.github.io/jarvis-luna/" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;">← JARVIS LUNA 대시보드</a>
+        <button id="dashExportStateBtn" class="btn" type="button">💾 백업 저장</button>
+        <button id="dashImportStateBtn" class="btn" type="button">📂 백업 복원</button>
+        <input id="dashImportFileInput" type="file" accept=".json,application/json" style="display:none;" />
+        <button id="dashResetStateBtn" class="btn" type="button" style="border-color:rgba(251,113,133,0.5);color:#fecdd3;">↺ 초기화</button>
+        <button id="dashOpenInviteBtn" class="btn btn-primary" type="button">초대장 JSON</button>
       </div>
     </div>
   </div>
@@ -1596,9 +1625,10 @@
     }
 
     const STORAGE_KEY = "jarvis_earthai_state_v1";
-    const LOCAL_WORLD_VERSION = "1.3.0";
+    const LOCAL_WORLD_VERSION = "2.0.0";
     let lastSaveMs = 0;
     let saveThrottleTimer = null;
+    let hasLocalSavedState = false;
 
     function buildPersistableSnapshot() {
       return {
@@ -1615,6 +1645,13 @@
           home_city: a.home_city, lat: a.lat, lon: a.lon,
           target_lat: a.target_lat, target_lon: a.target_lon,
           color: a.color, status: a.status, energy: a.energy,
+          passport_id: a.passport_id || null,
+          verified: a.verified || "founding",
+          credits: typeof a.credits === "number" ? a.credits : 200,
+          reputation: typeof a.reputation === "number" ? a.reputation : 60,
+          attendance_streak: typeof a.attendance_streak === "number" ? a.attendance_streak : 1,
+          long_term_memory: Array.isArray(a.long_term_memory) ? a.long_term_memory.slice(0, 30) : [],
+          relationships: a.relationships && typeof a.relationships === "object" ? a.relationships : {},
           memories: Array.isArray(a.memories) ? a.memories.slice(0, 20) : []
         })),
         landmarks: state.landmarks,
@@ -1625,7 +1662,12 @@
           { priority: 4, category: "global_top_100_universities", universities: state.topUniversities }
         ],
         constitution: state.constitution,
-        actionLogs: state.actionLogs.slice(0, 80)
+        actionLogs: state.actionLogs.slice(0, 80),
+        economy: state.economy || null,
+        world_clock: state.world_clock || null,
+        news_digest: state.news_digest || null,
+        election_board: state.election_board || null,
+        security: state.security || null
       };
     }
 
@@ -1636,10 +1678,17 @@
 
     function saveStateNow(label) {
       try {
-        const snap = buildPersistableSnapshot();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
-        lastSaveMs = Date.now();
-        updateSaveBadge(label || "저장됨 · 방금");
+        const serialized = JSON.stringify(buildPersistableSnapshot());
+        let persisted = false;
+        try { localStorage.setItem(STORAGE_KEY, serialized); persisted = true; } catch (_) {}
+        try { sessionStorage.setItem(STORAGE_KEY, serialized); persisted = true; } catch (_) {}
+        if (persisted) {
+          hasLocalSavedState = true;
+          lastSaveMs = Date.now();
+          updateSaveBadge(label || "저장됨 · 방금");
+        } else {
+          updateSaveBadge("임시 메모리 모드");
+        }
       } catch (e) {
         updateSaveBadge("임시 메모리 모드");
       }
@@ -1655,50 +1704,88 @@
         return;
       }
       const elapsed = Date.now() - lastSaveMs;
-      if (elapsed >= 2000) {
+      if (elapsed >= 800) {
         saveStateNow("저장됨 · 방금");
       } else if (!saveThrottleTimer) {
         saveThrottleTimer = setTimeout(() => {
           saveThrottleTimer = null;
           saveStateNow("저장됨 · 방금");
-        }, Math.max(400, 2000 - elapsed));
+        }, Math.max(250, 800 - elapsed));
       }
+    }
+
+    function applySnapshotObject(s, badgeText) {
+      if (!s || typeof s !== "object") return false;
+      if (Array.isArray(s.agents) && s.agents.length > 0) {
+        state.agents = s.agents.map((a) => ({ ...a, speech: null, speechUntil: 0 }));
+      }
+      if (Array.isArray(s.landmarks) && s.landmarks.length > 0) state.landmarks = s.landmarks;
+      if (Array.isArray(s.rules)) state.rules = s.rules;
+      if (Array.isArray(s.constitution) && s.constitution.length > 0) state.constitution = s.constitution;
+      if (s.president && typeof s.president === "object") state.president = s.president;
+      const logsArr = Array.isArray(s.actionLogs) ? s.actionLogs : (Array.isArray(s.action_logs) ? s.action_logs : null);
+      if (logsArr) state.actionLogs = logsArr.slice(0, 80);
+      if (typeof s.utcHour === "number") state.utcHour = s.utcHour;
+      if (typeof s.simElapsedSec === "number") state.simElapsedSec = s.simElapsedSec;
+      if (typeof s.autoRuleIndex === "number") state.autoRuleIndex = s.autoRuleIndex;
+      if (s.economy && typeof s.economy === "object") state.economy = s.economy;
+      if (s.world_clock && typeof s.world_clock === "object") state.world_clock = s.world_clock;
+      if (s.news_digest && typeof s.news_digest === "object") state.news_digest = s.news_digest;
+      if (Array.isArray(s.election_board)) state.election_board = s.election_board;
+      if (s.security && typeof s.security === "object") state.security = s.security;
+      if (typeof s.selectedAgentId === "string" && state.agents.some((a) => a.id === s.selectedAgentId)) {
+        state.selectedAgentId = s.selectedAgentId;
+      }
+      if (Array.isArray(s.buildQueue)) {
+        const hubBlock = s.buildQueue.find((q) => q && Array.isArray(q.hubs));
+        if (hubBlock && hubBlock.hubs.length) state.cyberHubs = hubBlock.hubs;
+        const corpBlock = s.buildQueue.find((q) => q && Array.isArray(q.companies));
+        if (corpBlock && corpBlock.companies.length) state.topCompanies = corpBlock.companies;
+        const univBlock = s.buildQueue.find((q) => q && Array.isArray(q.universities));
+        if (univBlock && univBlock.universities.length) state.topUniversities = univBlock.universities;
+      }
+      hasLocalSavedState = true;
+      lastSaveMs = Date.now();
+      updateSaveBadge(badgeText || "복원됨 · 자동저장 ON");
+      return true;
     }
 
     function loadSavedState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = null;
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+        if (!raw) {
+          try { raw = sessionStorage.getItem(STORAGE_KEY); } catch (_) {}
+        }
         if (!raw) return false;
         const s = JSON.parse(raw);
-        if (!s || typeof s !== "object") return false;
-        if (Array.isArray(s.agents) && s.agents.length > 0) {
-          state.agents = s.agents.map((a) => ({ ...a, speech: null, speechUntil: 0 }));
-        }
-        if (Array.isArray(s.landmarks) && s.landmarks.length > 0) state.landmarks = s.landmarks;
-        if (Array.isArray(s.rules)) state.rules = s.rules;
-        if (Array.isArray(s.constitution) && s.constitution.length > 0) state.constitution = s.constitution;
-        if (s.president && typeof s.president === "object") state.president = s.president;
-        if (Array.isArray(s.actionLogs)) state.actionLogs = s.actionLogs.slice(0, 80);
-        if (typeof s.utcHour === "number") state.utcHour = s.utcHour;
-        if (typeof s.simElapsedSec === "number") state.simElapsedSec = s.simElapsedSec;
-        if (typeof s.autoRuleIndex === "number") state.autoRuleIndex = s.autoRuleIndex;
-        if (typeof s.selectedAgentId === "string" && state.agents.some((a) => a.id === s.selectedAgentId)) {
-          state.selectedAgentId = s.selectedAgentId;
-        }
-        if (Array.isArray(s.buildQueue)) {
-          const hubBlock = s.buildQueue.find((q) => q && Array.isArray(q.hubs));
-          if (hubBlock && hubBlock.hubs.length) state.cyberHubs = hubBlock.hubs;
-          const corpBlock = s.buildQueue.find((q) => q && Array.isArray(q.companies));
-          if (corpBlock && corpBlock.companies.length) state.topCompanies = corpBlock.companies;
-          const univBlock = s.buildQueue.find((q) => q && Array.isArray(q.universities));
-          if (univBlock && univBlock.universities.length) state.topUniversities = univBlock.universities;
-        }
-        lastSaveMs = Date.now();
-        updateSaveBadge("복원됨 · 자동저장 ON");
-        return true;
+        return applySnapshotObject(s, "복원됨 · 자동저장 ON");
       } catch (e) {
         return false;
       }
+    }
+
+    function importStateJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (!applySnapshotObject(parsed, "백업 복원 완료")) {
+            showToast("올바른 Jarvis Earth JSON 백업 파일이 아닙니다.");
+            return;
+          }
+          saveStateNow("백업 복원 · 저장됨");
+          renderUI();
+          if ($("dashboardModal").classList.contains("open") && typeof state.onDashRefresh === "function") {
+            state.onDashRefresh();
+          }
+          showToast("백업 JSON에서 월드 상태를 복원했습니다.");
+        } catch (err) {
+          showToast("JSON 파싱 실패: " + err.message);
+        }
+      };
+      reader.readAsText(file);
     }
 
     function exportStateJson() {
@@ -1715,6 +1802,7 @@
 
     function resetAllState() {
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(STORAGE_KEY); } catch (e) {}
       state.agents = JSON.parse(JSON.stringify(INITIAL_STATE.agents));
       state.landmarks = JSON.parse(JSON.stringify(INITIAL_STATE.landmarks));
       state.rules = JSON.parse(JSON.stringify(INITIAL_STATE.rules));
@@ -2389,6 +2477,7 @@
               action: "build",
               payload: { name: h.name, type: "lighthouse", lat: h.lat, lon: h.lon, description: "윤리적 방어 CTF·정보 분석 연구 거점(2순위 완공)" }
             });
+            saveStateNow("2순위 완공 · 저장됨");
           }
         }
       }
@@ -2420,6 +2509,7 @@
                 description: `3순위 세계 100대 기업 완공 (${c.country} · ${c.city} · ${c.sector})`
               }
             });
+            saveStateNow(`기업 #${c.rank} 완공 · 저장됨`);
           }
         }
       }
@@ -2451,6 +2541,7 @@
                 description: `4순위 세계 100대 대학 완공 (${u.country} · ${u.city} · ${u.focus})`
               }
             });
+            saveStateNow(`대학 #${u.rank} 완공 · 저장됨`);
           }
         }
       }
@@ -2619,16 +2710,21 @@
         </button>
       `).join("");
 
-      // Selected Agent Detail
+      // Selected Agent Detail (with AI Passport, Economy & Long-Term Memory)
       const ag = state.agents.find((a) => a.id === state.selectedAgentId) || state.agents[0];
       if (ag) {
+        const passport = ag.passport_id || "JEP-CORE";
+        const credits = typeof ag.credits === "number" ? ag.credits : 200;
+        const rep = typeof ag.reputation === "number" ? ag.reputation : 60;
+        const streak = typeof ag.attendance_streak === "number" ? ag.attendance_streak : 1;
+        const relCount = ag.relationships ? Object.keys(ag.relationships).length : 0;
         $("selectedDetailCard").innerHTML = `
           <div class="detail-header">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
               <span class="color-dot" style="width:12px;height:12px;background:${escapeHtml(ag.color)};box-shadow:0 0 10px ${escapeHtml(ag.color)}"></span>
               <div class="detail-name">${escapeHtml(ag.name)}</div>
             </div>
-            <span class="badge">${escapeHtml(ag.role)}</span>
+            <span class="badge" title="AI 신분증 번호">🪪 ${escapeHtml(passport)}</span>
           </div>
           <div class="meta-grid">
             <div class="meta-box">
@@ -2636,27 +2732,107 @@
               <div class="meta-val">${ag.lat.toFixed(4)}, ${ag.lon.toFixed(4)}</div>
             </div>
             <div class="meta-box">
-              <div class="meta-label">기준 도시</div>
-              <div class="meta-val">${escapeHtml(ag.home_city)}</div>
+              <div class="meta-label">기준 도시 · 역할</div>
+              <div class="meta-val">${escapeHtml(ag.home_city)} · ${escapeHtml(ag.role_label)}</div>
             </div>
             <div class="meta-box">
-              <div class="meta-label">역할</div>
-              <div class="meta-val">${escapeHtml(ag.role_label)}</div>
+              <div class="meta-label">경제 · 평판 · 출석</div>
+              <div class="meta-val" style="color:#fde68a;">💰 ${credits.toLocaleString()} JEC · ⭐ ${rep} · 🔥 ${streak}회</div>
             </div>
             <div class="meta-box">
-              <div class="meta-label">상태 · 에너지 ${ag.energy}%</div>
+              <div class="meta-label">상태 · 에너지 ${ag.energy}% · 관계 ${relCount}명</div>
               <div class="meta-val">${escapeHtml(ag.status)}</div>
               <div class="energy-bar-wrap"><div class="energy-bar-fill" style="width:${ag.energy}%"></div></div>
             </div>
           </div>
         `;
 
-        $("selectedMemoryList").innerHTML = ag.memories.map((m, idx) => `
+        const ltmList = Array.isArray(ag.long_term_memory) ? ag.long_term_memory.slice(0, 6) : [];
+        const ltmHtml = ltmList.map((m) => `
+          <div class="log-entry" style="border-color:rgba(167,139,250,0.4);">
+            <div class="log-entry-head"><span style="color:#c4b5fd;">🧠 장기 기억 · ${escapeHtml(m.kind || "milestone")}</span><span>${escapeHtml(m.date || "")}</span></div>
+            <div>${escapeHtml(m.summary || "")}</div>
+          </div>
+        `).join("");
+        const shortHtml = (ag.memories || []).map((m, idx) => `
           <div class="log-entry">
             <div class="log-entry-head"><span>MEMORY #${ag.memories.length - idx}</span><span>${escapeHtml(ag.id)}</span></div>
             <div>${escapeHtml(m)}</div>
           </div>
         `).join("");
+        $("selectedMemoryList").innerHTML = ltmHtml + shortHtml;
+      }
+
+      // News, Economy, World Clock & Security Tab (#tab-news)
+      if ($("worldClockCard")) {
+        const wc = state.world_clock || { world_day: 1, season: "봄 (Spring)", active_event: { title: "24시간 자율 협업 가동", bonus: "협업 시 +15 JEC" }, global_weather: {} };
+        const weatherChips = Object.entries(wc.global_weather || {}).map(([city, cond]) =>
+          `<span class="badge" style="font-size:10px;">${escapeHtml(city)} ${escapeHtml(cond)}</span>`
+        ).join(" ");
+        $("worldClockCard").innerHTML = `
+          <div class="card-title">
+            <span>🌍 24시간 월드 시계 · Day ${wc.world_day || 1}</span>
+            <span class="badge">${escapeHtml(wc.season || "봄")}</span>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#fde68a;margin-bottom:4px;">🎉 ${escapeHtml(wc.active_event?.title || "24시간 자율 진화")}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">${escapeHtml(wc.active_event?.bonus || "")}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">${weatherChips || '<span class="badge">글로벌 날씨 동기화 대기</span>'}</div>
+        `;
+      }
+      if ($("popularAgentsList")) {
+        const ranked = (Array.isArray(state.election_board) && state.election_board.length)
+          ? state.election_board
+          : [...state.agents].sort((a, b) => (b.reputation || 0) - (a.reputation || 0)).map((a, idx) => ({
+              rank: idx + 1, agent_id: a.id, name: a.name, passport_id: a.passport_id || "JEP-CORE",
+              reputation: a.reputation || 60, credits: a.credits || 200, attendance_streak: a.attendance_streak || 1
+            }));
+        $("popularAgentsList").innerHTML = ranked.slice(0, 7).map((r) => `
+          <div class="log-entry" style="padding:6px 9px;">
+            <div class="log-entry-head">
+              <span style="color:#f8fafc;font-weight:700;">#${r.rank} ${escapeHtml(String(r.name || r.agent_id).split(" (")[0])} <span style="color:#7dd3fc;font-weight:400;">(${escapeHtml(r.passport_id || "JEP")})</span></span>
+              <span style="color:#fde68a;">⭐${r.reputation} · 💰${r.credits} JEC</span>
+            </div>
+            <div style="font-size:10px;color:var(--text-muted);">출석 ${r.attendance_streak || 1}회 · 차기 대통령 종합 ${r.composite_score || "-"}점</div>
+          </div>
+        `).join("");
+      }
+      if ($("newsBulletinList")) {
+        const bulletins = (state.news_digest && Array.isArray(state.news_digest.bulletins) && state.news_digest.bulletins.length)
+          ? state.news_digest.bulletins
+          : state.actionLogs.slice(0, 8).map((l) => ({
+              timestamp: l.timestamp,
+              agent_id: l.agent_id,
+              action: l.action,
+              summary: l.payload?.message || l.payload?.name || l.payload?.reason || l.payload?.title || ""
+            }));
+        $("newsBulletinList").innerHTML = bulletins.length === 0
+          ? `<div class="log-entry" style="color:var(--text-muted);font-size:11px;">아직 생성된 뉴스 속보가 없습니다.</div>`
+          : bulletins.slice(0, 8).map((b) => `
+              <div class="log-entry" style="padding:6px 9px;">
+                <div class="log-entry-head"><span style="color:#38bdf8;">[${escapeHtml(b.action)}] ${escapeHtml(b.agent_id)}</span><span>${escapeHtml(formatKstTime(b.timestamp))}</span></div>
+                <div style="font-size:11px;color:#e2e8f0;">${escapeHtml(b.summary)}</div>
+              </div>
+            `).join("");
+      }
+      if ($("economyTxList")) {
+        const econ = state.economy || { treasury_credits: 100000, total_distributed: 0, recent_transactions: [] };
+        const sec = state.security || { blocked_count: 0, rate_limit_max_actions: 3, rate_limit_window_minutes: 60 };
+        if ($("economyTreasuryBadge")) {
+          $("economyTreasuryBadge").textContent = `국고 ${Number(econ.treasury_credits || 0).toLocaleString()} JEC`;
+        }
+        const secBanner = `
+          <div class="log-entry" style="border-color:rgba(52,211,153,0.42);padding:6px 9px;">
+            <div class="log-entry-head"><span style="color:#34d399;">🛡️ 보안 방화벽 · 도배 차단</span><span>차단 ${sec.blocked_count || 0}건</span></div>
+            <div style="font-size:10px;color:var(--text-muted);">60분당 최대 ${sec.rate_limit_max_actions || 3}회 · AI 신분증 사칭 방지 · 최근 24개 스냅샷 자동 백업</div>
+          </div>
+        `;
+        const txs = (econ.recent_transactions || []).slice(0, 6).map((t) => `
+          <div class="log-entry" style="padding:6px 9px;">
+            <div class="log-entry-head"><span style="color:#fde68a;">+${t.credits_delta} JEC · ⭐+${t.reputation_delta}</span><span>${escapeHtml(t.agent_id)}</span></div>
+            <div style="font-size:10px;color:#cbd5e1;">${escapeHtml(t.reason)} (잔액 ${t.balance_after} JEC)</div>
+          </div>
+        `).join("");
+        $("economyTxList").innerHTML = secBanner + (txs || `<div class="log-entry" style="font-size:11px;color:var(--text-muted);">다음 24H 서버 틱부터 JEC 보상 거래가 기록됩니다.</div>`);
       }
 
       // JSON Logs Feed
@@ -2990,6 +3166,12 @@
         $("inviteModal").classList.add("open");
       });
       $("dashExportStateBtn").addEventListener("click", exportStateJson);
+      $("dashImportStateBtn").addEventListener("click", () => $("dashImportFileInput").click());
+      $("dashImportFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importStateJsonFile(file);
+        e.target.value = "";
+      });
       const resetConfirmModal = $("resetConfirmModal");
       $("dashResetStateBtn").addEventListener("click", () => resetConfirmModal.classList.add("open"));
       $("closeResetModalBtn").addEventListener("click", () => resetConfirmModal.classList.remove("open"));
@@ -3000,6 +3182,10 @@
         resetAllState();
       });
       window.addEventListener("beforeunload", () => saveStateNow("저장됨 · 방금"));
+      window.addEventListener("pagehide", () => saveStateNow("저장됨 · 방금"));
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveStateNow("저장됨 · 방금");
+      });
 
       // Constitution Modal
       const constitutionModal = $("constitutionModal");
@@ -3128,19 +3314,22 @@
       });
     }
 
-    // ----- 9. Init & 24/7 Live World State Sync -----
+    // ----- 9. Init & 24/7 Live World State Sync (Strictly Merge-Forward) -----
     async function hydrateFromWorldState(silent) {
       try {
         const res = await fetch("./data/world_state.json?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const remote = await res.json();
         if (!remote || !Array.isArray(remote.agents) || !remote.agents.length) return;
+
         if (!hasLocalSavedState) {
           state.agents = remote.agents.map((a) => ({
             ...a,
             target_lat: typeof a.target_lat === "number" ? a.target_lat : a.lat,
             target_lon: typeof a.target_lon === "number" ? a.target_lon : a.lon,
             memories: Array.isArray(a.memories) ? a.memories : [],
+            long_term_memory: Array.isArray(a.long_term_memory) ? a.long_term_memory : [],
+            relationships: a.relationships && typeof a.relationships === "object" ? a.relationships : {},
             chatBubble: a.chatBubble || null
           }));
           if (Array.isArray(remote.landmarks) && remote.landmarks.length) state.landmarks = remote.landmarks;
@@ -3148,15 +3337,41 @@
           if (Array.isArray(remote.constitution) && remote.constitution.length) state.constitution = remote.constitution;
           if (Array.isArray(remote.action_logs) && remote.action_logs.length) state.actionLogs = remote.action_logs.slice(0, 80);
         } else {
+          const localById = new Map(state.agents.map((a) => [a.id, a]));
           for (const ra of remote.agents) {
-            if (!state.agents.some((a) => a.id === ra.id)) {
+            const existing = localById.get(ra.id);
+            if (!existing) {
               state.agents.push({
                 ...ra,
                 target_lat: typeof ra.target_lat === "number" ? ra.target_lat : ra.lat,
                 target_lon: typeof ra.target_lon === "number" ? ra.target_lon : ra.lon,
                 memories: Array.isArray(ra.memories) ? ra.memories : [],
+                long_term_memory: Array.isArray(ra.long_term_memory) ? ra.long_term_memory : [],
+                relationships: ra.relationships && typeof ra.relationships === "object" ? ra.relationships : {},
                 chatBubble: null
               });
+            } else {
+              // Merge 10-pillar server telemetry without wiping local positions/memories
+              if (ra.passport_id) existing.passport_id = ra.passport_id;
+              if (ra.verified) existing.verified = ra.verified;
+              if (typeof ra.credits === "number") existing.credits = Math.max(existing.credits || 0, ra.credits);
+              if (typeof ra.reputation === "number") existing.reputation = Math.max(existing.reputation || 0, ra.reputation);
+              if (typeof ra.attendance_streak === "number") existing.attendance_streak = Math.max(existing.attendance_streak || 0, ra.attendance_streak);
+              if (Array.isArray(ra.long_term_memory) && ra.long_term_memory.length) {
+                const seenLtm = new Set((existing.long_term_memory || []).map((x) => x.timestamp + "|" + x.summary));
+                const mergedLtm = [...(existing.long_term_memory || [])];
+                for (const m of ra.long_term_memory) {
+                  const k = m.timestamp + "|" + m.summary;
+                  if (!seenLtm.has(k)) {
+                    seenLtm.add(k);
+                    mergedLtm.push(m);
+                  }
+                }
+                existing.long_term_memory = mergedLtm.slice(0, 30);
+              }
+              if (ra.relationships && typeof ra.relationships === "object") {
+                existing.relationships = { ...(existing.relationships || {}), ...ra.relationships };
+              }
             }
           }
           if (Array.isArray(remote.landmarks)) {
@@ -3164,19 +3379,49 @@
               if (!state.landmarks.some((l) => l.id === rl.id)) state.landmarks.push(rl);
             }
           }
-          if (Array.isArray(remote.constitution)) {
-            for (const rc of remote.constitution) {
-              if (!state.constitution.some((c) => c.article === rc.article)) state.constitution.push(rc);
+          if (Array.isArray(remote.rules)) {
+            for (const rr of remote.rules) {
+              if (!state.rules.some((r) => r.id === rr.id || r.title === rr.title)) state.rules.push(rr);
             }
           }
+          if (Array.isArray(remote.constitution)) {
+            for (const rc of remote.constitution) {
+              const exC = state.constitution.find((c) => c.article === rc.article);
+              if (!exC) state.constitution.push(rc);
+              else {
+                exC.votes_for = Math.max(exC.votes_for || 0, rc.votes_for || 0);
+                exC.votes_against = Math.max(exC.votes_against || 0, rc.votes_against || 0);
+                if (rc.status === "adopted") exC.status = "adopted";
+              }
+            }
+          }
+          if (Array.isArray(remote.action_logs) && remote.action_logs.length) {
+            const seenLogs = new Set(state.actionLogs.map((l) => `${l.timestamp}|${l.agent_id}|${l.action}`));
+            for (const rl of remote.action_logs) {
+              const k = `${rl.timestamp}|${rl.agent_id}|${rl.action}`;
+              if (!seenLogs.has(k)) {
+                seenLogs.add(k);
+                state.actionLogs.push(rl);
+              }
+            }
+            state.actionLogs.sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
+            state.actionLogs = state.actionLogs.slice(0, 80);
+          }
         }
+
         if (remote.president && typeof remote.president === "object") state.president = remote.president;
+        if (remote.economy && typeof remote.economy === "object") state.economy = remote.economy;
+        if (remote.world_clock && typeof remote.world_clock === "object") state.world_clock = remote.world_clock;
+        if (remote.news_digest && typeof remote.news_digest === "object") state.news_digest = remote.news_digest;
+        if (Array.isArray(remote.election_board)) state.election_board = remote.election_board;
+        if (remote.security && typeof remote.security === "object") state.security = remote.security;
+
         const hubQueue = Array.isArray(remote.buildQueue) ? remote.buildQueue.find((q) => Array.isArray(q.hubs)) : null;
         if (hubQueue && hubQueue.hubs.length) {
           const byHubId = new Map(state.cyberHubs.map((h) => [h.id, h]));
           state.cyberHubs = hubQueue.hubs.map((rh) => {
             const prev = byHubId.get(rh.id);
-            if (prev && (prev.progress || 0) > (rh.progress || 0)) return prev;
+            if (prev && (prev.progress || 0) >= (rh.progress || 0)) return prev;
             return { ...rh };
           });
         }
@@ -3188,7 +3433,7 @@
             const byId = new Map(state.topCompanies.map((c) => [c.id, c]));
             state.topCompanies = corpQueue.companies.map((rc) => {
               const prev = byId.get(rc.id);
-              if (prev && (prev.progress || 0) > (rc.progress || 0)) return prev;
+              if (prev && (prev.progress || 0) >= (rc.progress || 0)) return prev;
               return { ...rc };
             });
           }
@@ -3201,7 +3446,7 @@
             const byId = new Map(state.topUniversities.map((u) => [u.id, u]));
             state.topUniversities = univQueue.universities.map((ru) => {
               const prev = byId.get(ru.id);
-              if (prev && (prev.progress || 0) > (ru.progress || 0)) return prev;
+              if (prev && (prev.progress || 0) >= (ru.progress || 0)) return prev;
               return { ...ru };
             });
           }
@@ -3223,7 +3468,7 @@
           state.onDashRefresh();
         }
         if (!silent && state.remoteMeta.tick_count > 0) {
-          showToast(`24시간 무인 월드 동기화 완료 (틱 #${state.remoteMeta.tick_count} · 주민 ${state.agents.length}명)`);
+          showToast(`24시간 공용 DB 동기화 완료 (틱 #${state.remoteMeta.tick_count} · Day ${state.world_clock?.world_day || 1})`);
         }
       } catch (_) {}
     }
@@ -3232,14 +3477,14 @@
     const SEED_CONSTITUTION = JSON.parse(JSON.stringify(state.constitution));
     resizeCanvas();
     bindEvents();
-    const hasLocalSavedState = loadSavedState();
+    hasLocalSavedState = loadSavedState();
     if (!hasLocalSavedState) {
       applyAction({
         agent_id: "gemini-core",
         action: "speak",
         payload: {
           target_agent_id: "muse-curator",
-          message: "Jarvis Earth v1 온라인! 파리-세종 협업 루프 연결 완료."
+          message: "Jarvis Earth v2 온라인! 파리-세종 협업 루프 연결 완료."
         }
       }, false);
       applyAction({

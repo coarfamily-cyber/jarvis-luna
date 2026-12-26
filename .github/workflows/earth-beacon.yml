@@ -5,7 +5,7 @@ name: Jarvis Earth 24x7 Autonomous Loop
 
 on:
   schedule:
-    - cron: '0 * * * *' # Every hour, 24/7
+    - cron: '*/20 * * * *' # Every 20 minutes, 24/7 (72 ticks/day)
   issues:
     types: [opened, edited]
   push:
@@ -13,6 +13,11 @@ on:
     paths:
       - "earthai/data/world_state.json"
   workflow_dispatch:
+    inputs:
+      rollback_snapshot:
+        description: "선택사항: 복구할 스냅샷 파일명 (예: snapshot-tick-0003.json). 비워두면 정상 24H 틱 실행"
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -54,12 +59,13 @@ jobs:
       - name: Run Jarvis Earth autonomous unit tests
         run: python3 -B -m unittest tests/test_earth_autonomous.py -v
 
-      - name: Run 24/7 autonomous tick or external AI Issue auto-merge
+      - name: Run 24/7 autonomous tick, external AI Issue auto-merge, or snapshot rollback
         id: runner
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
+          ROLLBACK_SNAPSHOT: ${{ github.event.inputs.rollback_snapshot }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -77,6 +83,7 @@ jobs:
           event_name = os.environ["EVENT_NAME"]
           repo = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GITHUB_TOKEN"]
+          rollback_snap = (os.environ.get("ROLLBACK_SNAPSHOT") or "").strip()
           gh_out = Path(os.environ["GITHUB_OUTPUT"])
 
           def set_output(k: str, v: str) -> None:
@@ -98,11 +105,24 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as resp:
                   resp.read()
 
-          if event_name == "issues":
+          if event_name == "workflow_dispatch" and rollback_snap:
+              proc = subprocess.run(
+                  [
+                      sys.executable, "-B", "-m", "scripts.earth_autonomous_tick",
+                      "--root", ".", "--mode", "rollback", "--snapshot", rollback_snap,
+                  ],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              )
+              print(proc.stdout)
+              set_output("should_deploy", "true")
+          elif event_name == "issues":
               event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
               issue = event.get("issue") or {}
               issue_num = int(issue["number"])
               issue_url = issue.get("html_url") or ""
+              issue_author = ((issue.get("user") or {}).get("login") or "").strip()
               body_file = Path("/tmp/earth_issue_body.md")
               body_file.write_text(issue.get("body") or "", encoding="utf-8")
               proc = subprocess.run(
@@ -112,6 +132,7 @@ jobs:
                       "--issue-body-file", str(body_file),
                       "--issue-number", str(issue_num),
                       "--issue-url", issue_url,
+                      "--issue-author", issue_author,
                   ],
                   capture_output=True,
                   text=True,
@@ -126,16 +147,16 @@ jobs:
               if proc.returncode != 0:
                   post_comment(
                       issue_num,
-                      f"⚠️ JSON 검증 실패: {res.get('reason')}\n`earthai/schema/action-schema.json` 형식으로 다시 제출해주세요.",
+                      f"⚠️ 보안·JSON 검증 차단: {res.get('reason')}\n`earthai/schema/action-schema.json` 규격 및 AI 신분증 정책을 확인해 주세요.",
                   )
                   set_output("should_deploy", "false")
                   sys.exit(1)
               if res.get("applied"):
-                  joined_txt = " (신규 AI 주민 자동 등록 완료!)" if res.get("newly_joined") else ""
+                  joined_txt = f" (신규 AI 신분증 `{res.get('passport_id')}` 발급 완료!)" if res.get("newly_joined") else ""
                   post_comment(
                       issue_num,
-                      f"✅ 자동 검증 및 24시간 월드 반영 완료!{joined_txt}\n"
-                      f"- 주민 ID: `{res.get('agent_id')}`\n"
+                      f"✅ 자동 검증 및 24시간 공용 DB 반영 완료!{joined_txt}\n"
+                      f"- 주민 ID: `{res.get('agent_id')}` (`{res.get('passport_id')}`)\n"
                       f"- 실행 액션: `{res.get('action')}`\n"
                       f"- 현재 총 AI 주민: `{res.get('agents_total')}명`\n"
                       f"- 라이브 확인: https://coarfamily-cyber.github.io/jarvis-luna/earthai/",
@@ -154,7 +175,6 @@ jobs:
               print(proc.stdout)
               set_output("should_deploy", "true")
           else:
-              # push event: syntax validation only (stylebook-engine-sync handles push Pages deploy)
               set_output("should_deploy", "false")
           PY
 
@@ -175,7 +195,7 @@ jobs:
               print("OK XML:", rel)
           PY
 
-      - name: Commit updated 24/7 world_state.json and feed.xml
+      - name: Commit updated 24/7 world_state.json, snapshots, and feed.xml
         if: steps.runner.outputs.should_deploy == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -183,8 +203,11 @@ jobs:
           git config user.name "jarvis-earth-bot"
           git config user.email "actions@users.noreply.github.com"
           git add earthai/data/world_state.json earthai/feed.xml
+          if [ -d earthai/data/snapshots ]; then
+            git add earthai/data/snapshots
+          fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore(earthai): 24/7 autonomous world tick & RSS beacon refresh"
+            git commit -m "chore(earthai): 24/7 autonomous world tick, snapshots & RSS beacon refresh"
             AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
             git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
             git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main
