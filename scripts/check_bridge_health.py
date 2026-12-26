@@ -112,11 +112,51 @@ def check_bridge_health(
         except Exception as exc:  # noqa: BLE001
             issues.append(f"invalid JSON in {brand_sources_path.name}: {exc}")
 
+
+    # Optional 15th-team styling_rules.json validation (when present in export_dir)
+    styling_path = export_dir / "styling_rules.json"
+    styling_count = 0
+    formula_count = 0
+    if styling_path.is_file():
+        try:
+            sr = json.loads(styling_path.read_text(encoding="utf-8"))
+            for key in ("schemaVersion", "updatedAt", "team", "totalCollected", "stylingArticles", "verifiedFormulas"):
+                if key not in sr:
+                    issues.append(f"styling_rules.json missing required key '{key}'")
+            arts = sr.get("stylingArticles") or []
+            forms = sr.get("verifiedFormulas") or []
+            if not isinstance(arts, list) or not isinstance(forms, list):
+                issues.append("styling_rules.json lists must be arrays")
+            else:
+                styling_count = len(arts)
+                formula_count = len(forms)
+                seen_sr: set[str] = set()
+                for idx, a in enumerate(arts):
+                    u = a.get("url")
+                    if not _is_http_url(u):
+                        issues.append(f"styling_rules.stylingArticles[{idx}] invalid URL: {u!r}")
+                        continue
+                    nu = _norm_url(u)
+                    if nu in seen_sr:
+                        dup_count += 1
+                        issues.append(f"duplicate URL in styling_rules: {nu}")
+                    seen_sr.add(nu)
+                for idx, fm in enumerate(forms):
+                    org = fm.get("origin")
+                    if org not in ("baseline_rule", "extracted_from_article"):
+                        issues.append(f"styling_rules.verifiedFormulas[{idx}] invalid origin: {org!r}")
+                    if org == "extracted_from_article" and not _is_http_url(fm.get("sourceUrl")):
+                        issues.append(f"styling_rules.verifiedFormulas[{idx}] missing valid sourceUrl")
+        except Exception as exc:  # noqa: BLE001
+            issues.append(f"invalid JSON in {styling_path.name}: {exc}")
+
     return {
         "passed": len(issues) == 0,
         "hair_items": hair_count,
         "brand_updates": brand_count,
         "youtube_updates": yt_count,
+        "styling_articles": styling_count,
+        "verified_formulas": formula_count,
         "duplicate_urls": dup_count,
         "invalid_youtube_channels": yt_channel_issues,
         "issues": issues,

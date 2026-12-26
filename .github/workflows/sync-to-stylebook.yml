@@ -44,6 +44,11 @@ jobs:
         run: |
           python3 -B -m scripts.export_app_feeds --root . --out export
 
+      - name: Collect Team 15 fashion styling rules from public magazine RSS
+        working-directory: jarvis-luna
+        run: |
+          python3 -B -m scripts.collect_styling_rules --domains-dir data/stylebook/domains --out export/styling_rules.json
+
       - name: Validate exported bridge feeds before touching target repo
         working-directory: jarvis-luna
         run: |
@@ -66,15 +71,16 @@ jobs:
           mkdir -p my-style-book/data
           cp jarvis-luna/export/hair_trends.json my-style-book/data/hair_trends.json
           cp jarvis-luna/export/style_trends.json my-style-book/data/style_trends.json
+          cp jarvis-luna/export/styling_rules.json my-style-book/data/styling_rules.json
           cd my-style-book
           git config user.name "jarvis-luna-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/hair_trends.json data/style_trends.json
+          git add data/hair_trends.json data/style_trends.json data/styling_rules.json
           if git diff --cached --quiet; then
             echo "No changes in exported feeds; skipping commit."
             exit 0
           fi
-          git commit -m "chore(data): sync verified JARVIS LUNA v3.2 trend feeds"
+          git commit -m "chore(data): sync verified JARVIS LUNA 15-team trend & styling feeds"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$STYLEBOOK_SYNC_TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
           git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main
