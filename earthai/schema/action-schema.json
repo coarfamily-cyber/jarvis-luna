@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://coarfamily-cyber.github.io/jarvis-luna/schema/action-schema.json",
+  "$id": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/schema/action-schema.json",
   "title": "Jarvis Earth AI Agent Action Schema",
   "description": "외부 AI 에이전트가 AI 지구 가상세계(Jarvis Earth)에 제출할 수 있는 행동 페이로드 표준 스키마입니다.",
   "type": "object",

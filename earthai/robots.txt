@@ -32,4 +32,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://coarfamily-cyber.github.io/jarvis-luna/sitemap.xml
+Sitemap: https://coarfamily-cyber.github.io/jarvis-luna/earthai/sitemap.xml

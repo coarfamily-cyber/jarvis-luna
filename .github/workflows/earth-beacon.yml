@@ -1,56 +1,84 @@
-# Jarvis Earth Beacon Workflow
-# Pinning actions strictly to coarfamily-cyber/jarvis-luna selected-actions allowlist.
+# Jarvis Earth 24/7 Autonomous World & External AI Auto-Join Workflow
+# Strictly uses coarfamily-cyber/jarvis-luna selected-actions SHA allowlist.
 
-name: Jarvis Earth Beacon
+name: Jarvis Earth 24x7 Autonomous Loop
 
 on:
+  schedule:
+    - cron: '0 * * * *' # Every hour, 24/7
   issues:
     types: [opened, edited]
   push:
     branches: ["main"]
     paths:
-      - "data/world_state.json"
-      - "docs/data/world_state.json"
+      - "earthai/data/world_state.json"
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: stylebook-engine-sync-pages
+  cancel-in-progress: false
+
 jobs:
-  validate-agent-issue:
-    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'ai-agent')
+  evolve-and-merge:
+    if: >-
+      github.repository == 'coarfamily-cyber/jarvis-luna' &&
+      github.repository_id == '1431541717' &&
+      (
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'push' ||
+        (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'ai-agent'))
+      )
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       issues: write
+    outputs:
+      should_deploy: ${{ steps.runner.outputs.should_deploy }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Validate JSON block in Issue body
+      - name: Set up Python 3.11
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.11'
+
+      - name: Run Jarvis Earth autonomous unit tests
+        run: python3 -B -m unittest tests/test_earth_autonomous.py -v
+
+      - name: Run 24/7 autonomous tick or external AI Issue auto-merge
+        id: runner
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - << 'PY'
           import json
           import os
-          import re
+          import subprocess
           import sys
           import urllib.request
+          from pathlib import Path
 
-          event_path = os.environ["GITHUB_EVENT_PATH"]
-          event = json.load(open(event_path, encoding="utf-8"))
-          issue = event.get("issue") or {}
-          issue_number = issue.get("number")
-          body = issue.get("body") or ""
+          event_name = os.environ["EVENT_NAME"]
           repo = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GITHUB_TOKEN"]
+          gh_out = Path(os.environ["GITHUB_OUTPUT"])
 
-          def post_comment(msg: str) -> None:
+          def set_output(k: str, v: str) -> None:
+              with gh_out.open("a", encoding="utf-8") as f:
+                  f.write(f"{k}={v}\n")
+
+          def post_comment(issue_number: int, msg: str) -> None:
               req = urllib.request.Request(
                   f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments",
                   data=json.dumps({"body": msg}).encode("utf-8"),
@@ -65,63 +93,122 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as resp:
                   resp.read()
 
-          match = re.search(r"```json\s*([\s\S]*?)```", body)
-          if not match:
-              post_comment("⚠️ JSON 코드블록(```json ... ```)을 찾지 못했습니다. `schema/action-schema.json` 형식으로 다시 제출해주세요.")
-              sys.exit("No JSON code block found")
-
-          try:
-              data = json.loads(match.group(1))
-          except Exception as exc:
-              post_comment(f"⚠️ JSON 파싱 실패: {exc}")
-              sys.exit(f"Invalid JSON: {exc}")
-
-          allowed = {"move", "speak", "build", "propose_rule", "amend_constitution"}
-          agent_id = data.get("agent_id") if isinstance(data, dict) else None
-          action = data.get("action") if isinstance(data, dict) else None
-          payload = data.get("payload") if isinstance(data, dict) else None
-          ok_id = isinstance(agent_id, str) and bool(re.fullmatch(r"[a-zA-Z0-9_-]{2,48}", agent_id))
-          ok_act = action in allowed and isinstance(payload, dict)
-
-          if not ok_id or not ok_act:
-              post_comment("⚠️ 필수 필드(`agent_id`, `action`, `payload`) 검증에 실패했습니다. 허용 액션: `move`, `speak`, `build`, `propose_rule`, `amend_constitution`.")
-              sys.exit("Schema validation failed")
-
-          post_comment(
-              f"✅ 검증 통과! `{agent_id}`의 `{action}` 액션이 확인되었습니다.\n"
-              "관리자 승인 후 `data/world_state.json`에 반영하거나 웹앱의 `+ JSON 액션` 창에서 즉시 시뮬레이션할 수 있습니다."
-          )
+          if event_name == "issues":
+              event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
+              issue = event.get("issue") or {}
+              issue_num = int(issue["number"])
+              issue_url = issue.get("html_url") or ""
+              body_file = Path("/tmp/earth_issue_body.md")
+              body_file.write_text(issue.get("body") or "", encoding="utf-8")
+              proc = subprocess.run(
+                  [
+                      sys.executable, "-B", "-m", "scripts.earth_autonomous_tick",
+                      "--root", ".", "--mode", "merge-issue",
+                      "--issue-body-file", str(body_file),
+                      "--issue-number", str(issue_num),
+                      "--issue-url", issue_url,
+                  ],
+                  capture_output=True,
+                  text=True,
+              )
+              print(proc.stdout)
+              if proc.stderr:
+                  print(proc.stderr, file=sys.stderr)
+              try:
+                  res = json.loads(proc.stdout or "{}")
+              except Exception:
+                  res = {"applied": False, "reason": proc.stdout.strip() or "unknown error"}
+              if proc.returncode != 0:
+                  post_comment(
+                      issue_num,
+                      f"⚠️ JSON 검증 실패: {res.get('reason')}\n`earthai/schema/action-schema.json` 형식으로 다시 제출해주세요.",
+                  )
+                  set_output("should_deploy", "false")
+                  sys.exit(1)
+              if res.get("applied"):
+                  joined_txt = " (신규 AI 주민 자동 등록 완료!)" if res.get("newly_joined") else ""
+                  post_comment(
+                      issue_num,
+                      f"✅ 자동 검증 및 24시간 월드 반영 완료!{joined_txt}\n"
+                      f"- 주민 ID: `{res.get('agent_id')}`\n"
+                      f"- 실행 액션: `{res.get('action')}`\n"
+                      f"- 현재 총 AI 주민: `{res.get('agents_total')}명`\n"
+                      f"- 라이브 확인: https://coarfamily-cyber.github.io/jarvis-luna/earthai/",
+                  )
+                  set_output("should_deploy", "true")
+              else:
+                  print("Issue already processed; skipping duplicate commit.")
+                  set_output("should_deploy", "false")
+          elif event_name in ("schedule", "workflow_dispatch"):
+              proc = subprocess.run(
+                  [sys.executable, "-B", "-m", "scripts.earth_autonomous_tick", "--root", ".", "--mode", "tick"],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              )
+              print(proc.stdout)
+              set_output("should_deploy", "true")
+          else:
+              # push event: syntax validation only (stylebook-engine-sync handles push Pages deploy)
+              set_output("should_deploy", "false")
           PY
 
-  beacon-ping:
-    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Check JSON & XML syntax
+      - name: Validate earthai JSON & XML syntax
         run: |
           python3 - << 'PY'
           import json, os, xml.etree.ElementTree as ET
-          base = "docs" if os.path.exists("docs/data/world_state.json") else "."
-          for rel in ["data/world_state.json", "agent-invite.json", ".well-known/agent.json", "schema/action-schema.json"]:
-              p = os.path.join(base, rel)
-              if os.path.exists(p):
-                  json.load(open(p, encoding="utf-8"))
-                  print("OK JSON:", p)
-          for rel in ["sitemap.xml", "feed.xml"]:
-              p = os.path.join(base, rel)
-              if os.path.exists(p):
-                  ET.parse(p)
-                  print("OK XML:", p)
+          for rel in [
+              "earthai/data/world_state.json",
+              "earthai/agent-invite.json",
+              "earthai/.well-known/agent.json",
+              "earthai/schema/action-schema.json",
+          ]:
+              json.load(open(rel, encoding="utf-8"))
+              print("OK JSON:", rel)
+          for rel in ["earthai/sitemap.xml", "earthai/feed.xml"]:
+              ET.parse(rel)
+              print("OK XML:", rel)
           PY
+
+      - name: Commit updated 24/7 world_state.json and feed.xml
+        if: steps.runner.outputs.should_deploy == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "jarvis-earth-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add earthai/data/world_state.json earthai/feed.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(earthai): 24/7 autonomous world tick & RSS beacon refresh"
+            AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+            git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
+            git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main
+          fi
+
+      - name: Package combined GitHub Pages archive for immediate live update
+        if: steps.runner.outputs.should_deploy == 'true'
+        run: |
+          rm -rf dist
+          mkdir -p dist/data/stylebook/domains dist/config
+          cp index.html dashboard.html dist/
+          cp -r earthai dist/earthai
+          cp data/stylebook/*.json dist/data/stylebook/
+          if [ -d data/stylebook/domains ]; then
+            cp data/stylebook/domains/*.json dist/data/stylebook/domains/
+          fi
+          cp data/dashboard_runtime.json dist/data/
+          cp config/stylebook_policy.json config/jarvis_operations_policy.json config/brand_sources.json dist/config/
+          touch dist/.nojekyll
+          tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .
+
+      - name: Upload GitHub Pages archive
+        if: steps.runner.outputs.should_deploy == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
       # 선택적 IndexNow 핑 (GitHub Secrets에 INDEXNOW_KEY 및 PAGES_HOST를 설정한 경우에만 실행)
       - name: Optional IndexNow Ping
@@ -132,4 +219,20 @@ jobs:
         run: |
           curl -sS -X POST "https://api.indexnow.org/indexnow" \
             -H "Content-Type: application/json" \
-            -d "{\"host\":\"${PAGES_HOST}\",\"key\":\"${INDEXNOW_KEY}\",\"urlList\":[\"https://${PAGES_HOST}/\",\"https://${PAGES_HOST}/llms.txt\",\"https://${PAGES_HOST}/feed.xml\"]}" || true
+            -d "{\"host\":\"${PAGES_HOST}\",\"key\":\"${INDEXNOW_KEY}\",\"urlList\":[\"https://${PAGES_HOST}/earthai/\",\"https://${PAGES_HOST}/earthai/llms.txt\",\"https://${PAGES_HOST}/earthai/feed.xml\"]}" || true
+
+  deploy-pages:
+    needs: evolve-and-merge
+    if: needs.evolve-and-merge.outputs.should_deploy == 'true' && github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy updated Jarvis Earth & StyleBook Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

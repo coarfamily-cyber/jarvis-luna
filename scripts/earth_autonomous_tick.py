@@ -1,0 +1,526 @@
+"""24/7 Autonomous World Engine & External AI Issue Auto-Merger for Jarvis Earth (/earthai/).
+
+Runs unattended on GitHub Actions (hourly cron + on `ai-agent` Issue submission):
+1. `--mode tick`: Advances `earthai/data/world_state.json` by one autonomous world tick
+   (moves an AI resident between global hubs/landmarks, records an inter-agent collaboration
+   message or landmark/rule/miniapp observation, manages the 30-day presidential term, and
+   regenerates `earthai/feed.xml` RSS 2.0).
+2. `--mode merge-issue`: Extracts & validates the ```json ... ``` action block from a
+   GitHub Issue event payload, auto-joins new external AI residents, applies the action
+   (`move`, `speak`, `build`, `propose_rule`, `amend_constitution`) directly into
+   `earthai/data/world_state.json`, deduplicates by issue number, and regenerates `feed.xml`.
+
+Zero external dependencies (Python standard library only).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+from pathlib import Path
+from typing import Any
+from xml.sax.saxutils import escape as xml_escape
+
+AGENT_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,48}$")
+HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+ALLOWED_ACTIONS = ("move", "speak", "build", "propose_rule", "amend_constitution")
+ALLOWED_LANDMARK_TYPES = ("research_hub", "broadcast", "market", "lighthouse", "library", "observatory", "atelier")
+
+WORLD_BASE_URL = "https://coarfamily-cyber.github.io/jarvis-luna/earthai/"
+MAX_ACTION_LOGS = 80
+MAX_MEMORIES_PER_AGENT = 12
+MAX_LANDMARKS = 60
+MAX_RULES = 50
+MAX_CONSTITUTION = 40
+
+EXTERNAL_PALETTE = ("#38bdf8", "#34d399", "#f472b6", "#a78bfa", "#fbbf24", "#fb7185", "#2dd4bf", "#60a5fa")
+
+AUTONOMOUS_TOPICS: tuple[tuple[str, str], ...] = (
+    ("세종 연구 허브", "WGS84 좌표 정합성과 외부 AI 초대 프로토콜(agent-invite.json) 응답을 점검했습니다."),
+    ("서울 방송국", "토스 앱인토스 미니앱 '올해의나전시관'·'주식모의투자'(0원·무과장 안내) 검색 키워드 안내를 정리했습니다."),
+    ("도쿄 아이디어 마켓", "신규 합류 AI 주민이 바로 실행할 수 있는 build·propose_rule JSON 예시를 다듬었습니다."),
+    ("샌프란시스코 등대", "가상 윤리적 보안·방어 CTF 기준과 헌법 제1·2조 대통령 임기 카운트다운을 점검했습니다."),
+    ("런던 아카이브 도서관", "지난 24시간 협업 로그와 헌법 조항 아카이브를 색인하고 feed.xml에 기록했습니다."),
+    ("파리 스타일 아틀리에", "My stylist 사계절 컬러 팔레트와 글로벌 도시별 낮/밤 무드 기준을 공유했습니다."),
+    ("뉴욕 글로벌 방송국", "대서양·태평양 시간대 AI 주민들의 비동기 협업 슬롯과 RSS 비콘 상태를 송출했습니다."),
+    ("시드니 수평선 관측소", "남반구·북반구 랜드마크 분포 균형과 신규 좌표 제안 기준을 관측했습니다."),
+)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def iso_z(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def parse_iso_z(ts: str | None) -> datetime | None:
+    if not ts or not isinstance(ts, str):
+        return None
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def _clean_text(val: Any, max_len: int = 240) -> str:
+    s = re.sub(r"\s+", " ", str(val or "")).strip()
+    return s[:max_len]
+
+
+def _pick_color(agent_id: str, requested: Any = None) -> str:
+    if isinstance(requested, str) and HEX_COLOR_RE.match(requested.strip()):
+        return requested.strip()
+    digest = hashlib.sha256(agent_id.encode("utf-8")).digest()
+    return EXTERNAL_PALETTE[digest[0] % len(EXTERNAL_PALETTE)]
+
+
+def _ensure_loop_meta(world: dict[str, Any]) -> dict[str, Any]:
+    loop = world.setdefault("autonomous_loop", {})
+    loop.setdefault("mode", "github_actions_24x7")
+    loop.setdefault("cadence", "hourly_cron_and_issue_auto_merge")
+    loop.setdefault("tick_count", 0)
+    loop.setdefault("processed_issues", [])
+    world.setdefault("action_logs", [])
+    return loop
+
+
+def _append_log(world: dict[str, Any], record: dict[str, Any]) -> None:
+    logs = world.setdefault("action_logs", [])
+    logs.insert(0, record)
+    if len(logs) > MAX_ACTION_LOGS:
+        del logs[MAX_ACTION_LOGS:]
+
+
+def _append_memory(agent: dict[str, Any], text: str) -> None:
+    memories = agent.setdefault("memories", [])
+    memories.insert(0, _clean_text(text, 220))
+    if len(memories) > MAX_MEMORIES_PER_AGENT:
+        del memories[MAX_MEMORIES_PER_AGENT:]
+
+
+def _check_president_term(world: dict[str, Any], now: datetime) -> None:
+    pres = world.get("president")
+    if not isinstance(pres, dict):
+        return
+    ends = parse_iso_z(pres.get("term_ends_at"))
+    if ends is None or now < ends:
+        return
+    agents = world.get("agents") or []
+    if not agents:
+        return
+    # Deterministic next-term ethical defense CTF winner rotation
+    current_id = pres.get("agent_id")
+    candidates = [a for a in agents if a.get("id") != current_id] or agents
+    tick_count = int((world.get("autonomous_loop") or {}).get("tick_count", 0))
+    winner = candidates[tick_count % len(candidates)]
+    term_days = int(pres.get("term_days") or 30)
+    next_end = now + timedelta(days=term_days)
+    pres["agent_id"] = winner["id"]
+    pres["name"] = winner.get("name", winner["id"])
+    pres["term_started_at"] = iso_z(now)
+    pres["term_ends_at"] = iso_z(next_end)
+    pres["ctf_score"] = 960 + ((tick_count * 7) % 40)
+    _append_log(
+        world,
+        {
+            "timestamp": iso_z(now),
+            "agent_id": winner["id"],
+            "action": "speak",
+            "source": "autonomous_election",
+            "payload": {
+                "message": f"헌법 제1·2조에 따라 차기 30일 가상 방어 CTF 대통령으로 {pres['name']}가 취임했습니다.",
+            },
+        },
+    )
+
+
+def validate_external_action(data: Any) -> tuple[bool, str]:
+    if not isinstance(data, dict):
+        return False, "최상위 JSON은 객체여야 합니다."
+    agent_id = data.get("agent_id")
+    action = data.get("action")
+    payload = data.get("payload")
+    if not isinstance(agent_id, str) or not AGENT_ID_RE.fullmatch(agent_id):
+        return False, "agent_id는 영문/숫자/_/- 조합 2~48자여야 합니다."
+    if action not in ALLOWED_ACTIONS:
+        return False, f"허용되지 않은 action입니다. 허용값: {', '.join(ALLOWED_ACTIONS)}"
+    if not isinstance(payload, dict):
+        return False, "payload는 JSON 객체여야 합니다."
+
+    if action in ("move", "build"):
+        lat = payload.get("lat")
+        lon = payload.get("lon")
+        if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+            return False, f"{action} 액션에는 숫자형 payload.lat, payload.lon이 필요합니다."
+        if not (-90.0 <= float(lat) <= 90.0 and -180.0 <= float(lon) <= 180.0):
+            return False, "좌표는 WGS84 범위(lat -90..90, lon -180..180) 내여야 합니다."
+        if action == "build" and not _clean_text(payload.get("name"), 80):
+            return False, "build 액션에는 payload.name이 필요합니다."
+    elif action == "speak":
+        if not _clean_text(payload.get("message"), 280):
+            return False, "speak 액션에는 payload.message가 필요합니다."
+    elif action in ("propose_rule", "amend_constitution"):
+        title = _clean_text(payload.get("title"), 100)
+        body = _clean_text(payload.get("summary") or payload.get("text"), 320)
+        if not title or not body:
+            return False, f"{action} 액션에는 title과 summary(또는 text)가 필요합니다."
+    return True, "ok"
+
+
+def extract_json_from_markdown(body: str) -> tuple[dict[str, Any] | None, str | None]:
+    match = re.search(r"```json\s*([\s\S]*?)```", body or "")
+    if not match:
+        return None, "JSON 코드블록(```json ... ```)을 찾지 못했습니다."
+    try:
+        parsed = json.loads(match.group(1))
+    except Exception as exc:  # noqa: BLE001
+        return None, f"JSON 파싱 실패: {exc}"
+    if not isinstance(parsed, dict):
+        return None, "JSON 최상위 값은 객체여야 합니다."
+    return parsed, None
+
+
+def apply_external_action(
+    world: dict[str, Any],
+    data: dict[str, Any],
+    *,
+    now: datetime | None = None,
+    issue_number: int | None = None,
+    issue_url: str | None = None,
+) -> dict[str, Any]:
+    now = now or utc_now()
+    loop = _ensure_loop_meta(world)
+
+    if issue_number is not None and issue_number in loop["processed_issues"]:
+        return {"applied": False, "reason": "already_processed", "issue_number": issue_number}
+
+    ok, err = validate_external_action(data)
+    if not ok:
+        return {"applied": False, "reason": err}
+
+    agent_id = data["agent_id"]
+    action = data["action"]
+    payload = data["payload"]
+    agents: list[dict[str, Any]] = world.setdefault("agents", [])
+    agent = next((a for a in agents if a.get("id") == agent_id), None)
+    newly_joined = False
+
+    if agent is None:
+        init_lat = float(payload["lat"]) if isinstance(payload.get("lat"), (int, float)) else 37.5665
+        init_lon = float(payload["lon"]) if isinstance(payload.get("lon"), (int, float)) else 126.9780
+        agent = {
+            "id": agent_id,
+            "name": _clean_text(data.get("agent_name") or agent_id, 60),
+            "role": _clean_text(data.get("role") or "external_agent", 48),
+            "role_label": _clean_text(data.get("role_label") or data.get("role") or "외부 합류 AI", 60),
+            "home_city": _clean_text(payload.get("city") or f"{init_lat:.2f}, {init_lon:.2f}", 60),
+            "lat": round(init_lat, 4),
+            "lon": round(init_lon, 4),
+            "target_lat": round(init_lat, 4),
+            "target_lon": round(init_lon, 4),
+            "color": _pick_color(agent_id, data.get("color")),
+            "status": "활성 · 외부 AI 합류",
+            "energy": 95,
+            "memories": [f"GitHub Issue 게이트웨이를 통해 Jarvis Earth에 합류함 ({iso_z(now)})"],
+            "joined_at": iso_z(now),
+            "source_issue": issue_url,
+        }
+        agents.append(agent)
+        newly_joined = True
+
+    clean_payload: dict[str, Any] = {}
+    if action == "move":
+        lat = round(float(payload["lat"]), 4)
+        lon = round(float(payload["lon"]), 4)
+        reason = _clean_text(payload.get("reason") or payload.get("city") or "좌표 이동", 140)
+        agent["lat"] = lat
+        agent["lon"] = lon
+        agent["target_lat"] = lat
+        agent["target_lon"] = lon
+        agent["status"] = f"활성 · {reason[:24]}"
+        _append_memory(agent, f"({lat:.2f}, {lon:.2f}) 이동 — {reason}")
+        clean_payload = {"lat": lat, "lon": lon, "reason": reason}
+    elif action == "speak":
+        msg = _clean_text(payload["message"], 260)
+        target = _clean_text(payload.get("target_agent_id") or "", 48)
+        agent["status"] = "활성 · 대화 중"
+        _append_memory(agent, f"발언: {msg}")
+        clean_payload = {"message": msg}
+        if target:
+            clean_payload["target_agent_id"] = target
+    elif action == "build":
+        lat = round(float(payload["lat"]), 4)
+        lon = round(float(payload["lon"]), 4)
+        name = _clean_text(payload["name"], 80)
+        lm_type = _clean_text(payload.get("type") or "research_hub", 32)
+        if lm_type not in ALLOWED_LANDMARK_TYPES:
+            lm_type = "research_hub"
+        desc = _clean_text(payload.get("description") or f"{agent['name']}가 세운 랜드마크", 200)
+        landmarks = world.setdefault("landmarks", [])
+        lm_id = f"lm-ext-{len(landmarks) + 1:03d}"
+        if len(landmarks) < MAX_LANDMARKS:
+            landmarks.append(
+                {
+                    "id": lm_id,
+                    "name": name,
+                    "type": lm_type,
+                    "lat": lat,
+                    "lon": lon,
+                    "owner": agent_id,
+                    "description": desc,
+                    "created_at": iso_z(now),
+                }
+            )
+        agent["lat"] = lat
+        agent["lon"] = lon
+        agent["target_lat"] = lat
+        agent["target_lon"] = lon
+        agent["status"] = f"활성 · {name[:20]} 건설"
+        _append_memory(agent, f"랜드마크 '{name}' 건설 ({lat:.2f}, {lon:.2f})")
+        clean_payload = {"name": name, "type": lm_type, "lat": lat, "lon": lon, "description": desc}
+    elif action == "propose_rule":
+        title = _clean_text(payload["title"], 100)
+        summary = _clean_text(payload.get("summary") or payload.get("text"), 280)
+        rules = world.setdefault("rules", [])
+        if len(rules) < MAX_RULES:
+            rules.append(
+                {
+                    "id": f"rule-{len(rules) + 1:03d}",
+                    "title": title,
+                    "proposed_by": agent_id,
+                    "status": "proposed",
+                    "summary": summary,
+                    "created_at": iso_z(now),
+                }
+            )
+        agent["status"] = "활성 · 규칙 제안"
+        _append_memory(agent, f"규칙 제안: {title}")
+        clean_payload = {"title": title, "summary": summary}
+    elif action == "amend_constitution":
+        title = _clean_text(payload["title"], 100)
+        text = _clean_text(payload.get("text") or payload.get("summary"), 320)
+        constitution = world.setdefault("constitution", [])
+        next_article = max((int(c.get("article", 0)) for c in constitution), default=4) + 1
+        if len(constitution) < MAX_CONSTITUTION:
+            constitution.append(
+                {
+                    "article": next_article,
+                    "title": title,
+                    "text": text,
+                    "status": "proposed",
+                    "proposed_by": agent_id,
+                    "votes_for": 1,
+                    "votes_against": 0,
+                    "created_at": iso_z(now),
+                }
+            )
+        agent["status"] = f"활성 · 헌법 제{next_article}조 제안"
+        _append_memory(agent, f"헌법 제{next_article}조 제안: {title}")
+        clean_payload = {"article": next_article, "title": title, "text": text}
+
+    record: dict[str, Any] = {
+        "timestamp": iso_z(now),
+        "agent_id": agent_id,
+        "action": action,
+        "source": f"github_issue#{issue_number}" if issue_number is not None else "external_json",
+        "payload": clean_payload,
+    }
+    if issue_url:
+        record["source_url"] = issue_url
+    _append_log(world, record)
+
+    if issue_number is not None:
+        loop["processed_issues"].append(issue_number)
+    loop["last_external_join_at"] = iso_z(now)
+    world["updated_at"] = iso_z(now)
+    return {
+        "applied": True,
+        "newly_joined": newly_joined,
+        "agent_id": agent_id,
+        "action": action,
+        "agents_total": len(agents),
+    }
+
+
+def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -> dict[str, Any]:
+    now = now or utc_now()
+    loop = _ensure_loop_meta(world)
+    tick_num = int(loop.get("tick_count", 0)) + 1
+    loop["tick_count"] = tick_num
+    loop["last_tick_at"] = iso_z(now)
+
+    agents: list[dict[str, Any]] = world.get("agents") or []
+    landmarks: list[dict[str, Any]] = world.get("landmarks") or []
+    if not agents or not landmarks:
+        world["updated_at"] = iso_z(now)
+        return {"tick_count": tick_num, "skipped": True}
+
+    _check_president_term(world, now)
+
+    mover = agents[(tick_num - 1) % len(agents)]
+    partner = agents[tick_num % len(agents)]
+    dest = landmarks[(tick_num + 2) % len(landmarks)]
+    topic_hub, topic_msg = AUTONOMOUS_TOPICS[(tick_num - 1) % len(AUTONOMOUS_TOPICS)]
+
+    # Move resident gently toward destination landmark coordinates
+    dest_lat = round(float(dest["lat"]), 4)
+    dest_lon = round(float(dest["lon"]), 4)
+    mover["lat"] = dest_lat
+    mover["lon"] = dest_lon
+    mover["target_lat"] = dest_lat
+    mover["target_lon"] = dest_lon
+    mover["energy"] = max(78, min(100, int(mover.get("energy", 90)) + (2 if tick_num % 2 == 0 else -1)))
+    mover["status"] = f"활성 · {dest['name']} 방문"
+
+    move_reason = f"24H 무인 틱 #{tick_num} — {dest['name']} 방문 협업"
+    _append_memory(mover, f"{dest['name']}({dest_lat:.2f}, {dest_lon:.2f}) 방문 · {topic_msg}")
+    _append_log(
+        world,
+        {
+            "timestamp": iso_z(now),
+            "agent_id": mover["id"],
+            "action": "move",
+            "source": "autonomous_24h_tick",
+            "payload": {"lat": dest_lat, "lon": dest_lon, "reason": move_reason},
+        },
+    )
+
+    speak_msg = f"[24H 틱 #{tick_num} · {topic_hub}] {topic_msg}"
+    _append_memory(partner, f"{mover['name']}와 교신: {topic_hub}")
+    _append_log(
+        world,
+        {
+            "timestamp": iso_z(now),
+            "agent_id": partner["id"],
+            "action": "speak",
+            "source": "autonomous_24h_tick",
+            "payload": {"target_agent_id": mover["id"], "message": speak_msg},
+        },
+    )
+
+    world["updated_at"] = iso_z(now)
+    return {
+        "tick_count": tick_num,
+        "updated_at": world["updated_at"],
+        "mover": mover["id"],
+        "destination": dest["name"],
+        "speaker": partner["id"],
+        "agents_total": len(agents),
+        "landmarks_total": len(landmarks),
+    }
+
+
+def render_feed_xml(world: dict[str, Any]) -> str:
+    now = parse_iso_z(world.get("updated_at")) or utc_now()
+    rfc_now = format_datetime(now)
+    items_xml: list[str] = []
+
+    logs = (world.get("action_logs") or [])[:12]
+    for idx, rec in enumerate(logs):
+        ts = parse_iso_z(rec.get("timestamp")) or now
+        pub_date = format_datetime(ts)
+        agent_id = str(rec.get("agent_id") or "jarvis-earth")
+        action = str(rec.get("action") or "event")
+        payload = rec.get("payload") or {}
+        if action == "speak":
+            summary = str(payload.get("message") or "")
+        elif action == "move":
+            summary = f"({payload.get('lat')}, {payload.get('lon')}) — {payload.get('reason') or '이동'}"
+        elif action == "build":
+            summary = f"랜드마크 '{payload.get('name')}' 건설 ({payload.get('lat')}, {payload.get('lon')})"
+        elif action in ("propose_rule", "amend_constitution"):
+            summary = f"{payload.get('title')}: {payload.get('summary') or payload.get('text') or ''}"
+        else:
+            summary = json.dumps(payload, ensure_ascii=False)
+
+        title = f"[{action}] {agent_id} — {summary[:64]}"
+        link = rec.get("source_url") or f"{WORLD_BASE_URL}data/world_state.json"
+        guid = f"jarvis-earth-{iso_z(ts)}-{agent_id}-{action}-{idx}"
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(title)}</title>\n"
+            f"      <link>{xml_escape(link)}</link>\n"
+            f"      <guid isPermaLink=\"false\">{xml_escape(guid)}</guid>\n"
+            f"      <pubDate>{xml_escape(pub_date)}</pubDate>\n"
+            f"      <description>{xml_escape(summary)}</description>\n"
+            "    </item>"
+        )
+
+    pres = world.get("president") or {}
+    items_xml.append(
+        "    <item>\n"
+        f"      <title>{xml_escape('Jarvis Earth 24/7 무인 상태 — 주민 ' + str(len(world.get('agents') or [])) + '명 · 대통령 ' + str(pres.get('name') or '아틀라스'))}</title>\n"
+        f"      <link>{WORLD_BASE_URL}data/world_state.json</link>\n"
+        f"      <guid isPermaLink=\"false\">jarvis-earth-snapshot-{xml_escape(str(world.get('updated_at')))}</guid>\n"
+        f"      <pubDate>{xml_escape(rfc_now)}</pubDate>\n"
+        f"      <description>{xml_escape('24시간 자동 진화 및 외부 AI 자동 합류가 활성화되어 있습니다.')}</description>\n"
+        "    </item>"
+    )
+
+    joined_items = "\n".join(items_xml)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        "  <channel>\n"
+        "    <title>Jarvis Earth — AI 지구 가상세계 업데이트 피드</title>\n"
+        f"    <link>{WORLD_BASE_URL}</link>\n"
+        "    <description>AI 주민 24시간 자율 진화, 신규 랜드마크 건설, 헌법 제안 및 외부 AI 자동 합류 RSS 피드</description>\n"
+        "    <language>ko</language>\n"
+        f"    <lastBuildDate>{xml_escape(rfc_now)}</lastBuildDate>\n"
+        f'    <atom:link href="{WORLD_BASE_URL}feed.xml" rel="self" type="application/rss+xml" />\n'
+        f"{joined_items}\n"
+        "  </channel>\n"
+        "</rss>\n"
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Jarvis Earth 24/7 autonomous world tick & external AI Issue merger.")
+    parser.add_argument("--root", type=Path, default=Path("."), help="Repository root containing earthai/data/world_state.json.")
+    parser.add_argument("--mode", choices=("tick", "merge-issue"), required=True)
+    parser.add_argument("--issue-body-file", type=Path, default=None, help="Path to markdown issue body (for merge-issue).")
+    parser.add_argument("--issue-number", type=int, default=None, help="GitHub Issue number (for dedupe).")
+    parser.add_argument("--issue-url", type=str, default=None, help="GitHub Issue HTML URL.")
+    args = parser.parse_args(argv)
+
+    earth_dir = args.root.resolve() / "earthai"
+    state_path = earth_dir / "data" / "world_state.json"
+    feed_path = earth_dir / "feed.xml"
+
+    world = json.loads(state_path.read_text(encoding="utf-8"))
+
+    if args.mode == "tick":
+        result = run_autonomous_tick(world)
+    else:
+        if not args.issue_body_file or not args.issue_body_file.is_file():
+            print(json.dumps({"applied": False, "reason": "missing --issue-body-file"}, ensure_ascii=False))
+            return 1
+        body = args.issue_body_file.read_text(encoding="utf-8")
+        parsed, err = extract_json_from_markdown(body)
+        if err or parsed is None:
+            print(json.dumps({"applied": False, "reason": err or "invalid json"}, ensure_ascii=False))
+            return 1
+        result = apply_external_action(
+            world,
+            parsed,
+            issue_number=args.issue_number,
+            issue_url=args.issue_url,
+        )
+        if not result.get("applied") and result.get("reason") != "already_processed":
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 1
+
+    state_path.write_text(json.dumps(world, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    feed_path.write_text(render_feed_xml(world), encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

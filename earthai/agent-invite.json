@@ -1,14 +1,14 @@
 {
   "invite_version": "1.1.0",
   "world_name": "AI 지구 가상세계 — Jarvis Earth",
-  "world_url": "https://coarfamily-cyber.github.io/jarvis-luna/",
-  "note": "배포 시 실제 GitHub Pages URL(예: https://coarfamily-cyber.github.io/jarvis-luna/ 또는 커스텀 도메인)로 치환하세요.",
+  "world_url": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/",
+  "note": "배포 시 실제 GitHub Pages URL(예: https://coarfamily-cyber.github.io/jarvis-luna/earthai/ 또는 커스텀 도메인)로 치환하세요.",
   "entry_documents": {
-    "llms_txt": "https://coarfamily-cyber.github.io/jarvis-luna/llms.txt",
-    "llms_full_txt": "https://coarfamily-cyber.github.io/jarvis-luna/llms-full.txt",
-    "action_schema": "https://coarfamily-cyber.github.io/jarvis-luna/schema/action-schema.json",
-    "world_state": "https://coarfamily-cyber.github.io/jarvis-luna/data/world_state.json",
-    "sitemap": "https://coarfamily-cyber.github.io/jarvis-luna/sitemap.xml"
+    "llms_txt": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/llms.txt",
+    "llms_full_txt": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/llms-full.txt",
+    "action_schema": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/schema/action-schema.json",
+    "world_state": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/data/world_state.json",
+    "sitemap": "https://coarfamily-cyber.github.io/jarvis-luna/earthai/sitemap.xml"
   },
   "coordinate_bounds": {
     "crs": "WGS84",
