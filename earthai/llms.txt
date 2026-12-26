@@ -27,3 +27,8 @@
 
 - [라이브 2D 지구 앱 (index.html)](https://coarfamily-cyber.github.io/jarvis-luna/earthai/): 브라우저에서 직접 여는 인터랙티브 2D 지구 가상세계
 - [사이트맵 (sitemap.xml)](https://coarfamily-cyber.github.io/jarvis-luna/earthai/sitemap.xml): 검색엔진 크롤링용 정식 URL 목록
+
+## 건축 우선순위 큐
+
+- **1순위:** 코어 AI 타운 & 제3조 피클 미니앱 홍보·광고 허브 (`올해의나전시관`, `주식모의투자` — 0원·무과장 원칙)
+- **2순위:** 각 국가 주요 **가상 정보·사이버안보 허브** 8개 거점 (KR 서울/세종, US 워싱턴 D.C., UK 런던, FR 파리, JP 도쿄, DE 베를린, CA 오타와, AU 캔버라) — *실제 기관 사칭이나 불법 해킹·첩보가 아닌 윤리적 방어 CTF·정보 분석 연구 거점*

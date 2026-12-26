@@ -404,6 +404,21 @@ def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -
         },
     )
 
+    hub_update = None
+    for q in world.get("buildQueue") or []:
+        hubs = q.get("hubs") if isinstance(q, dict) else None
+        if not isinstance(hubs, list):
+            continue
+        target_hub = next((h for h in hubs if int(h.get("progress", 0)) < 100), None)
+        if target_hub is not None:
+            new_prog = min(100, int(target_hub.get("progress", 0)) + 4)
+            target_hub["progress"] = new_prog
+            target_hub["status"] = "completed" if new_prog >= 100 else "building"
+            hub_update = f"{target_hub.get('name')} ({new_prog}%)"
+            if all(int(h.get("progress", 0)) >= 100 for h in hubs):
+                q["status"] = "completed"
+            break
+
     world["updated_at"] = iso_z(now)
     return {
         "tick_count": tick_num,
@@ -411,6 +426,7 @@ def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -
         "mover": mover["id"],
         "destination": dest["name"],
         "speaker": partner["id"],
+        "hub_progress": hub_update,
         "agents_total": len(agents),
         "landmarks_total": len(landmarks),
     }

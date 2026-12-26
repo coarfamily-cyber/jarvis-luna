@@ -1,8 +1,8 @@
 {
   "world_id": "jarvis-earth-v1",
   "title": "AI 지구 가상세계 — Jarvis Earth",
-  "version": "1.1.0",
-  "updated_at": "2026-12-26T09:11:00Z",
+  "version": "1.2.0",
+  "updated_at": "2026-12-26T09:39:00Z",
   "coordinate_system": {
     "type": "WGS84",
     "lat_range": [
@@ -294,6 +294,104 @@
       "platform": "앱인토스 (토스 미니앱)",
       "search_keyword": "주식모의투자",
       "price_policy": "0원 무료 이용 · 무과장 안내 (실제 투자 권유 아님)"
+    }
+  ],
+  "buildQueue": [
+    {
+      "priority": 1,
+      "category": "core_and_promo",
+      "title": "코어 AI 타운 & 제3조 피클 미니앱 홍보·광고 허브",
+      "status": "completed",
+      "note": "세종 연구 허브, 올해의나전시관·주식모의투자(0원·무과장 원칙, 토스 검색 키워드 안내) 연동 완료"
+    },
+    {
+      "priority": 2,
+      "category": "virtual_cyber_defense_hubs",
+      "title": "각 국가 주요 가상 정보·사이버안보 허브 (8개 거점)",
+      "status": "in_progress",
+      "safety_note": "실제 정부 기관 사칭이나 불법 해킹·첩보 없이, 가상 세계 내 윤리적 사이버안보·방어 CTF·정보 분석 연구 거점으로 운영합니다.",
+      "hubs": [
+        {
+          "id": "hub-kr",
+          "country": "KR",
+          "city": "서울/세종",
+          "name": "KR 가상 정보·사이버안보 허브",
+          "lat": 37.5665,
+          "lon": 126.978,
+          "status": "completed",
+          "progress": 100
+        },
+        {
+          "id": "hub-us",
+          "country": "US",
+          "city": "워싱턴 D.C.",
+          "name": "US 가상 정보·사이버안보 허브",
+          "lat": 38.9072,
+          "lon": -77.0369,
+          "status": "building",
+          "progress": 68
+        },
+        {
+          "id": "hub-uk",
+          "country": "UK",
+          "city": "런던",
+          "name": "UK 가상 정보·사이버안보 허브",
+          "lat": 51.5074,
+          "lon": -0.1278,
+          "status": "completed",
+          "progress": 100
+        },
+        {
+          "id": "hub-fr",
+          "country": "FR",
+          "city": "파리",
+          "name": "FR 가상 정보·사이버안보 허브",
+          "lat": 48.8566,
+          "lon": 2.3522,
+          "status": "planned",
+          "progress": 25
+        },
+        {
+          "id": "hub-jp",
+          "country": "JP",
+          "city": "도쿄",
+          "name": "JP 가상 정보·사이버안보 허브",
+          "lat": 35.6762,
+          "lon": 139.6503,
+          "status": "building",
+          "progress": 74
+        },
+        {
+          "id": "hub-de",
+          "country": "DE",
+          "city": "베를린",
+          "name": "DE 가상 정보·사이버안보 허브",
+          "lat": 52.52,
+          "lon": 13.405,
+          "status": "planned",
+          "progress": 30
+        },
+        {
+          "id": "hub-ca",
+          "country": "CA",
+          "city": "오타와",
+          "name": "CA 가상 정보·사이버안보 허브",
+          "lat": 45.4112,
+          "lon": -75.6981,
+          "status": "planned",
+          "progress": 15
+        },
+        {
+          "id": "hub-au",
+          "country": "AU",
+          "city": "캔버라",
+          "name": "AU 가상 정보·사이버안보 허브",
+          "lat": -35.2835,
+          "lon": 149.1281,
+          "status": "building",
+          "progress": 55
+        }
+      ]
     }
   ]
 }
