@@ -158,6 +158,33 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertIn("fallback:RuntimeError", world["autonomous_loop"]["brain_fallback_reason"])
         self.assertGreaterEqual(len(world["action_logs"]), 3)
 
+    def test_priority3_top100_companies_starts_after_priority2_completes(self) -> None:
+        world = copy.deepcopy(self.seed)
+        p2 = next(q for q in world["buildQueue"] if q.get("priority") == 2)
+        p3 = next(q for q in world["buildQueue"] if q.get("priority") == 3)
+        self.assertEqual(len(p3["companies"]), 100)
+
+        # Mark all Priority #2 hubs completed
+        for h in p2["hubs"]:
+            h["progress"] = 100
+            h["status"] = "completed"
+
+        # 5 ticks (+20% each) should complete #1 Apple and log a build milestone
+        for step in range(5):
+            res = run_autonomous_tick(
+                world,
+                now=datetime(2026, 12, 26, 13 + step, 0, 0, tzinfo=timezone.utc),
+            )
+            self.assertIsNone(res["hub_progress"])
+            self.assertIn("#1 Apple", res["company_progress"])
+
+        self.assertEqual(p2["status"], "completed")
+        self.assertEqual(p3["status"], "in_progress")
+        self.assertEqual(p3["companies"][0]["progress"], 100)
+        self.assertEqual(p3["companies"][0]["status"], "completed")
+        self.assertEqual(world["action_logs"][0]["action"], "build")
+        self.assertIn("Apple", world["action_logs"][0]["payload"]["name"])
+
 
 if __name__ == "__main__":
     unittest.main()

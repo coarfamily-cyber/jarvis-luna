@@ -871,6 +871,7 @@
           <div class="hud-chip">랜드마크 <strong id="hudLandmarks">8</strong>곳</div>
           <div class="hud-chip">규칙 <strong id="hudRules">2</strong>건</div>
           <div class="hud-chip" style="border-color:rgba(251,191,36,0.45);color:#fef3c7;">👑 대통령 <strong id="hudPresident">아틀라스 (D-30)</strong></div>
+          <div class="hud-chip" style="border-color:rgba(56,189,248,0.48);color:#bae6fd;">🏢 100대 기업 <strong id="hudTop100">0/100</strong></div>
           <div class="hud-chip" id="hudServer24h" style="border-color:rgba(52,211,153,0.48);color:#a7f3d0;" title="GitHub Actions 24시간 무인 루프 상태">🟢 24H <strong id="hudTickCount">동기화 중</strong></div>
           <div class="hud-chip" id="hudMapSource">지도 로딩 중…</div>
         </div>
@@ -882,6 +883,7 @@
           <span class="legend-item">📡 방송국</span>
           <span class="legend-item">🗼 등대</span>
           <span class="legend-item">🛡️ 2순위 사이버안보허브</span>
+          <span class="legend-item">🏢 3순위 100대 기업</span>
         </div>
 
         <div class="map-zoom-controls">
@@ -998,15 +1000,17 @@
         </div>
         <div class="card">
           <div class="card-title">
-            <span>건축 우선순위 큐 (1순위 코어·홍보 / 2순위 가상 안보 허브)</span>
-            <span class="badge">윤리적 방어 CTF</span>
+            <span>건축 우선순위 큐 (1순위 코어 / 2순위 안보 허브 / 3순위 100대 기업)</span>
+            <span class="badge">3단계 로드맵</span>
           </div>
           <div class="log-entry" style="margin-bottom:8px;border-color:rgba(52,211,153,0.4);">
             <div class="log-entry-head"><span style="color:#34d399;">PRIORITY #1 · COMPLETED</span><span>코어 & 제3조 홍보</span></div>
             <div style="font-size:11px;color:#e2e8f0;">코어 AI 타운 & 피클 미니앱 홍보 허브 (올해의나전시관 · 주식모의투자)</div>
           </div>
-          <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;">※ 실제 정부 기관 사칭·불법 해킹·첩보가 아닌 가상 윤리적 사이버안보·정보 분석 연구 거점입니다.</div>
+          <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;">※ 2순위 거점은 실제 정부 기관 사칭·불법 해킹이 아닌 가상 윤리적 사이버안보·정보 분석 연구 거점입니다.</div>
           <div id="dashBuildQueueList" class="list-stack"></div>
+          <div id="dashPriority3Summary" style="margin-top:10px;"></div>
+          <div id="dashCompanyQueueList" class="list-stack" style="max-height:240px;overflow-y:auto;margin-top:6px;"></div>
         </div>
         <div class="card">
           <div class="card-title">
@@ -1448,6 +1452,7 @@
       panY: 0,
       simTickTimer: 0,
       cyberHubs: [{"id": "hub-kr", "country": "KR", "city": "서울/세종", "name": "KR 가상 정보·사이버안보 허브", "lat": 37.5665, "lon": 126.978, "status": "completed", "progress": 100}, {"id": "hub-us", "country": "US", "city": "워싱턴 D.C.", "name": "US 가상 정보·사이버안보 허브", "lat": 38.9072, "lon": -77.0369, "status": "building", "progress": 68}, {"id": "hub-uk", "country": "UK", "city": "런던", "name": "UK 가상 정보·사이버안보 허브", "lat": 51.5074, "lon": -0.1278, "status": "completed", "progress": 100}, {"id": "hub-fr", "country": "FR", "city": "파리", "name": "FR 가상 정보·사이버안보 허브", "lat": 48.8566, "lon": 2.3522, "status": "planned", "progress": 25}, {"id": "hub-jp", "country": "JP", "city": "도쿄", "name": "JP 가상 정보·사이버안보 허브", "lat": 35.6762, "lon": 139.6503, "status": "building", "progress": 74}, {"id": "hub-de", "country": "DE", "city": "베를린", "name": "DE 가상 정보·사이버안보 허브", "lat": 52.52, "lon": 13.405, "status": "planned", "progress": 30}, {"id": "hub-ca", "country": "CA", "city": "오타와", "name": "CA 가상 정보·사이버안보 허브", "lat": 45.4112, "lon": -75.6981, "status": "planned", "progress": 15}, {"id": "hub-au", "country": "AU", "city": "캔버라", "name": "AU 가상 정보·사이버안보 허브", "lat": -35.2835, "lon": 149.1281, "status": "building", "progress": 55}],
+      topCompanies: [],
       autoRuleIndex: 0,
       president: {
         agent_id: "atlas-architect",
@@ -1835,6 +1840,48 @@
         ctx.restore();
       }
 
+      // Priority #3 Global Top 100 Companies (WGS84 HQ constellation)
+      for (const c of state.topCompanies) {
+        const [cx, cy] = projectLonLat(c.lon, c.lat);
+        ctx.save();
+        if (c.status === "completed") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, state.zoom >= 1.8 ? 4.4 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (state.zoom >= 2.1) {
+            ctx.font = "600 8.5px Inter, Noto Sans KR, sans-serif";
+            ctx.fillStyle = "#bae6fd";
+            ctx.textAlign = "center";
+            ctx.fillText(`#${c.rank} ${c.name}`, cx, cy - 8);
+          }
+        } else if (c.status === "building") {
+          const pulse = (Math.sin(nowMs / 280 + c.rank) + 1) / 2;
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5 + pulse * 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "700 9px Inter, Noto Sans KR, sans-serif";
+          ctx.fillStyle = "#fde68a";
+          ctx.textAlign = "center";
+          ctx.fillText(`🏢 #${c.rank} ${c.name} ${Math.floor(c.progress)}%`, cx, cy - 11);
+        } else {
+          ctx.fillStyle = "rgba(148, 163, 184, 0.42)";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // AI Agents
       for (const ag of state.agents) {
         const [x, y] = projectLonLat(ag.lon, ag.lat);
@@ -2120,15 +2167,51 @@
       // Trigger autonomous actions periodically
       state.simTickTimer += dtSec * spd;
       // Simulate gradual progress of Priority #2 virtual cyber-defense hubs
+      const p2Building = state.cyberHubs.filter((h) => h.status === "building" && h.progress < 100);
+      if (p2Building.length === 0) {
+        const nextP2 = state.cyberHubs.find((h) => h.progress < 100);
+        if (nextP2) nextP2.status = "building";
+      }
       for (const h of state.cyberHubs) {
         if (h.status === "building" && h.progress < 100) {
-          h.progress = Math.min(100, h.progress + dtSec * 0.25 * spd);
+          h.progress = Math.min(100, h.progress + dtSec * 0.35 * spd);
           if (h.progress >= 100) {
             h.status = "completed";
             logAction({
               agent_id: state.president.agent_id,
               action: "build",
               payload: { name: h.name, type: "lighthouse", lat: h.lat, lon: h.lon, description: "윤리적 방어 CTF·정보 분석 연구 거점(2순위 완공)" }
+            });
+          }
+        }
+      }
+
+      // Priority #3 Global Top 100 Companies (starts automatically once all Priority #2 hubs finish)
+      const allP2Done = state.cyberHubs.length > 0 && state.cyberHubs.every((h) => h.progress >= 100);
+      if (allP2Done && state.topCompanies.length > 0) {
+        let activeCorps = state.topCompanies.filter((c) => c.status === "building" && c.progress < 100);
+        while (activeCorps.length < 2) {
+          const nextCorp = state.topCompanies.find((c) => c.status === "planned" && c.progress < 100);
+          if (!nextCorp) break;
+          nextCorp.status = "building";
+          activeCorps.push(nextCorp);
+        }
+        for (const c of activeCorps) {
+          c.progress = Math.min(100, c.progress + dtSec * 1.6 * spd);
+          if (c.progress >= 100) {
+            c.status = "completed";
+            const doneNow = state.topCompanies.filter((x) => x.status === "completed").length;
+            if ($("hudTop100")) $("hudTop100").textContent = `${doneNow}/${state.topCompanies.length}`;
+            logAction({
+              agent_id: state.president.agent_id,
+              action: "build",
+              payload: {
+                name: `#${c.rank} ${c.name} 가상 캠퍼스`,
+                type: "research_hub",
+                lat: c.lat,
+                lon: c.lon,
+                description: `3순위 세계 100대 기업 완공 (${c.country} · ${c.city} · ${c.sector})`
+              }
             });
           }
         }
@@ -2264,6 +2347,11 @@
       $("hudAgents").textContent = state.agents.length;
       $("hudLandmarks").textContent = state.landmarks.length;
       $("hudRules").textContent = state.rules.length;
+      if ($("hudTop100")) {
+        const doneCorps = state.topCompanies.filter((c) => c.status === "completed").length;
+        const totalCorps = state.topCompanies.length || 100;
+        $("hudTop100").textContent = `${doneCorps}/${totalCorps}`;
+      }
       if ($("hudTickCount")) {
         const rm = state.remoteMeta || {};
         const tickNum = Number(rm.tick_count || 0);
@@ -2571,6 +2659,37 @@
             <div class="energy-bar-wrap"><div class="energy-bar-fill" style="width:${Math.floor(h.progress)}%;background:${statusColor[h.status]};"></div></div>
           </div>
         `).join("");
+        if ($("dashPriority3Summary") && $("dashCompanyQueueList")) {
+          const corps = state.topCompanies || [];
+          const corpsDone = corps.filter((c) => c.status === "completed").length;
+          const corpsBuilding = corps.filter((c) => c.status === "building").length;
+          const corpsTotal = corps.length || 100;
+          const overallPct = corps.length ? Math.round((corps.reduce((acc, c) => acc + (Number(c.progress) || 0), 0) / (corps.length * 100)) * 100) : 0;
+          const p3StateText = corpsDone === corpsTotal ? "COMPLETED" : corpsBuilding > 0 || corpsDone > 0 ? "IN PROGRESS" : "QUEUED (2순위 완공 후 착공)";
+          const p3Color = corpsDone === corpsTotal ? "#34d399" : corpsBuilding > 0 || corpsDone > 0 ? "#38bdf8" : "#94a3b8";
+          $("dashPriority3Summary").innerHTML = `
+            <div class="log-entry" style="border-color:rgba(56,189,248,0.45);background:rgba(14,42,74,0.35);">
+              <div class="log-entry-head">
+                <span style="color:${p3Color};">🏢 PRIORITY #3 · ${p3StateText}</span>
+                <span>완공 ${corpsDone}/${corpsTotal} (${overallPct}%)</span>
+              </div>
+              <div style="font-size:11px;color:#e2e8f0;">현재 세계 100대 기업 가상 캠퍼스 (WGS84 글로벌 본사 100개 거점)</div>
+              <div class="energy-bar-wrap"><div class="energy-bar-fill" style="width:${overallPct}%;background:${p3Color};"></div></div>
+            </div>
+          `;
+          $("dashCompanyQueueList").innerHTML = corps.length === 0
+            ? `<div class="log-entry" style="font-size:11px;color:var(--text-muted);">100대 기업 데이터를 불러오는 중입니다…</div>`
+            : corps.map((c) => `
+                <div class="log-entry" style="padding:6px 9px;">
+                  <div class="log-entry-head">
+                    <span style="color:${statusColor[c.status] || "#94a3b8"};">🏢 #${c.rank} ${escapeHtml(c.name)} (${escapeHtml(c.country)} · ${escapeHtml(c.city)})</span>
+                    <span>${statusLabel[c.status] || "예정"} ${Math.floor(c.progress || 0)}%</span>
+                  </div>
+                  <div style="font-size:10px;color:var(--text-muted);">${escapeHtml(c.sector)} · WGS84 (${Number(c.lat).toFixed(2)}, ${Number(c.lon).toFixed(2)})</div>
+                  <div class="energy-bar-wrap"><div class="energy-bar-fill" style="width:${Math.floor(c.progress || 0)}%;background:${statusColor[c.status] || "#94a3b8"};"></div></div>
+                </div>
+              `).join("");
+        }
         $("dashBeaconStatusList").innerHTML = DASH_FILES.map((f) => `
           <div class="log-entry" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="min-width:0;">
@@ -2742,6 +2861,19 @@
         if (Array.isArray(remote.constitution) && remote.constitution.length) state.constitution = remote.constitution;
         const hubQueue = Array.isArray(remote.buildQueue) ? remote.buildQueue.find((q) => Array.isArray(q.hubs)) : null;
         if (hubQueue && hubQueue.hubs.length) state.cyberHubs = hubQueue.hubs;
+        const corpQueue = Array.isArray(remote.buildQueue) ? remote.buildQueue.find((q) => Array.isArray(q.companies)) : null;
+        if (corpQueue && corpQueue.companies.length) {
+          if (!state.topCompanies.length) {
+            state.topCompanies = corpQueue.companies.map((c) => ({ ...c }));
+          } else {
+            const byId = new Map(state.topCompanies.map((c) => [c.id, c]));
+            state.topCompanies = corpQueue.companies.map((rc) => {
+              const prev = byId.get(rc.id);
+              if (prev && (prev.progress || 0) > (rc.progress || 0)) return prev;
+              return { ...rc };
+            });
+          }
+        }
         if (Array.isArray(remote.action_logs) && remote.action_logs.length) {
           state.actionLogs = remote.action_logs.slice(0, 80);
         }

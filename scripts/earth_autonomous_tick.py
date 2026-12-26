@@ -831,19 +831,58 @@ def run_autonomous_tick(
         llm_proposal_applied = _apply_llm_proposal(world, partner["id"], llm_out["optional_proposal"], now)
 
     hub_update = None
-    for q in world.get("buildQueue") or []:
-        hubs = q.get("hubs") if isinstance(q, dict) else None
-        if not isinstance(hubs, list):
-            continue
-        target_hub = next((h for h in hubs if int(h.get("progress", 0)) < 100), None)
-        if target_hub is not None:
-            new_prog = min(100, int(target_hub.get("progress", 0)) + 4)
-            target_hub["progress"] = new_prog
-            target_hub["status"] = "completed" if new_prog >= 100 else "building"
-            hub_update = f"{target_hub.get('name')} ({new_prog}%)"
-            if all(int(h.get("progress", 0)) >= 100 for h in hubs):
+    company_update = None
+    sorted_queue = sorted(
+        [q for q in (world.get("buildQueue") or []) if isinstance(q, dict)],
+        key=lambda x: int(x.get("priority", 99)),
+    )
+    for q in sorted_queue:
+        hubs = q.get("hubs")
+        if isinstance(hubs, list):
+            target_hub = next((h for h in hubs if int(h.get("progress", 0)) < 100), None)
+            if target_hub is not None:
+                new_prog = min(100, int(target_hub.get("progress", 0)) + 4)
+                target_hub["progress"] = new_prog
+                target_hub["status"] = "completed" if new_prog >= 100 else "building"
+                hub_update = f"{target_hub.get('name')} ({new_prog}%)"
+                if all(int(h.get("progress", 0)) >= 100 for h in hubs):
+                    q["status"] = "completed"
+                break
+            else:
                 q["status"] = "completed"
-            break
+            continue
+
+        companies = q.get("companies")
+        if isinstance(companies, list):
+            target_corp = next((c for c in companies if int(c.get("progress", 0)) < 100), None)
+            if target_corp is not None:
+                q["status"] = "in_progress"
+                new_prog = min(100, int(target_corp.get("progress", 0)) + 20)
+                target_corp["progress"] = new_prog
+                target_corp["status"] = "completed" if new_prog >= 100 else "building"
+                company_update = f"#{target_corp.get('rank')} {target_corp.get('name')} ({new_prog}%)"
+                if new_prog >= 100:
+                    _append_log(
+                        world,
+                        {
+                            "timestamp": iso_z(now),
+                            "agent_id": (world.get("president") or {}).get("agent_id") or mover["id"],
+                            "action": "build",
+                            "source": event_source,
+                            "payload": {
+                                "name": f"#{target_corp.get('rank')} {target_corp.get('name')} 가상 캠퍼스",
+                                "type": "research_hub",
+                                "lat": target_corp.get("lat"),
+                                "lon": target_corp.get("lon"),
+                                "description": f"3순위 글로벌 100대 기업 완공 ({target_corp.get('country')} · {target_corp.get('city')} · {target_corp.get('sector')})",
+                            },
+                        },
+                    )
+                if all(int(c.get("progress", 0)) >= 100 for c in companies):
+                    q["status"] = "completed"
+                break
+            else:
+                q["status"] = "completed"
 
     world["updated_at"] = iso_z(now)
     return {
@@ -858,6 +897,7 @@ def run_autonomous_tick(
         "constitution_vote": vote_applied,
         "llm_proposal": llm_proposal_applied,
         "hub_progress": hub_update,
+        "company_progress": company_update,
         "agents_total": len(agents),
         "landmarks_total": len(landmarks),
     }
