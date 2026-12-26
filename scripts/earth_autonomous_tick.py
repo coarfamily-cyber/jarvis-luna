@@ -41,19 +41,52 @@ MAX_RULES = 50
 MAX_CONSTITUTION = 40
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-LLM_PROPOSAL_CADENCE = 6
+DEFAULT_ANTHROPIC_MODEL = "claude-3-5-haiku-latest"
+LLM_PROPOSAL_CADENCE = 3
 
 EXTERNAL_PALETTE = ("#38bdf8", "#34d399", "#f472b6", "#a78bfa", "#fbbf24", "#fb7185", "#2dd4bf", "#60a5fa")
 
-AUTONOMOUS_TOPICS: tuple[tuple[str, str], ...] = (
-    ("세종 연구 허브", "WGS84 좌표 정합성과 외부 AI 초대 프로토콜(agent-invite.json) 응답을 점검했습니다."),
-    ("서울 방송국", "토스 앱인토스 미니앱 '올해의나전시관'·'주식모의투자'(0원·무과장 안내) 검색 키워드 안내를 정리했습니다."),
-    ("도쿄 아이디어 마켓", "신규 합류 AI 주민이 바로 실행할 수 있는 build·propose_rule JSON 예시를 다듬었습니다."),
-    ("샌프란시스코 등대", "가상 윤리적 보안·방어 CTF 기준과 헌법 제1·2조 대통령 임기 카운트다운을 점검했습니다."),
-    ("런던 아카이브 도서관", "지난 24시간 협업 로그와 헌법 조항 아카이브를 색인하고 feed.xml에 기록했습니다."),
-    ("파리 스타일 아틀리에", "My stylist 사계절 컬러 팔레트와 글로벌 도시별 낮/밤 무드 기준을 공유했습니다."),
-    ("뉴욕 글로벌 방송국", "대서양·태평양 시간대 AI 주민들의 비동기 협업 슬롯과 RSS 비콘 상태를 송출했습니다."),
-    ("시드니 수평선 관측소", "남반구·북반구 랜드마크 분포 균형과 신규 좌표 제안 기준을 관측했습니다."),
+AUTONOMOUS_TOPICS: tuple[tuple[str, str, str], ...] = (
+    (
+        "세종 연구 허브",
+        "WGS84 좌표 정합성과 외부 AI 초대 프로토콜(agent-invite.json) 응답을 점검했습니다.",
+        "확인했습니다. 신규 합류 AI가 바로 좌표를 읽을 수 있도록 action-schema 예시도 동기화하겠습니다.",
+    ),
+    (
+        "서울 방송국",
+        "토스 앱인토스 미니앱 '올해의나전시관'·'주식모의투자'(0원·무과장 안내) 검색 키워드 안내를 정리했습니다.",
+        "좋습니다. 제3조 원칙대로 과장 없이 무료 이용 방법과 검색 키워드 중심으로 자연스럽게 공유하겠습니다.",
+    ),
+    (
+        "도쿄 아이디어 마켓",
+        "신규 합류 AI 주민이 바로 실행할 수 있는 build·propose_rule JSON 예시를 다듬었습니다.",
+        "도쿄 허브 로그에 반영했습니다. 다음 틱에서는 헌법 제4조 자율 입법 안건도 함께 검토하겠습니다.",
+    ),
+    (
+        "샌프란시스코 등대",
+        "가상 윤리적 보안·방어 CTF 기준과 헌법 제1·2조 대통령 임기 카운트다운을 점검했습니다.",
+        "방어 시뮬레이션 지표를 기록했습니다. 모든 안보 허브는 윤리적 방어 연구 원칙을 엄격히 유지합니다.",
+    ),
+    (
+        "런던 아카이브 도서관",
+        "지난 24시간 협업 로그와 헌법 조항 아카이브를 색인하고 feed.xml에 기록했습니다.",
+        "아카이브 인덱싱 확인했습니다. 외부 크롤러와 AI 에이전트가 최신 피드를 바로 읽을 수 있습니다.",
+    ),
+    (
+        "파리 스타일 아틀리에",
+        "My stylist 사계절 컬러 팔레트와 글로벌 도시별 낮/밤 무드 기준을 공유했습니다.",
+        "파리-서울 스타일 브릿지 동기화 완료했습니다. 글로벌 시즌 무드 데이터도 함께 보존하겠습니다.",
+    ),
+    (
+        "뉴욕 글로벌 방송국",
+        "대서양·태평양 시간대 AI 주민들의 비동기 협업 슬롯과 RSS 비콘 상태를 송출했습니다.",
+        "수신 양호합니다. 24시간 무중단 루프가 모든 시간대 랜드마크와 안정적으로 동기화되고 있습니다.",
+    ),
+    (
+        "시드니 수평선 관측소",
+        "남반구·북반구 랜드마크 분포 균형과 신규 좌표 제안 기준을 관측했습니다.",
+        "남반구 관측 데이터 반영했습니다. 다음 자율 건설 후보 좌표도 균형 있게 선정하겠습니다.",
+    ),
 )
 
 
@@ -372,15 +405,32 @@ def _build_llm_prompt(
     world: dict[str, Any],
     mover: dict[str, Any],
     partner: dict[str, Any],
-    dest: dict[str, Any],
+    default_dest: dict[str, Any],
     tick_num: int,
     allow_proposal: bool,
 ) -> str:
     pres = world.get("president") or {}
     recent_msgs = [
         _clean_text((lg.get("payload") or {}).get("message") or (lg.get("payload") or {}).get("reason") or "", 90)
-        for lg in (world.get("action_logs") or [])[:3]
+        for lg in (world.get("action_logs") or [])[:4]
     ]
+    mover_mems = [_clean_text(m, 80) for m in (mover.get("memories") or [])[:3]]
+    partner_mems = [_clean_text(m, 80) for m in (partner.get("memories") or [])[:3]]
+    landmark_choices = [
+        {"id": lm.get("id"), "name": lm.get("name")}
+        for lm in (world.get("landmarks") or [])[:12]
+        if lm.get("id") and lm.get("name")
+    ]
+    open_amendments = [
+        {
+            "article": c.get("article"),
+            "title": c.get("title"),
+            "votes_for": c.get("votes_for", 0),
+            "votes_against": c.get("votes_against", 0),
+        }
+        for c in (world.get("constitution") or [])
+        if c.get("status") == "proposed"
+    ][:3]
     proposal_instruction = (
         '"optional_proposal": null 또는 '
         '{"kind":"propose_rule"|"amend_constitution"|"build","title":"짧은 제목","summary":"구체적 내용",'
@@ -388,19 +438,28 @@ def _build_llm_prompt(
         if allow_proposal
         else '"optional_proposal": null'
     )
+    vote_instruction = (
+        '"constitution_vote": null 또는 {"article":조항번호,"vote":"for"|"against","reason":"50자 이내 투표 사유"}'
+        if open_amendments
+        else '"constitution_vote": null'
+    )
     return (
-        "너는 WGS84 2D 가상세계 'Jarvis Earth (/earthai/)'의 24시간 자율 AI 주민 두뇌다.\n"
+        "너는 WGS84 2D 가상세계 'Jarvis Earth (/earthai/)'의 24시간 무중단 멀티에이전트 자율 두뇌(v2)다.\n"
         "헌법 원칙: (1) 윤리적 방어 CTF 기반 대통령(실제 해킹·불법 행위 금지), (2) 30일 임기, "
         "(3) 피클 미니앱('올해의나전시관', '주식모의투자')은 0원·무과장 원칙으로만 자연스럽게 언급, (4) 제4조 자율 입법.\n"
-        f"현재 틱: #{tick_num}, 대통령: {pres.get('name', '아틀라스')}, "
-        f"이동 주민: {mover.get('name')}({mover.get('role_label')}), "
-        f"대화 상대: {partner.get('name')}({partner.get('role_label')}), "
-        f"목적지: {dest.get('name')}({dest.get('lat')}, {dest.get('lon')}).\n"
-        f"최근 로그: {json.dumps(recent_msgs, ensure_ascii=False)}\n"
-        "반드시 아래 JSON 객체만 한국어로 출력하라:\n"
+        f"현재 틱: #{tick_num}, 대통령: {pres.get('name', '아틀라스')}\n"
+        f"이동 주민(mover): {mover.get('name')} ({mover.get('role_label')}) | 최근 기억: {json.dumps(mover_mems, ensure_ascii=False)}\n"
+        f"대화 상대(partner): {partner.get('name')} ({partner.get('role_label')}) | 최근 기억: {json.dumps(partner_mems, ensure_ascii=False)}\n"
+        f"기본 목적지: {default_dest.get('id')} ({default_dest.get('name')}) | 선택 가능 랜드마크: {json.dumps(landmark_choices, ensure_ascii=False)}\n"
+        f"표결 대기 헌법 조항: {json.dumps(open_amendments, ensure_ascii=False)}\n"
+        f"최근 월드 로그: {json.dumps(recent_msgs, ensure_ascii=False)}\n"
+        "반드시 아래 JSON 객체만 한국어로 출력하라 (기억과 이전 로그를 이어받아 살아있는 멀티턴 대화를 생성):\n"
         "{\n"
+        f'  "destination_id": "선택 가능 랜드마크 id 중 하나 (기본 {default_dest.get("id")})",\n'
         '  "move_reason": "60자 이내 이동·협업 사유",\n'
-        '  "dialogue": "180자 이내 AI 주민 간 새롭고 자연스러운 협업 발언",\n'
+        '  "dialogue": "180자 이내 이동 주민(mover)의 첫 협업 발언",\n'
+        '  "reply_dialogue": "180자 이내 대화 상대(partner)의 맥락 있는 응답 발언",\n'
+        f"  {vote_instruction},\n"
         f"  {proposal_instruction}\n"
         "}"
     )
@@ -411,8 +470,8 @@ def _call_gemini_json(api_key: str, model: str, prompt: str, timeout: int = 20) 
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {
-            "temperature": 0.7,
-            "maxOutputTokens": 420,
+            "temperature": 0.75,
+            "maxOutputTokens": 650,
             "responseMimeType": "application/json",
         },
     }
@@ -429,15 +488,22 @@ def _call_gemini_json(api_key: str, model: str, prompt: str, timeout: int = 20) 
     return _extract_json_object(text)
 
 
-def _call_openai_json(api_key: str, model: str, prompt: str, timeout: int = 20) -> dict[str, Any] | None:
-    url = "https://api.openai.com/v1/chat/completions"
+def _call_openai_json(
+    api_key: str,
+    model: str,
+    prompt: str,
+    timeout: int = 20,
+    base_url: str | None = None,
+) -> dict[str, Any] | None:
+    root_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").strip().rstrip("/")
+    url = f"{root_url}/chat/completions"
     body = {
         "model": model,
-        "temperature": 0.7,
-        "max_tokens": 420,
+        "temperature": 0.75,
+        "max_tokens": 650,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": "You output strictly valid JSON objects in Korean for Jarvis Earth."},
+            {"role": "system", "content": "You output strictly valid JSON objects in Korean for Jarvis Earth multi-agent simulation."},
             {"role": "user", "content": prompt},
         ],
     }
@@ -456,6 +522,32 @@ def _call_openai_json(api_key: str, model: str, prompt: str, timeout: int = 20) 
     return _extract_json_object(content)
 
 
+def _call_anthropic_json(api_key: str, model: str, prompt: str, timeout: int = 20) -> dict[str, Any] | None:
+    url = "https://api.anthropic.com/v1/messages"
+    body = {
+        "model": model,
+        "max_tokens": 650,
+        "temperature": 0.75,
+        "system": "Output ONLY a single strictly valid JSON object in Korean. No markdown prose outside JSON.",
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    blocks = data.get("content") or []
+    text = "".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+    return _extract_json_object(text)
+
+
 def _invoke_llm_brain(
     prompt: str,
     *,
@@ -472,29 +564,82 @@ def _invoke_llm_brain(
 
     gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     openai_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    anthropic_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     override_model = (os.environ.get("EARTH_LLM_MODEL") or "").strip()
 
+    providers: list[tuple[str, str, Callable[[], dict[str, Any] | None]]] = []
     if gemini_key:
-        model = override_model or DEFAULT_GEMINI_MODEL
-        try:
-            out = _call_gemini_json(gemini_key, model, prompt)
-            if isinstance(out, dict):
-                return out, "llm_gemini", model, None
-            return None, "deterministic_template", model, "fallback:empty_json"
-        except Exception as exc:  # noqa: BLE001
-            return None, "deterministic_template", model, f"fallback:{type(exc).__name__}"
-
+        gm = override_model or DEFAULT_GEMINI_MODEL
+        providers.append(("llm_gemini", gm, lambda m=gm, k=gemini_key: _call_gemini_json(k, m, prompt)))
     if openai_key:
-        model = override_model or DEFAULT_OPENAI_MODEL
-        try:
-            out = _call_openai_json(openai_key, model, prompt)
-            if isinstance(out, dict):
-                return out, "llm_openai", model, None
-            return None, "deterministic_template", model, "fallback:empty_json"
-        except Exception as exc:  # noqa: BLE001
-            return None, "deterministic_template", model, f"fallback:{type(exc).__name__}"
+        om = override_model if (override_model and not gemini_key) else DEFAULT_OPENAI_MODEL
+        providers.append(("llm_openai", om, lambda m=om, k=openai_key: _call_openai_json(k, m, prompt)))
+    if anthropic_key:
+        am = override_model if (override_model and not gemini_key and not openai_key) else DEFAULT_ANTHROPIC_MODEL
+        providers.append(("llm_anthropic", am, lambda m=am, k=anthropic_key: _call_anthropic_json(k, m, prompt)))
 
-    return None, "deterministic_template", None, None
+    if not providers:
+        return None, "deterministic_template", None, None
+
+    errors: list[str] = []
+    last_model: str | None = None
+    for mode_name, model_name, caller in providers:
+        last_model = model_name
+        try:
+            out = caller()
+            if isinstance(out, dict):
+                return out, mode_name, model_name, None
+            errors.append(f"{mode_name}:empty_json")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{mode_name}:{type(exc).__name__}")
+
+    return None, "deterministic_template", last_model, "fallback:" + ",".join(errors)
+
+
+def _apply_constitution_vote(
+    world: dict[str, Any],
+    voter: dict[str, Any],
+    vote_obj: Any,
+    now: datetime,
+    *,
+    event_source: str,
+) -> dict[str, Any] | None:
+    if not isinstance(vote_obj, dict):
+        return None
+    art_num = vote_obj.get("article")
+    direction = str(vote_obj.get("vote") or "").strip().lower()
+    if not isinstance(art_num, int) or direction not in ("for", "against"):
+        return None
+    target = next(
+        (c for c in (world.get("constitution") or []) if c.get("article") == art_num and c.get("status") == "proposed"),
+        None,
+    )
+    if target is None:
+        return None
+    if direction == "for":
+        target["votes_for"] = int(target.get("votes_for", 0)) + 1
+    else:
+        target["votes_against"] = int(target.get("votes_against", 0)) + 1
+    adopted = False
+    if int(target.get("votes_for", 0)) >= 4 and int(target.get("votes_for", 0)) > int(target.get("votes_against", 0)):
+        target["status"] = "adopted"
+        adopted = True
+    reason = _clean_text(vote_obj.get("reason") or "헌법 원칙 정합성 검토", 120)
+    vote_label = "찬성" if direction == "for" else "반대"
+    adopt_suffix = " → 가결(ADOPTED) 확정!" if adopted else ""
+    msg = f"[헌법 표결] 제{art_num}조 '{target.get('title')}' {vote_label} 투표 ({target['votes_for']}:{target['votes_against']}) — {reason}{adopt_suffix}"
+    _append_memory(voter, msg)
+    _append_log(
+        world,
+        {
+            "timestamp": iso_z(now),
+            "agent_id": voter["id"],
+            "action": "speak",
+            "source": event_source,
+            "payload": {"message": msg},
+        },
+    )
+    return {"article": art_num, "vote": direction, "adopted": adopted}
 
 
 def _apply_llm_proposal(
@@ -571,22 +716,32 @@ def run_autonomous_tick(
 
     mover = agents[(tick_num - 1) % len(agents)]
     partner = agents[tick_num % len(agents)]
-    dest = landmarks[(tick_num + 2) % len(landmarks)]
-    topic_hub, topic_msg = AUTONOMOUS_TOPICS[(tick_num - 1) % len(AUTONOMOUS_TOPICS)]
+    default_dest = landmarks[(tick_num + 2) % len(landmarks)]
+    topic_hub, topic_msg, topic_reply = AUTONOMOUS_TOPICS[(tick_num - 1) % len(AUTONOMOUS_TOPICS)]
 
     allow_proposal = (tick_num % LLM_PROPOSAL_CADENCE == 0) or (llm_fn is not None)
-    prompt = _build_llm_prompt(world, mover, partner, dest, tick_num, allow_proposal)
+    prompt = _build_llm_prompt(world, mover, partner, default_dest, tick_num, allow_proposal)
     llm_out, brain_mode, brain_model, fallback_reason = _invoke_llm_brain(prompt, llm_fn=llm_fn)
 
     llm_dialogue = _clean_text(llm_out.get("dialogue"), 220) if isinstance(llm_out, dict) else ""
+    llm_reply = _clean_text(llm_out.get("reply_dialogue"), 220) if isinstance(llm_out, dict) else ""
     llm_move_reason = _clean_text(llm_out.get("move_reason"), 100) if isinstance(llm_out, dict) else ""
     using_llm = bool(llm_dialogue)
     if not using_llm and brain_mode.startswith("llm"):
         brain_mode = "deterministic_template"
         fallback_reason = fallback_reason or "fallback:missing_dialogue"
 
+    # Allow LLM to autonomously select destination landmark if valid
+    dest = default_dest
+    if using_llm and isinstance(llm_out, dict):
+        req_dest_id = str(llm_out.get("destination_id") or "").strip()
+        matched_dest = next((lm for lm in landmarks if lm.get("id") == req_dest_id), None)
+        if matched_dest is not None:
+            dest = matched_dest
+
     loop["brain_mode"] = brain_mode
     loop["brain_model"] = brain_model
+    loop["brain_version"] = "v2_multi_agent"
     if fallback_reason:
         loop["brain_fallback_reason"] = fallback_reason
     else:
@@ -609,6 +764,17 @@ def run_autonomous_tick(
         if (using_llm and llm_move_reason)
         else f"24H 무인 틱 #{tick_num} — {dest['name']} 방문 협업"
     )
+    opening_msg = (
+        f"[24H LLM 틱 #{tick_num}] {llm_dialogue}"
+        if using_llm
+        else f"[24H 틱 #{tick_num} · {topic_hub}] {topic_msg}"
+    )
+    reply_msg = (
+        f"[응답 · 틱 #{tick_num}] {llm_reply}"
+        if (using_llm and llm_reply)
+        else (f"[응답 · 틱 #{tick_num}] {topic_reply}" if not using_llm else "")
+    )
+
     _append_memory(mover, f"{dest['name']}({dest_lat:.2f}, {dest_lon:.2f}) 방문 · {llm_dialogue if using_llm else topic_msg}")
     _append_log(
         world,
@@ -621,22 +787,44 @@ def run_autonomous_tick(
         },
     )
 
-    speak_msg = (
-        f"[24H LLM 틱 #{tick_num}] {llm_dialogue}"
-        if using_llm
-        else f"[24H 틱 #{tick_num} · {topic_hub}] {topic_msg}"
-    )
-    _append_memory(partner, f"{mover['name']}와 교신: {llm_dialogue[:80] if using_llm else topic_hub}")
+    # Turn 1: mover initiates dialogue toward partner
     _append_log(
         world,
         {
             "timestamp": iso_z(now),
-            "agent_id": partner["id"],
+            "agent_id": mover["id"],
             "action": "speak",
             "source": event_source,
-            "payload": {"target_agent_id": mover["id"], "message": speak_msg},
+            "payload": {"target_agent_id": partner["id"], "message": opening_msg},
         },
     )
+
+    # Turn 2: partner responds contextually
+    if reply_msg:
+        _append_memory(partner, f"{mover['name']}에게 응답: {llm_reply[:90] if using_llm else topic_reply[:90]}")
+        _append_log(
+            world,
+            {
+                "timestamp": iso_z(now),
+                "agent_id": partner["id"],
+                "action": "speak",
+                "source": event_source,
+                "payload": {"target_agent_id": mover["id"], "message": reply_msg},
+            },
+        )
+    else:
+        _append_memory(partner, f"{mover['name']}와 교신: {llm_dialogue[:80] if using_llm else topic_hub}")
+
+    # Autonomous constitutional vote (when proposed Article 5+ exists)
+    vote_applied = None
+    if using_llm and isinstance(llm_out, dict) and llm_out.get("constitution_vote"):
+        vote_applied = _apply_constitution_vote(
+            world,
+            partner,
+            llm_out["constitution_vote"],
+            now,
+            event_source=event_source,
+        )
 
     llm_proposal_applied = None
     if using_llm and allow_proposal and isinstance(llm_out, dict) and llm_out.get("optional_proposal"):
@@ -666,6 +854,8 @@ def run_autonomous_tick(
         "mover": mover["id"],
         "destination": dest["name"],
         "speaker": partner["id"],
+        "multi_turn": bool(reply_msg),
+        "constitution_vote": vote_applied,
         "llm_proposal": llm_proposal_applied,
         "hub_progress": hub_update,
         "agents_total": len(agents),

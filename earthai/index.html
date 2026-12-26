@@ -848,13 +848,7 @@
       </div>
 
       <div class="controls-group">
-        <button id="playPauseBtn" class="btn active" type="button">⏸ 일시정지</button>
-        <select id="speedSelect" class="speed-select" aria-label="시뮬레이션 속도">
-          <option value="1">1x</option>
-          <option value="2">2x</option>
-          <option value="5" selected>5x</option>
-          <option value="10">10x</option>
-        </select>
+        <span class="hud-chip" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7;font-weight:700;padding:6px 10px;" title="일시정지 없이 영구 10배속 상시 가동">⚡ 10x 상시 가동</span>
         <button id="nightToggleBtn" class="btn active" type="button">🌙 낮/밤</button>
         <label class="time-pill" title="UTC 태양 시각 조절">
           <span id="utcClockLabel">UTC 09:00</span>
@@ -1445,7 +1439,7 @@
       collabArcs: [],
       selectedAgentId: "gemini-core",
       running: true,
-      speed: 5,
+      speed: 10,
       showNight: true,
       utcHour: 9.0,
       logFilter: "all",
@@ -2103,8 +2097,8 @@
     let lastFrameMs = performance.now();
 
     function stepSimulation(dtSec, nowMs) {
-      if (!state.running) return;
-      const spd = state.speed;
+      // Permanent non-stop 10x simulation
+      const spd = 10;
 
       // Advance UTC hour subtly
       state.utcHour = (state.utcHour + dtSec * 0.03 * spd) % 24;
@@ -2379,19 +2373,6 @@
     function bindEvents() {
       window.addEventListener("resize", resizeCanvas);
 
-      // Play/Pause
-      $("playPauseBtn").addEventListener("click", () => {
-        state.running = !state.running;
-        const btn = $("playPauseBtn");
-        btn.textContent = state.running ? "⏸ 일시정지" : "▶ 재생";
-        btn.classList.toggle("active", state.running);
-      });
-
-      // Speed
-      $("speedSelect").addEventListener("change", (e) => {
-        state.speed = Number(e.target.value) || 5;
-      });
-
       // Day/Night
       $("nightToggleBtn").addEventListener("click", () => {
         state.showNight = !state.showNight;
@@ -2542,8 +2523,8 @@
         const hubsDone = state.cyberHubs.filter((h) => h.status === "completed").length;
         const brainMode = rm.brain_mode || "deterministic_template";
         const brainLabel = brainMode.startsWith("llm")
-          ? `🧠 LLM 두뇌 활성 (${escapeHtml(rm.brain_model || brainMode)})`
-          : "⚙️ 규칙 기반 자율 모드 (Secrets에 GEMINI_API_KEY/OPENAI_API_KEY 등록 시 LLM 자동 전환)";
+          ? `🧠 멀티에이전트 LLM v2 활성 (${escapeHtml(rm.brain_model || brainMode)} · 멀티턴 대화 · 자율 목적지 · 헌법 투표)`
+          : "⚙️ 멀티턴 자율 모드 (Secrets에 GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY 중 1개 등록 시 LLM 자동 전환)";
         $("dashKpiGrid").innerHTML = `
           <div class="stat-tile"><div class="stat-num">${state.agents.length}</div><div class="stat-label">총 AI 주민</div></div>
           <div class="stat-tile"><div class="stat-num" style="font-size:17px;color:#fde68a;">👑 ${escapeHtml(presShort)}</div><div class="stat-label">임기 D-${dLeft}</div></div>
@@ -2555,16 +2536,16 @@
         if ($("dashAutonomousCard")) {
           $("dashAutonomousCard").innerHTML = `
             <div class="card-title">
-              <span>🟢 24/7 무인 자율 진화 · AI 두뇌 상태</span>
+              <span>⚡ 10x 영구 상시 가동 · 멀티에이전트 LLM 두뇌</span>
               <button id="dashRefreshBtn" class="btn" type="button" style="padding:3px 8px;font-size:11px;">🔄 지금 동기화</button>
             </div>
             <div class="list-stack" style="font-size:11px;">
               <div class="log-entry" style="padding:7px 9px;">
-                <div class="log-entry-head"><span style="color:#34d399;">SERVER SYNC</span><span>${escapeHtml(formatKstTime(rm.updated_at))}</span></div>
-                <div style="color:#e2e8f0;">매시 정각 GitHub Actions 무인 진화 · 누적 <strong>${tickNum}틱</strong> · 외부 AI Issue 합류 <strong>${mergedIssues}건</strong></div>
+                <div class="log-entry-head"><span style="color:#34d399;">24/7 NON-STOP · 10x</span><span>${escapeHtml(formatKstTime(rm.updated_at))}</span></div>
+                <div style="color:#e2e8f0;">일시정지 없음 · 매시 정각 무인 진화 · 누적 <strong>${tickNum}틱</strong> · 외부 AI Issue 합류 <strong>${mergedIssues}건</strong></div>
               </div>
               <div class="log-entry" style="padding:7px 9px;">
-                <div class="log-entry-head"><span style="color:#7dd3fc;">AUTONOMOUS BRAIN</span><span>${brainMode.startsWith("llm") ? "LIVE LLM" : "SAFE FALLBACK"}</span></div>
+                <div class="log-entry-head"><span style="color:#7dd3fc;">AUTONOMOUS BRAIN v2</span><span>${brainMode.startsWith("llm") ? "LIVE LLM" : "MULTI-TURN FALLBACK"}</span></div>
                 <div style="color:#cbd5e1;">${brainLabel}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">

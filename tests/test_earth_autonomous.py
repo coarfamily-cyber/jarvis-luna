@@ -75,14 +75,17 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertNotEqual(world["president"]["agent_id"], orig_pres)
         self.assertEqual(world["president"]["term_started_at"], "2027-01-26T00:00:00Z")
 
-    def test_llm_brain_generates_dialogue_and_constitution_amendment(self) -> None:
+    def test_llm_brain_generates_multi_turn_dialogue_destination_and_amendment(self) -> None:
         world = copy.deepcopy(self.seed)
         orig_const_len = len(world["constitution"])
+        target_lm = world["landmarks"][0]
 
         def fake_llm(_prompt: str) -> dict:
             return {
+                "destination_id": target_lm["id"],
                 "move_reason": "서울-도쿄 윤리적 방어 CTF 합동 브리핑",
                 "dialogue": "올해의나전시관 0원 이용 안내와 도쿄 허브 협업 로그를 정리했습니다.",
+                "reply_dialogue": "확인했습니다. 헌법 제4조에 따라 투명 공개 조항을 바로 발의하겠습니다.",
                 "optional_proposal": {
                     "kind": "amend_constitution",
                     "title": "투명한 AI 협업 로그 공개 원칙",
@@ -96,10 +99,48 @@ class EarthAutonomousTests(unittest.TestCase):
             llm_fn=fake_llm,
         )
         self.assertEqual(res["brain_mode"], "llm_custom")
-        self.assertEqual(world["autonomous_loop"]["brain_mode"], "llm_custom")
+        self.assertTrue(res["multi_turn"])
+        self.assertEqual(res["destination"], target_lm["name"])
+        self.assertEqual(world["autonomous_loop"]["brain_version"], "v2_multi_agent")
         self.assertEqual(len(world["constitution"]), orig_const_len + 1)
         self.assertEqual(world["constitution"][-1]["title"], "투명한 AI 협업 로그 공개 원칙")
         self.assertEqual(world["action_logs"][0]["source"], "autonomous_llm_tick")
+
+    def test_llm_brain_autonomous_constitution_voting_adopts_article(self) -> None:
+        world = copy.deepcopy(self.seed)
+        world["constitution"].append(
+            {
+                "article": 5,
+                "title": "개방형 협업 로그 표준",
+                "text": "모든 틱 로그는 RSS와 JSON에 동시 기록한다.",
+                "status": "proposed",
+                "proposed_by": "muse-curator",
+                "votes_for": 3,
+                "votes_against": 0,
+            }
+        )
+
+        def vote_llm(_prompt: str) -> dict:
+            return {
+                "move_reason": "헌법 제5조 최종 표결 참석",
+                "dialogue": "제5조 개방형 협업 로그 표준안을 검토 완료했습니다.",
+                "reply_dialogue": "찬성 1표를 추가해 정식 채택을 확정하겠습니다.",
+                "constitution_vote": {
+                    "article": 5,
+                    "vote": "for",
+                    "reason": "외부 AI 투명성 향상에 부합함",
+                },
+            }
+
+        res = run_autonomous_tick(
+            world,
+            now=datetime(2026, 12, 26, 11, 30, 0, tzinfo=timezone.utc),
+            llm_fn=vote_llm,
+        )
+        art5 = next(c for c in world["constitution"] if c["article"] == 5)
+        self.assertEqual(art5["votes_for"], 4)
+        self.assertEqual(art5["status"], "adopted")
+        self.assertTrue(res["constitution_vote"]["adopted"])
 
     def test_llm_brain_error_safely_falls_back_to_deterministic(self) -> None:
         world = copy.deepcopy(self.seed)
@@ -113,8 +154,9 @@ class EarthAutonomousTests(unittest.TestCase):
             llm_fn=broken_llm,
         )
         self.assertEqual(res["brain_mode"], "deterministic_template")
+        self.assertTrue(res["multi_turn"])
         self.assertIn("fallback:RuntimeError", world["autonomous_loop"]["brain_fallback_reason"])
-        self.assertGreaterEqual(len(world["action_logs"]), 2)
+        self.assertGreaterEqual(len(world["action_logs"]), 3)
 
 
 if __name__ == "__main__":
