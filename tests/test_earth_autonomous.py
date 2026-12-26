@@ -26,9 +26,10 @@ class EarthAutonomousTests(unittest.TestCase):
 
     def test_autonomous_tick_advances_world_and_renders_valid_rss(self) -> None:
         world = copy.deepcopy(self.seed)
+        prev_tick = int((world.get("autonomous_loop") or {}).get("tick_count", 0))
         now = datetime(2026, 12, 26, 10, 0, 0, tzinfo=timezone.utc)
         res = run_autonomous_tick(world, now=now)
-        self.assertEqual(res["tick_count"], 1)
+        self.assertEqual(res["tick_count"], prev_tick + 1)
         self.assertEqual(world["updated_at"], "2026-12-26T10:00:00Z")
         self.assertGreaterEqual(len(world["action_logs"]), 2)
         xml_str = render_feed_xml(world)
