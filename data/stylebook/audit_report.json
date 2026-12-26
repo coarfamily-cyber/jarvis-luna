@@ -1,19 +1,19 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-26T05:48:24Z",
+  "generated_at": "2026-12-26T12:54:02Z",
   "program": "my-style-book",
   "truth_passed": true,
   "summary": {
-    "total_collected_items": 169,
-    "total_domain_items": 164,
+    "total_collected_items": 168,
+    "total_domain_items": 163,
     "weather_cities": 5,
-    "youtube_videos": 11,
+    "youtube_videos": 83,
     "domain_counts": {
       "hair_design": 18,
       "foundation_base": 21,
       "lipstick": 15,
       "eyeshadow_eye": 20,
-      "accessories_bags_shoes": 15,
+      "accessories_bags_shoes": 14,
       "jewelry": 16,
       "fashion_design": 18,
       "beauty_global_trends": 23,
@@ -26,9 +26,9 @@
     "teams_total": 14
   },
   "previous_run_comparison": {
-    "previous_generated_at": "2026-12-25T22:47:59Z",
+    "previous_generated_at": "2026-12-26T05:48:24Z",
     "previous_total_items": 169,
-    "delta_items": 0
+    "delta_items": -1
   },
   "weakest_link": {
     "team_id": "pwa_sync",
@@ -60,7 +60,7 @@
     },
     "render_manifest": {
       "schema_version": 1,
-      "generated_at": "2026-12-26T05:48:24Z",
+      "generated_at": "2026-12-26T12:54:02Z",
       "passed": true,
       "poster": {
         "width": 900,
@@ -92,6 +92,7 @@
     "workflow_quarantine": {
       "passed": true,
       "active_workflows": [
+        "earth-beacon.yml",
         "stylebook-engine-sync.yml",
         "stylebook-offline-ci.yml",
         "sync-to-stylebook.yml"
@@ -100,7 +101,7 @@
     },
     "cross_domain_uniqueness": {
       "passed": true,
-      "unique_url_count": 164,
+      "unique_url_count": 163,
       "duplicate_count": 0,
       "duplicates": []
     },
@@ -121,7 +122,7 @@
     },
     "youtube": {
       "label": "youtube_trends",
-      "count": 11,
+      "count": 83,
       "missing_fields": 0,
       "fake_hits": 0,
       "passed": true,
@@ -162,7 +163,7 @@
       },
       "accessories_bags_shoes": {
         "label": "domain:accessories_bags_shoes",
-        "count": 15,
+        "count": 14,
         "missing_fields": 0,
         "fake_hits": 0,
         "passed": true,

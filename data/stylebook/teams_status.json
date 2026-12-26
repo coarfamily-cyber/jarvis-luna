@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-26T05:48:24Z",
+  "generated_at": "2026-12-26T12:54:02Z",
   "program": "my-style-book",
   "teams_count": 14,
   "weakest_link": {
@@ -67,7 +67,7 @@
       "step_scope": "Step 8",
       "output_file": "data/stylebook/domains/accessories_trends.json",
       "status": "ok",
-      "measured_count": 15,
+      "measured_count": 14,
       "duplicates_dropped": 0,
       "missing_fields": 0,
       "failure_reasons": []
@@ -164,7 +164,7 @@
       "role": "출처 URL·도메인 간 중복 제거·필수 피드 누락 실패 처리",
       "output_file": "data/stylebook/audit_report.json",
       "status": "ok",
-      "measured_count": 169,
+      "measured_count": 168,
       "missing_fields": 0,
       "failure_reasons": []
     },
