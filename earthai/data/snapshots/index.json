@@ -1,7 +1,14 @@
 {
-  "updated_at": "2026-12-26T10:45:27Z",
+  "updated_at": "2026-12-26T16:46:50Z",
   "retention_limit": 24,
   "snapshots": [
+    {
+      "file": "snapshot-tick-0005.json",
+      "tick": 5,
+      "updated_at": "2026-12-26T16:46:50Z",
+      "agents": 7,
+      "landmarks": 8
+    },
     {
       "file": "snapshot-tick-0004.json",
       "tick": 4,
