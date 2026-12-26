@@ -171,6 +171,55 @@ def check_bridge_health(
         except Exception as exc:  # noqa: BLE001
             issues.append(f"registeredLooks validation error: {exc}")
 
+    registered_cos_count = 0
+    registered_acc_count = 0
+    valid_cos_assets = {
+        "beauty-prod-base.jpg", "beauty-prod-eye.jpg", "beauty-prod-cheek.jpg", "beauty-prod-lip.jpg",
+        "beauty-lip-coral.jpg", "beauty-lip-mlbb.jpg", "beauty-lip-red.jpg", "beauty-lip-mauve.jpg",
+    }
+    valid_acc_assets = {
+        "acc-hat.jpg", "acc-scarf.jpg", "acc-bag.jpg", "acc-sunglasses-watch.jpg",
+        "shoe-sneakers.jpg", "shoe-boots.jpg", "shoe-heels.jpg", "shoe-slippers.jpg", "shoe-loafers.jpg",
+    }
+    if styling_path.is_file():
+        try:
+            sr3 = json.loads(styling_path.read_text(encoding="utf-8"))
+            rcos = sr3.get("registeredCosmetics") or []
+            if isinstance(rcos, list):
+                registered_cos_count = len(rcos)
+                seen_cid: set[str] = set()
+                for idx, c in enumerate(rcos):
+                    cid = str(c.get("id") or "")
+                    if not cid or cid in seen_cid:
+                        issues.append(f"registeredCosmetics[{idx}] missing/duplicate id: {cid!r}")
+                    seen_cid.add(cid)
+                    for rk in ("slot", "name", "brand_or_ref", "hex", "finish", "tone", "tpo", "source_url", "fallback_asset"):
+                        if not c.get(rk):
+                            issues.append(f"registeredCosmetics[{idx}] missing '{rk}'")
+                    if c.get("fallback_asset") not in valid_cos_assets:
+                        issues.append(f"registeredCosmetics[{idx}] invalid fallback_asset: {c.get('fallback_asset')!r}")
+                    if not _is_http_url(c.get("source_url")):
+                        issues.append(f"registeredCosmetics[{idx}] invalid source_url: {c.get('source_url')!r}")
+
+            racc = sr3.get("registeredAccessories") or []
+            if isinstance(racc, list):
+                registered_acc_count = len(racc)
+                seen_aid: set[str] = set()
+                for idx, a in enumerate(racc):
+                    aid = str(a.get("id") or "")
+                    if not aid or aid in seen_aid:
+                        issues.append(f"registeredAccessories[{idx}] missing/duplicate id: {aid!r}")
+                    seen_aid.add(aid)
+                    for rk in ("slot", "name", "metal_or_material", "hex", "tone", "weather", "tpo", "hair_tip", "source_url", "fallback_asset"):
+                        if not a.get(rk):
+                            issues.append(f"registeredAccessories[{idx}] missing '{rk}'")
+                    if a.get("fallback_asset") not in valid_acc_assets:
+                        issues.append(f"registeredAccessories[{idx}] invalid fallback_asset: {a.get('fallback_asset')!r}")
+                    if not _is_http_url(a.get("source_url")):
+                        issues.append(f"registeredAccessories[{idx}] invalid source_url: {a.get('source_url')!r}")
+        except Exception as exc:  # noqa: BLE001
+            issues.append(f"cosmetics/accessories validation error: {exc}")
+
     return {
         "passed": len(issues) == 0,
         "hair_items": hair_count,
@@ -179,6 +228,8 @@ def check_bridge_health(
         "styling_articles": styling_count,
         "verified_formulas": formula_count,
         "registered_looks": registered_looks_count,
+        "registered_cosmetics": registered_cos_count,
+        "registered_accessories": registered_acc_count,
         "duplicate_urls": dup_count,
         "invalid_youtube_channels": yt_channel_issues,
         "issues": issues,
