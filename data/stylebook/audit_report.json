@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-26T12:54:02Z",
+  "generated_at": "2026-12-26T21:43:39Z",
   "program": "my-style-book",
   "truth_passed": true,
   "summary": {
@@ -26,9 +26,9 @@
     "teams_total": 14
   },
   "previous_run_comparison": {
-    "previous_generated_at": "2026-12-26T05:48:24Z",
-    "previous_total_items": 169,
-    "delta_items": -1
+    "previous_generated_at": "2026-12-26T12:54:02Z",
+    "previous_total_items": 168,
+    "delta_items": 0
   },
   "weakest_link": {
     "team_id": "pwa_sync",
@@ -60,7 +60,7 @@
     },
     "render_manifest": {
       "schema_version": 1,
-      "generated_at": "2026-12-26T12:54:02Z",
+      "generated_at": "2026-12-26T21:43:39Z",
       "passed": true,
       "poster": {
         "width": 900,
