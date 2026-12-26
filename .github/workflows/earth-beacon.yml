@@ -60,6 +60,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          EARTH_LLM_MODEL: ${{ vars.EARTH_LLM_MODEL }}
         run: |
           python3 - << 'PY'
           import json

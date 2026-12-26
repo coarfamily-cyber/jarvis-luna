@@ -37,7 +37,13 @@ jobs:
           socket.create_connection = deny
           socket.socket.connect = deny
           socket.socket.connect_ex = deny
-          suite = unittest.defaultTestLoader.discover('tests', pattern='test_stylebook_*.py')
+          loader = unittest.defaultTestLoader
+          suite = unittest.TestSuite([
+              loader.discover('tests', pattern='test_stylebook_*.py'),
+              loader.discover('tests', pattern='test_export_app_feeds.py'),
+              loader.discover('tests', pattern='test_merge_stylebook_feeds.py'),
+              loader.discover('tests', pattern='test_earth_autonomous.py'),
+          ])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           if not result.wasSuccessful():
               raise SystemExit(1)

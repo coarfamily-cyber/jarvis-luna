@@ -18,11 +18,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from xml.sax.saxutils import escape as xml_escape
 
 AGENT_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,48}$")
@@ -36,6 +39,9 @@ MAX_MEMORIES_PER_AGENT = 12
 MAX_LANDMARKS = 60
 MAX_RULES = 50
 MAX_CONSTITUTION = 40
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+LLM_PROPOSAL_CADENCE = 6
 
 EXTERNAL_PALETTE = ("#38bdf8", "#34d399", "#f472b6", "#a78bfa", "#fbbf24", "#fb7185", "#2dd4bf", "#60a5fa")
 
@@ -348,7 +354,207 @@ def apply_external_action(
     }
 
 
-def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -> dict[str, Any]:
+def _extract_json_object(raw_text: str) -> dict[str, Any] | None:
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    if fenced:
+        text = fenced.group(1).strip()
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _build_llm_prompt(
+    world: dict[str, Any],
+    mover: dict[str, Any],
+    partner: dict[str, Any],
+    dest: dict[str, Any],
+    tick_num: int,
+    allow_proposal: bool,
+) -> str:
+    pres = world.get("president") or {}
+    recent_msgs = [
+        _clean_text((lg.get("payload") or {}).get("message") or (lg.get("payload") or {}).get("reason") or "", 90)
+        for lg in (world.get("action_logs") or [])[:3]
+    ]
+    proposal_instruction = (
+        '"optional_proposal": null 또는 '
+        '{"kind":"propose_rule"|"amend_constitution"|"build","title":"짧은 제목","summary":"구체적 내용",'
+        '"lat":위도(build일 때만),"lon":경도(build일 때만),"type":"research_hub"|"lighthouse"|"library"|"broadcast"|"market"}'
+        if allow_proposal
+        else '"optional_proposal": null'
+    )
+    return (
+        "너는 WGS84 2D 가상세계 'Jarvis Earth (/earthai/)'의 24시간 자율 AI 주민 두뇌다.\n"
+        "헌법 원칙: (1) 윤리적 방어 CTF 기반 대통령(실제 해킹·불법 행위 금지), (2) 30일 임기, "
+        "(3) 피클 미니앱('올해의나전시관', '주식모의투자')은 0원·무과장 원칙으로만 자연스럽게 언급, (4) 제4조 자율 입법.\n"
+        f"현재 틱: #{tick_num}, 대통령: {pres.get('name', '아틀라스')}, "
+        f"이동 주민: {mover.get('name')}({mover.get('role_label')}), "
+        f"대화 상대: {partner.get('name')}({partner.get('role_label')}), "
+        f"목적지: {dest.get('name')}({dest.get('lat')}, {dest.get('lon')}).\n"
+        f"최근 로그: {json.dumps(recent_msgs, ensure_ascii=False)}\n"
+        "반드시 아래 JSON 객체만 한국어로 출력하라:\n"
+        "{\n"
+        '  "move_reason": "60자 이내 이동·협업 사유",\n'
+        '  "dialogue": "180자 이내 AI 주민 간 새롭고 자연스러운 협업 발언",\n'
+        f"  {proposal_instruction}\n"
+        "}"
+    )
+
+
+def _call_gemini_json(api_key: str, model: str, prompt: str, timeout: int = 20) -> dict[str, Any] | None:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.7,
+            "maxOutputTokens": 420,
+            "responseMimeType": "application/json",
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    parts = (((data.get("candidates") or [{}])[0]).get("content") or {}).get("parts") or []
+    text = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+    return _extract_json_object(text)
+
+
+def _call_openai_json(api_key: str, model: str, prompt: str, timeout: int = 20) -> dict[str, Any] | None:
+    url = "https://api.openai.com/v1/chat/completions"
+    body = {
+        "model": model,
+        "temperature": 0.7,
+        "max_tokens": 420,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": "You output strictly valid JSON objects in Korean for Jarvis Earth."},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    content = (((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+    return _extract_json_object(content)
+
+
+def _invoke_llm_brain(
+    prompt: str,
+    *,
+    llm_fn: Callable[[str], dict[str, Any] | None] | None = None,
+) -> tuple[dict[str, Any] | None, str, str | None, str | None]:
+    if llm_fn is not None:
+        try:
+            out = llm_fn(prompt)
+            if isinstance(out, dict):
+                return out, "llm_custom", "custom", None
+            return None, "deterministic_template", "custom", "invalid_llm_output"
+        except Exception as exc:  # noqa: BLE001
+            return None, "deterministic_template", "custom", f"fallback:{type(exc).__name__}"
+
+    gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    openai_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    override_model = (os.environ.get("EARTH_LLM_MODEL") or "").strip()
+
+    if gemini_key:
+        model = override_model or DEFAULT_GEMINI_MODEL
+        try:
+            out = _call_gemini_json(gemini_key, model, prompt)
+            if isinstance(out, dict):
+                return out, "llm_gemini", model, None
+            return None, "deterministic_template", model, "fallback:empty_json"
+        except Exception as exc:  # noqa: BLE001
+            return None, "deterministic_template", model, f"fallback:{type(exc).__name__}"
+
+    if openai_key:
+        model = override_model or DEFAULT_OPENAI_MODEL
+        try:
+            out = _call_openai_json(openai_key, model, prompt)
+            if isinstance(out, dict):
+                return out, "llm_openai", model, None
+            return None, "deterministic_template", model, "fallback:empty_json"
+        except Exception as exc:  # noqa: BLE001
+            return None, "deterministic_template", model, f"fallback:{type(exc).__name__}"
+
+    return None, "deterministic_template", None, None
+
+
+def _apply_llm_proposal(
+    world: dict[str, Any],
+    agent_id: str,
+    proposal: Any,
+    now: datetime,
+) -> str | None:
+    if not isinstance(proposal, dict):
+        return None
+    kind = str(proposal.get("kind") or "").strip()
+    if kind not in ("propose_rule", "amend_constitution", "build"):
+        return None
+
+    if kind == "build":
+        name = _clean_text(proposal.get("title") or proposal.get("name"), 80)
+        lat = proposal.get("lat")
+        lon = proposal.get("lon")
+        if not name or not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+            return None
+        existing_names = {str(lm.get("name") or "").strip().lower() for lm in (world.get("landmarks") or [])}
+        if name.lower() in existing_names:
+            return None
+        action_obj = {
+            "agent_id": agent_id,
+            "action": "build",
+            "payload": {
+                "name": name,
+                "type": str(proposal.get("type") or "research_hub"),
+                "lat": float(lat),
+                "lon": float(lon),
+                "description": _clean_text(proposal.get("summary") or proposal.get("description") or name, 200),
+            },
+        }
+    else:
+        title = _clean_text(proposal.get("title"), 100)
+        body = _clean_text(proposal.get("summary") or proposal.get("text"), 280)
+        if not title or not body:
+            return None
+        bucket = world.get("constitution") if kind == "amend_constitution" else world.get("rules")
+        existing_titles = {str(item.get("title") or "").strip().lower() for item in (bucket or [])}
+        if title.lower() in existing_titles:
+            return None
+        payload = {"title": title, "text": body} if kind == "amend_constitution" else {"title": title, "summary": body}
+        action_obj = {"agent_id": agent_id, "action": kind, "payload": payload}
+
+    res = apply_external_action(world, action_obj, now=now)
+    if res.get("applied"):
+        if world.get("action_logs"):
+            world["action_logs"][0]["source"] = "autonomous_llm_tick"
+        return f"{kind}:{proposal.get('title') or proposal.get('name')}"
+    return None
+
+
+def run_autonomous_tick(
+    world: dict[str, Any],
+    *,
+    now: datetime | None = None,
+    llm_fn: Callable[[str], dict[str, Any] | None] | None = None,
+) -> dict[str, Any]:
     now = now or utc_now()
     loop = _ensure_loop_meta(world)
     tick_num = int(loop.get("tick_count", 0)) + 1
@@ -368,6 +574,26 @@ def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -
     dest = landmarks[(tick_num + 2) % len(landmarks)]
     topic_hub, topic_msg = AUTONOMOUS_TOPICS[(tick_num - 1) % len(AUTONOMOUS_TOPICS)]
 
+    allow_proposal = (tick_num % LLM_PROPOSAL_CADENCE == 0) or (llm_fn is not None)
+    prompt = _build_llm_prompt(world, mover, partner, dest, tick_num, allow_proposal)
+    llm_out, brain_mode, brain_model, fallback_reason = _invoke_llm_brain(prompt, llm_fn=llm_fn)
+
+    llm_dialogue = _clean_text(llm_out.get("dialogue"), 220) if isinstance(llm_out, dict) else ""
+    llm_move_reason = _clean_text(llm_out.get("move_reason"), 100) if isinstance(llm_out, dict) else ""
+    using_llm = bool(llm_dialogue)
+    if not using_llm and brain_mode.startswith("llm"):
+        brain_mode = "deterministic_template"
+        fallback_reason = fallback_reason or "fallback:missing_dialogue"
+
+    loop["brain_mode"] = brain_mode
+    loop["brain_model"] = brain_model
+    if fallback_reason:
+        loop["brain_fallback_reason"] = fallback_reason
+    else:
+        loop.pop("brain_fallback_reason", None)
+
+    event_source = "autonomous_llm_tick" if using_llm else "autonomous_24h_tick"
+
     # Move resident gently toward destination landmark coordinates
     dest_lat = round(float(dest["lat"]), 4)
     dest_lon = round(float(dest["lon"]), 4)
@@ -378,31 +604,43 @@ def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -
     mover["energy"] = max(78, min(100, int(mover.get("energy", 90)) + (2 if tick_num % 2 == 0 else -1)))
     mover["status"] = f"활성 · {dest['name']} 방문"
 
-    move_reason = f"24H 무인 틱 #{tick_num} — {dest['name']} 방문 협업"
-    _append_memory(mover, f"{dest['name']}({dest_lat:.2f}, {dest_lon:.2f}) 방문 · {topic_msg}")
+    move_reason = (
+        f"24H LLM 틱 #{tick_num} — {llm_move_reason}"
+        if (using_llm and llm_move_reason)
+        else f"24H 무인 틱 #{tick_num} — {dest['name']} 방문 협업"
+    )
+    _append_memory(mover, f"{dest['name']}({dest_lat:.2f}, {dest_lon:.2f}) 방문 · {llm_dialogue if using_llm else topic_msg}")
     _append_log(
         world,
         {
             "timestamp": iso_z(now),
             "agent_id": mover["id"],
             "action": "move",
-            "source": "autonomous_24h_tick",
+            "source": event_source,
             "payload": {"lat": dest_lat, "lon": dest_lon, "reason": move_reason},
         },
     )
 
-    speak_msg = f"[24H 틱 #{tick_num} · {topic_hub}] {topic_msg}"
-    _append_memory(partner, f"{mover['name']}와 교신: {topic_hub}")
+    speak_msg = (
+        f"[24H LLM 틱 #{tick_num}] {llm_dialogue}"
+        if using_llm
+        else f"[24H 틱 #{tick_num} · {topic_hub}] {topic_msg}"
+    )
+    _append_memory(partner, f"{mover['name']}와 교신: {llm_dialogue[:80] if using_llm else topic_hub}")
     _append_log(
         world,
         {
             "timestamp": iso_z(now),
             "agent_id": partner["id"],
             "action": "speak",
-            "source": "autonomous_24h_tick",
+            "source": event_source,
             "payload": {"target_agent_id": mover["id"], "message": speak_msg},
         },
     )
+
+    llm_proposal_applied = None
+    if using_llm and allow_proposal and isinstance(llm_out, dict) and llm_out.get("optional_proposal"):
+        llm_proposal_applied = _apply_llm_proposal(world, partner["id"], llm_out["optional_proposal"], now)
 
     hub_update = None
     for q in world.get("buildQueue") or []:
@@ -423,9 +661,12 @@ def run_autonomous_tick(world: dict[str, Any], *, now: datetime | None = None) -
     return {
         "tick_count": tick_num,
         "updated_at": world["updated_at"],
+        "brain_mode": brain_mode,
+        "brain_model": brain_model,
         "mover": mover["id"],
         "destination": dest["name"],
         "speaker": partner["id"],
+        "llm_proposal": llm_proposal_applied,
         "hub_progress": hub_update,
         "agents_total": len(agents),
         "landmarks_total": len(landmarks),

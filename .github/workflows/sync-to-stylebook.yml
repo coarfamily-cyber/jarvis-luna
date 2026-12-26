@@ -64,23 +64,27 @@ jobs:
           persist-credentials: false
           token: ${{ secrets.STYLEBOOK_SYNC_TOKEN }}
 
-      - name: Safely copy validated feeds and push only if changed
+      - name: Safely merge-preserve validated feeds and push only if changed
         env:
           STYLEBOOK_SYNC_TOKEN: ${{ secrets.STYLEBOOK_SYNC_TOKEN }}
         run: |
           mkdir -p my-style-book/data
-          cp jarvis-luna/export/hair_trends.json my-style-book/data/hair_trends.json
-          cp jarvis-luna/export/style_trends.json my-style-book/data/style_trends.json
-          cp jarvis-luna/export/styling_rules.json my-style-book/data/styling_rules.json
+          PYTHONPATH=jarvis-luna python3 -B -m scripts.merge_stylebook_feeds \
+            --fresh-dir jarvis-luna/export \
+            --target-dir my-style-book/data
+          PYTHONPATH=jarvis-luna python3 -B -m scripts.check_bridge_health \
+            --export-dir my-style-book/data \
+            --brand-sources jarvis-luna/config/brand_sources.json \
+            --require-nonempty
           cd my-style-book
           git config user.name "jarvis-luna-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/hair_trends.json data/style_trends.json data/styling_rules.json
           if git diff --cached --quiet; then
-            echo "No changes in exported feeds; skipping commit."
+            echo "No changes in merged feeds; skipping commit."
             exit 0
           fi
-          git commit -m "chore(data): sync verified JARVIS LUNA 15-team trend & styling feeds"
+          git commit -m "chore(data): merge-sync verified JARVIS LUNA 15-team trend & styling feeds"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$STYLEBOOK_SYNC_TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="$AUTH_HEADER" pull --rebase origin main
           git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main

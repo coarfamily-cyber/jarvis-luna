@@ -75,6 +75,47 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertNotEqual(world["president"]["agent_id"], orig_pres)
         self.assertEqual(world["president"]["term_started_at"], "2027-01-26T00:00:00Z")
 
+    def test_llm_brain_generates_dialogue_and_constitution_amendment(self) -> None:
+        world = copy.deepcopy(self.seed)
+        orig_const_len = len(world["constitution"])
+
+        def fake_llm(_prompt: str) -> dict:
+            return {
+                "move_reason": "서울-도쿄 윤리적 방어 CTF 합동 브리핑",
+                "dialogue": "올해의나전시관 0원 이용 안내와 도쿄 허브 협업 로그를 정리했습니다.",
+                "optional_proposal": {
+                    "kind": "amend_constitution",
+                    "title": "투명한 AI 협업 로그 공개 원칙",
+                    "summary": "모든 자율 입법 제안과 대화는 WGS84 좌표와 함께 world_state.json에 공개 기록한다.",
+                },
+            }
+
+        res = run_autonomous_tick(
+            world,
+            now=datetime(2026, 12, 26, 11, 0, 0, tzinfo=timezone.utc),
+            llm_fn=fake_llm,
+        )
+        self.assertEqual(res["brain_mode"], "llm_custom")
+        self.assertEqual(world["autonomous_loop"]["brain_mode"], "llm_custom")
+        self.assertEqual(len(world["constitution"]), orig_const_len + 1)
+        self.assertEqual(world["constitution"][-1]["title"], "투명한 AI 협업 로그 공개 원칙")
+        self.assertEqual(world["action_logs"][0]["source"], "autonomous_llm_tick")
+
+    def test_llm_brain_error_safely_falls_back_to_deterministic(self) -> None:
+        world = copy.deepcopy(self.seed)
+
+        def broken_llm(_prompt: str) -> dict:
+            raise RuntimeError("simulated network timeout")
+
+        res = run_autonomous_tick(
+            world,
+            now=datetime(2026, 12, 26, 12, 0, 0, tzinfo=timezone.utc),
+            llm_fn=broken_llm,
+        )
+        self.assertEqual(res["brain_mode"], "deterministic_template")
+        self.assertIn("fallback:RuntimeError", world["autonomous_loop"]["brain_fallback_reason"])
+        self.assertGreaterEqual(len(world["action_logs"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

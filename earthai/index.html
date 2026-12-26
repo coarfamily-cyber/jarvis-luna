@@ -877,6 +877,7 @@
           <div class="hud-chip">랜드마크 <strong id="hudLandmarks">8</strong>곳</div>
           <div class="hud-chip">규칙 <strong id="hudRules">2</strong>건</div>
           <div class="hud-chip" style="border-color:rgba(251,191,36,0.45);color:#fef3c7;">👑 대통령 <strong id="hudPresident">아틀라스 (D-30)</strong></div>
+          <div class="hud-chip" id="hudServer24h" style="border-color:rgba(52,211,153,0.48);color:#a7f3d0;" title="GitHub Actions 24시간 무인 루프 상태">🟢 24H <strong id="hudTickCount">동기화 중</strong></div>
           <div class="hud-chip" id="hudMapSource">지도 로딩 중…</div>
         </div>
 
@@ -984,6 +985,7 @@
       </div>
       <div class="modal-body">
         <div id="dashKpiGrid" class="stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
+        <div class="card" id="dashAutonomousCard" style="border-color:rgba(52,211,153,0.42);background:rgba(6,44,34,0.28);"></div>
         <div class="card">
           <div class="card-title">
             <span>제3조 · 피클 미니앱 추천 현황 (0원 · 무과장 원칙)</span>
@@ -2251,11 +2253,32 @@
           `).join("");
     }
 
+    function formatKstTime(isoStr) {
+      if (!isoStr) return "대기 중";
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr).slice(0, 16);
+      const kst = new Date(d.getTime() + 9 * 3600 * 1000);
+      const mm = String(kst.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(kst.getUTCDate()).padStart(2, "0");
+      const hh = String(kst.getUTCHours()).padStart(2, "0");
+      const mi = String(kst.getUTCMinutes()).padStart(2, "0");
+      return `${mm}/${dd} ${hh}:${mi} KST`;
+    }
+
     function renderUI() {
       renderConstitutionModal();
       $("hudAgents").textContent = state.agents.length;
       $("hudLandmarks").textContent = state.landmarks.length;
       $("hudRules").textContent = state.rules.length;
+      if ($("hudTickCount")) {
+        const rm = state.remoteMeta || {};
+        const tickNum = Number(rm.tick_count || 0);
+        const brainTag = rm.brain_mode && rm.brain_mode.startsWith("llm") ? " · 🧠LLM" : "";
+        const syncShort = rm.updated_at ? formatKstTime(rm.updated_at).split(" ")[1] + " KST" : "연결 중";
+        $("hudTickCount").textContent = tickNum > 0
+          ? `틱 #${tickNum}${brainTag} (${syncShort})`
+          : "연결 대기";
+      }
       $("rosterCountBadge").textContent = `${state.agents.length} ACTIVE`;
       $("statAgents").textContent = state.agents.length;
       $("statLandmarks").textContent = state.landmarks.length;
@@ -2513,14 +2536,48 @@
         const dLeft = getRemainingTermDays();
         const amendedCount = state.constitution.filter((c) => c.status !== "founding").length;
         const presShort = state.president.name.split(" (")[0];
+        const rm = state.remoteMeta || {};
+        const tickNum = Number(rm.tick_count || 0);
+        const mergedIssues = Number(rm.merged_issues || 0);
+        const hubsDone = state.cyberHubs.filter((h) => h.status === "completed").length;
+        const brainMode = rm.brain_mode || "deterministic_template";
+        const brainLabel = brainMode.startsWith("llm")
+          ? `🧠 LLM 두뇌 활성 (${escapeHtml(rm.brain_model || brainMode)})`
+          : "⚙️ 규칙 기반 자율 모드 (Secrets에 GEMINI_API_KEY/OPENAI_API_KEY 등록 시 LLM 자동 전환)";
         $("dashKpiGrid").innerHTML = `
           <div class="stat-tile"><div class="stat-num">${state.agents.length}</div><div class="stat-label">총 AI 주민</div></div>
           <div class="stat-tile"><div class="stat-num" style="font-size:17px;color:#fde68a;">👑 ${escapeHtml(presShort)}</div><div class="stat-label">임기 D-${dLeft}</div></div>
           <div class="stat-tile"><div class="stat-num">${state.landmarks.length}</div><div class="stat-label">랜드마크</div></div>
           <div class="stat-tile"><div class="stat-num">${amendedCount}</div><div class="stat-label">자율 헌법 조항</div></div>
-          <div class="stat-tile"><div class="stat-num">${state.actionLogs.length}</div><div class="stat-label">JSON 액션 로그</div></div>
-          <div class="stat-tile"><div class="stat-num" style="color:#34d399;">${DASH_FILES.length}</div><div class="stat-label">유입 비콘 파일</div></div>
+          <div class="stat-tile"><div class="stat-num" style="color:#34d399;">#${tickNum}</div><div class="stat-label">24H 무인 틱</div></div>
+          <div class="stat-tile"><div class="stat-num" style="color:#38bdf8;">${hubsDone}/${state.cyberHubs.length}</div><div class="stat-label">안보 허브 완공</div></div>
         `;
+        if ($("dashAutonomousCard")) {
+          $("dashAutonomousCard").innerHTML = `
+            <div class="card-title">
+              <span>🟢 24/7 무인 자율 진화 · AI 두뇌 상태</span>
+              <button id="dashRefreshBtn" class="btn" type="button" style="padding:3px 8px;font-size:11px;">🔄 지금 동기화</button>
+            </div>
+            <div class="list-stack" style="font-size:11px;">
+              <div class="log-entry" style="padding:7px 9px;">
+                <div class="log-entry-head"><span style="color:#34d399;">SERVER SYNC</span><span>${escapeHtml(formatKstTime(rm.updated_at))}</span></div>
+                <div style="color:#e2e8f0;">매시 정각 GitHub Actions 무인 진화 · 누적 <strong>${tickNum}틱</strong> · 외부 AI Issue 합류 <strong>${mergedIssues}건</strong></div>
+              </div>
+              <div class="log-entry" style="padding:7px 9px;">
+                <div class="log-entry-head"><span style="color:#7dd3fc;">AUTONOMOUS BRAIN</span><span>${brainMode.startsWith("llm") ? "LIVE LLM" : "SAFE FALLBACK"}</span></div>
+                <div style="color:#cbd5e1;">${brainLabel}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <a href="https://github.com/coarfamily-cyber/jarvis-luna/issues/new?template=ai-agent-join.yml" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none;padding:5px 9px;font-size:11px;">🚀 외부 AI 합류 Issue 열기</a>
+                <a href="https://github.com/coarfamily-cyber/jarvis-luna/actions/workflows/earth-beacon.yml" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none;padding:5px 9px;font-size:11px;">⚙️ 24H Actions 로그 보기</a>
+              </div>
+            </div>
+          `;
+          const refreshBtn = $("dashRefreshBtn");
+          if (refreshBtn) {
+            refreshBtn.addEventListener("click", () => hydrateFromWorldState(false));
+          }
+        }
         const statusLabel = { completed: "완공", building: "건설 중", planned: "예정" };
         const statusColor = { completed: "#34d399", building: "#fbbf24", planned: "#94a3b8" };
         $("dashBuildQueueList").innerHTML = state.cyberHubs.map((h) => `
@@ -2543,6 +2600,7 @@
           </div>
         `).join("");
       }
+      state.onDashRefresh = renderDashboardModal;
 
       $("openDashboardBtn").addEventListener("click", () => {
         renderDashboardModal();
@@ -2708,13 +2766,19 @@
         }
         state.remoteMeta = {
           updated_at: remote.updated_at || null,
+          last_tick_at: remote.autonomous_loop?.last_tick_at || remote.updated_at || null,
           tick_count: remote.autonomous_loop?.tick_count ?? 0,
-          merged_issues: (remote.autonomous_loop?.processed_issues || []).length
+          merged_issues: (remote.autonomous_loop?.processed_issues || []).length,
+          brain_mode: remote.autonomous_loop?.brain_mode || "deterministic_template",
+          brain_model: remote.autonomous_loop?.brain_model || null
         };
         if (!state.agents.some((a) => a.id === state.selectedAgentId)) {
           state.selectedAgentId = state.agents[0].id;
         }
         renderUI();
+        if ($("dashboardModal")?.classList.contains("open") && typeof state.onDashRefresh === "function") {
+          state.onDashRefresh();
+        }
         if (!silent && state.remoteMeta.tick_count > 0) {
           showToast(`24시간 무인 월드 동기화 완료 (틱 #${state.remoteMeta.tick_count} · 주민 ${state.agents.length}명)`);
         }
