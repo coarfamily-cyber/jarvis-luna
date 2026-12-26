@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "engine": "JARVIS LUNA — My style book. Engine v3.1 (14 Teams + Brand & YouTube RSS)",
   "dashboard_url": "https://coarfamily-cyber.github.io/jarvis-luna/",
   "pwa_url": "https://coarfamily-cyber.github.io/my-style-book/",
@@ -9,7 +9,7 @@
     "total_collected_items": 169,
     "total_domain_items": 164,
     "weather_cities": 5,
-    "youtube_videos": 0,
+    "youtube_videos": 11,
     "domain_counts": {
       "hair_design": 18,
       "foundation_base": 21,
@@ -30,11 +30,11 @@
   "weather_by_city": {
     "seoul": {
       "city_name": "서울",
-      "temperature_c": -14.8,
-      "humidity_pct": 45.0,
-      "wind_kmh": 8.9,
+      "temperature_c": -8.0,
+      "humidity_pct": 31.0,
+      "wind_kmh": 10.3,
       "weather_code": 0,
-      "observed_local_time": "2026-12-26T07:45",
+      "observed_local_time": "2026-12-26T14:45",
       "style_rule": {
         "condition_ko": "맑음",
         "is_wet": false,
@@ -43,7 +43,7 @@
         "fabric": "캐시미어·울·기모 소재",
         "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
         "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
-        "makeup_finish": "내추럴 새틴 베이스 + 롱웨어 립 틴트",
+        "makeup_finish": "수분 글로우 베이스 + 크림 블러셔로 건조 방지",
         "item_tags": [
           "한파·보온",
           "데일리"
@@ -51,15 +51,15 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:41Z"
+      "collected_at": "2026-12-26T05:46:32Z"
     },
     "incheon": {
       "city_name": "인천",
-      "temperature_c": -13.2,
-      "humidity_pct": 58.0,
-      "wind_kmh": 23.7,
+      "temperature_c": -7.2,
+      "humidity_pct": 52.0,
+      "wind_kmh": 23.4,
       "weather_code": 0,
-      "observed_local_time": "2026-12-26T07:45",
+      "observed_local_time": "2026-12-26T14:45",
       "style_rule": {
         "condition_ko": "맑음",
         "is_wet": false,
@@ -76,15 +76,15 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:42Z"
+      "collected_at": "2026-12-26T05:46:32Z"
     },
     "busan": {
       "city_name": "부산",
-      "temperature_c": -8.2,
-      "humidity_pct": 45.0,
-      "wind_kmh": 19.6,
+      "temperature_c": -2.3,
+      "humidity_pct": 37.0,
+      "wind_kmh": 18.4,
       "weather_code": 0,
-      "observed_local_time": "2026-12-26T07:45",
+      "observed_local_time": "2026-12-26T14:45",
       "style_rule": {
         "condition_ko": "맑음",
         "is_wet": false,
@@ -101,15 +101,15 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=129.0756&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:43Z"
+      "collected_at": "2026-12-26T05:46:33Z"
     },
     "daegu": {
       "city_name": "대구",
-      "temperature_c": -10.4,
-      "humidity_pct": 46.0,
-      "wind_kmh": 13.9,
+      "temperature_c": -4.5,
+      "humidity_pct": 37.0,
+      "wind_kmh": 16.3,
       "weather_code": 0,
-      "observed_local_time": "2026-12-26T07:45",
+      "observed_local_time": "2026-12-26T14:45",
       "style_rule": {
         "condition_ko": "맑음",
         "is_wet": false,
@@ -126,17 +126,17 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:44Z"
+      "collected_at": "2026-12-26T05:46:34Z"
     },
     "jeju": {
       "city_name": "제주",
-      "temperature_c": 1.7,
-      "humidity_pct": 75.0,
-      "wind_kmh": 43.0,
-      "weather_code": 51,
-      "observed_local_time": "2026-12-26T07:45",
+      "temperature_c": 2.5,
+      "humidity_pct": 70.0,
+      "wind_kmh": 43.1,
+      "weather_code": 53,
+      "observed_local_time": "2026-12-26T14:45",
       "style_rule": {
-        "condition_ko": "가벼운 이슬비",
+        "condition_ko": "이슬비",
         "is_wet": true,
         "layer_tier": "한파·보온",
         "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
@@ -151,7 +151,7 @@
         "wind_note": "강풍 주의 — 헤어 고정 및 여밈 있는 아우터 권장"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:44Z"
+      "collected_at": "2026-12-26T05:46:35Z"
     }
   },
   "domains": {
@@ -167,7 +167,7 @@
           "publisher": "Marie Claire Korea",
           "published_at": "Mon, 14 Sep 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1qRTB6VWVseXVOZ2dueldtQ0NnSThxSEJ2VkhWdEFDeHdJUGRBX0tTaUQtcm5aNGdoZWVnQ1ZaWnZqUG5saDZlOWQ2Nm5GUUUxbDZQN3lWdjJxMWNnYW5KR1hfbHlJOTZsS01zZFFsOHdWLXZmV1gxdElkcHM?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "collected_at": "2026-12-26T05:46:35Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         },
@@ -178,7 +178,7 @@
           "publisher": "코스인코리아닷컴",
           "published_at": "Thu, 01 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9WYkRmZ3BtdklhVFpxOGNTcG5LY01QSEFDdlNoLWU2MG95NXFkNXFCQXFPNTJaMWJ1VWU4MllaY21WbTR1NU1RWkMyNXh4RWs1emthUmttZXhFRWticTdRWg?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "collected_at": "2026-12-26T05:46:35Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         },
@@ -189,7 +189,7 @@
           "publisher": "엘르 코리아 │ ELLE KOREA",
           "published_at": "Mon, 08 Jun 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE8xa090RXd0TmVvLXNFUEk2UWNWNXdrMnVXUmhCNm0xLWp2Y1B0dERvS0U1LUFUYXd6ampCUGhhOThZb3ZZVG9adW1yNFdqbmc?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "collected_at": "2026-12-26T05:46:35Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         },
@@ -200,18 +200,18 @@
           "publisher": "W Korea",
           "published_at": "Tue, 25 Aug 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMingJBVV95cUxQMTZaelFGbnpxRDBZV0lKQVpfamdJemZDZjBmVWMza2o4Tlg4X2pXaHpLR0IwTVVqVU4ycVRJUGRUNzF5MVAxbE85RGZ4cktYQVVXZ2Fsc2ZKbHVEU0dQQ24xeS1oTmZqQldGbXdYMDI5NXRTN0I4eW8zUE9DY1lISU50dGNaOHZVVHExclhuT0gzZ2xmSjk0S1lPOEdZZWZsYUNsZ1BIMVF4N2dsNzF5am9SVklKRjJJQ0I2ek1CaTJjYWZRZU9ZcHRFWTVqT0cyVUxsWW1lX0I4TlJ2TlJta0YyRHFLa3pDZGt3em1aUVE5TDBsOE9aTE1KLTJtWjhya3BoRGNwQ1UxZThsZUpzTUxCMEV1UENtb0lSYi1R?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "collected_at": "2026-12-26T05:46:35Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         },
         {
           "category": "hair_design",
           "query": "2026 헤어스타일 컷 펌 트렌드",
-          "title": "올여름 단발 트렌드? 고소영·김지원·고준희처럼 자르면 성공각! - 코스모폴리탄 코리아",
-          "publisher": "코스모폴리탄 코리아",
-          "published_at": "Thu, 18 Jun 2026 07:00:00 GMT",
-          "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE01LVhaNnozaGc0dnhfUm0zZGRBekpYTnYzTFM4US12SURTempuZXh2eGt0cmtLYzJybUREamdSNG9VcV9jUnNmSUNFUjhQeTJjZDhtYUw0akJMdw?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "title": "아모스프로페셔널, 2026 봄 헤어 트렌드 발표 - 코스모닝",
+          "publisher": "코스모닝",
+          "published_at": "Wed, 01 Apr 2026 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBoeUNRRXBKMk9VZUszRFk3U1FQMmZjc0JlbFczcWpPNHZSNmlxWmU2R2NrY1R0bmZFSEZvSlhSU2VrQzgzYi1uUTZoRzVBSDFMQm82dGpoeFlTbUFhOFF3azBXSQ?oc=5",
+          "collected_at": "2026-12-26T05:46:35Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         },
@@ -222,7 +222,7 @@
           "publisher": "케이트렌디뉴스",
           "published_at": "Wed, 19 Aug 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBHbnJlTDRnNWRGZGhrSkpMQ2g5bVp5eGdFS3lzNnA4TURxWnNCbzdFSmpXYkFfX0VqVnpqSC1pY0F2cHo1b2pKRE1oNFd0bGxfOVBYRGh4Y08zOF9BRlpXU0VnSmoxWVY2S3oydURUSUU?oc=5",
-          "collected_at": "2026-12-25T22:47:45Z",
+          "collected_at": "2026-12-26T05:46:36Z",
           "domain_team": "hair_design",
           "source_kind": "news_rss"
         }
@@ -240,7 +240,7 @@
           "publisher": "코스모닝",
           "published_at": "Mon, 16 Jun 2025 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5VTW1LWHBCd25ITjBjSWg4bHRqcHkyV1dxVU1iUjlCalFKT09UMGdFaFM3cGxNX0NrTERrb2NQdENwQVlQcklPQTlCU1BwcEM2bTVMeDVMLVVIZ2ZhV1E?oc=5",
-          "collected_at": "2026-12-25T22:47:46Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         },
@@ -251,7 +251,7 @@
           "publisher": "오픈애즈",
           "published_at": "Mon, 25 Aug 2025 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE95aWtyS0RyeWpLM2VGZGdmcFlPTzljYXFJbloxMG1DbnRZdlU5akduWkIzaEx2T1BhRXJTU0hPRXJfdDhxVzN3WEo5R05DWDhNbjlQcVVITkRTX1VjMzlJZlhMclhTMWJxMmtYRElB?oc=5",
-          "collected_at": "2026-12-25T22:47:46Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         },
@@ -262,7 +262,7 @@
           "publisher": "코스인코리아닷컴",
           "published_at": "Mon, 05 Sep 2022 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE85U0RMYWV5bFZjMzBOVUdOd3B2Q0I1OWtwZlV1UERrWWwwcEJLcTZhUVo2NW1kZ1JQckN6anlqT1g2OFZMcndBQ1pZNlYtQWQ4UF9wNjRRYnR6TFBhYWc?oc=5",
-          "collected_at": "2026-12-25T22:47:46Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         },
@@ -273,7 +273,7 @@
           "publisher": "얼루어 코리아",
           "published_at": "Tue, 23 Aug 2016 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxOcVV5SmJiaVZyb21WbzkyWjViTjRkdmlId281LW9GT3ZaXzBrd3Rib2JhMjRpSXZjN1M4NFFUa2tERE1RTmJaNUFrU1Q3cjhuUnluQTc5aUtTOGtvOGt6dlFKUDd1TVpXMVlDYkRoNzZHMmtFQVA5elIzNGhXaF9jRWhHekVzcVhPNTlrWmZpUnZoMFcwekM0akttMlQtd0FlY1o2bUdkclRnbEdkVGFXdFZsald6X3loRktTYjRqSmxmcnNmY0VvODRBYjFCdWJMczhMMW94WTEzcU9LMUpWTmxfUkF3M3BXd3JYR1dPYUFubkdkc3dfUDkzSS1zSks3bE9HQTBLeERFWmN6TEEzTUx2MjItS0ZwVDY4ckdwV1VVWHZGX1J0Rzhn?oc=5",
-          "collected_at": "2026-12-25T22:47:46Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         },
@@ -284,7 +284,7 @@
           "publisher": "팝콘뉴스",
           "published_at": "Thu, 13 Jun 2024 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBVMVhPM0QzaVFrMzBfc1VFWWgxbHVPanRERERGYVBaWk5DNWtCN2pyQ0Fxajh1MjdQaFR2VUlvcHZBUlE5M2I1RVBPdFlFSklCYlFsOUtkTnJDMnJFYnZ2c1E4RW9JN1YzZm5Ua9IBcEFVX3lxTE1uZlo5MlRiZGpROUhUX1JyTU9GcUpPUTkxZUxhZDJUVlZhNjV5TkVNZ3lBZmx4c25kRzc3X3hLZVVMUm81Q0F3SnprNEt6YWptYUxaQUtuOW5HczhOMS13OC1fZ2NmOTRKaUhZc2JCY3k?oc=5",
-          "collected_at": "2026-12-25T22:47:46Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         },
@@ -295,7 +295,7 @@
           "publisher": "엘르 코리아 │ ELLE KOREA",
           "published_at": "Thu, 24 Dec 2026 08:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE40d1lUQzRWX0g0UjNrSTR6SXlPUUR3em5TNVBsUTZFaUZ1ejl6dGluRUJ0VzNBVzAxRmZBMVhtSE9FSjVUd3JBMTU0Q2duR0E?oc=5",
-          "collected_at": "2026-12-25T22:47:47Z",
+          "collected_at": "2026-12-26T05:46:37Z",
           "domain_team": "foundation_base",
           "source_kind": "news_rss"
         }
@@ -313,7 +313,7 @@
           "publisher": "마리끌레르 코리아",
           "published_at": "Wed, 23 Sep 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFB1Z1dxNEJMX2s0aVR0Uzc4eUZUVWxGOWdIZHFzUWt5UmxEcFJlSFk2X2M5cGRfSnJydFJidVRYV1BLQUs0Y3E1LXM3dlB4ejQ4Mm8wQUN0aFhrM25GU3B5YU5oT0xPVlc0VFlkTkJSejVyaDNsZG1udw?oc=5",
-          "collected_at": "2026-12-25T22:47:48Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         },
@@ -324,7 +324,7 @@
           "publisher": "코스모폴리탄 코리아",
           "published_at": "Tue, 13 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1JNUVMVEZ6bFhHSDM5RmozV2YtQ3otVzUwTkNqb21DSDBFY0VFWGIzdndxUENTVThPeFVHeE5rQ1BWekF6R0k4WVhUZkw3YXJCVDlZd3NzZHNIdw?oc=5",
-          "collected_at": "2026-12-25T22:47:48Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         },
@@ -335,7 +335,7 @@
           "publisher": "W Korea",
           "published_at": "Tue, 28 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxOMmQ5QThfY1dhQ3VjRnJXVGFPX1k3YmhReUdrZngyYXN2RzZJOXFTNkhMZHlqcURsdnA3ZnBUakVfMUlxeXh0TU16bDlfVjZGNm5fZk1pM0k0aGRTSi15TjBtTnB6aVVzN2tudXZubnBWOXJnRVVXdkhNeFNGby1OT1hFWmVaa2RYRUdyMXk0eEdPQ29SNFBxMVQ0aTVSeElNVExlQ2ZIaVpaQ3h2U3lnX1IzX1I1N0d1YXJVczhVaFd0OFF4MlZQWjRfTzZvOTRuQjNJaVR1azY0SngzcmlNeXJ0TFZhVzBrNU01dlpaRQ?oc=5",
-          "collected_at": "2026-12-25T22:47:48Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         },
@@ -346,7 +346,7 @@
           "publisher": "THE K BEAUTY SCIENCE",
           "published_at": "Thu, 30 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE94R1h5Sl9vcm5JYl9Ub3NVcGQ1ekViN0R0NzdOV1pVSm9hRXZIcGYyRGFNOUVlem5xU2xzckdkX19mSHNyZnY2ZVgzU2FxOUhBM1czdHJxc0VuRUFvdEo0M0ZlSVo5SERtYWc?oc=5",
-          "collected_at": "2026-12-25T22:47:48Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         },
@@ -357,7 +357,7 @@
           "publisher": "엘르 코리아 │ ELLE KOREA",
           "published_at": "Mon, 20 Oct 2025 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1ia0k0QUFmQlVtVXVaUTBmZVJ2X0t5MFJ0b0MtRWFCV0s2aU1WcXV4cHl0b1dLYlhYQnpfNGFSWlZnMmNNRFpzcU1yMFZ1M1E?oc=5",
-          "collected_at": "2026-12-25T22:47:48Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         },
@@ -368,7 +368,7 @@
           "publisher": "지디넷코리아",
           "published_at": "Wed, 14 Sep 2022 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HN2ZROUNvWmJkVXdZTW9URURsUXVGcEk4MFVZRk9tUWdLVU12d3RsTGpHN0tyaXNCLXROWU5nWWdEb1J2c3lZcmxBZUk3YTZVNFJJMG1n?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "collected_at": "2026-12-26T05:46:39Z",
           "domain_team": "lipstick",
           "source_kind": "news_rss"
         }
@@ -386,7 +386,7 @@
           "publisher": "하퍼스 바자 코리아",
           "published_at": "Thu, 22 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9kSTBuczd4bTY1U3dUUUpRdTRYWFg5QXNVOGhtN05YcWFmZE1Td2VoT3JIXzV5eklOUVRvUktmOEZKQjlscTFrckFYS25WNEVkOGpEN2d2enR6MUE?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         },
@@ -397,7 +397,7 @@
           "publisher": "노블레스닷컴",
           "published_at": "Mon, 13 Apr 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxORlpUcDlCZDY2Y1VsSG1mVmUzM3pBTkQxMGREemxYdDdRQ3djdDRqZmRPR1Z5Vi1oVlEzeHRGSS1sQWViN00teGw5bFhwWmluV3pHaGllQVl1WkNSdjB5V1VxZWFXWWRrdWljZW5HV3Y2YWZmOW54c0w2SGxJQ2tESGY0Zw?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         },
@@ -408,7 +408,7 @@
           "publisher": "엘르 코리아 │ ELLE KOREA",
           "published_at": "Fri, 20 Sep 2024 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1SYXlEeEFWZEdHUzRJU2RxUXB1Q2lFWXN5OUR0UlJoQmg4ZGs2ZmU1dFpUbG5yYXEzUlFCUERXOVRHUkRFdk50UFdBWmNQSTQ?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         },
@@ -419,18 +419,18 @@
           "publisher": "여성동아",
           "published_at": "Wed, 02 Oct 2024 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1nZHpyYW9PVG9jV29wWnJDY2NzbzRqY2RqTUtLcURDN3did0ZVR19YYjFacU1ONDhhTGlVVWU4dzJFOG1jMzFLZjJhVk9oZlF4dUFvalljM0FnMXlWN3E4Rms5ZEU?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         },
         {
           "category": "eyeshadow_eye",
           "query": "아이섀도우 팔레트 음영 컬러 트렌드",
-          "title": "에뛰드, 팔레트 하나로 완성하는 블러링 메이크업 ‘플레이 멀티 아이즈’ - CNC NEWS",
-          "publisher": "CNC NEWS",
-          "published_at": "Mon, 21 Oct 2024 07:00:00 GMT",
-          "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9ub2hxWE1Xc1F2blNxZExzRExTRHV5eVA0MmZQRmdsQnpTQ25jMlJrNnliZnJWWmxqanNINDNhLXBSblc4WVNqQmFPZEVyRnRrcTNwc1A2OG53M2FQNlluRA?oc=5",
-          "collected_at": "2026-12-25T22:47:49Z",
+          "title": "루나, 가을철 분위기 연출 ‘아이 섀도우 팔레트’ 출시 - 아시아투데이",
+          "publisher": "아시아투데이",
+          "published_at": "Mon, 21 Sep 2020 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFB2MVZqbEo4b3lsNGtaeWxOWnBFWjR3T2p3TzE4WW44bHEzSlpQNFlFSXRHa29fU2xQZENPQmxmSUZfbWRQODVSS2xzMTZjLTVPZXhOdnpadmNLVUM2c19Dc2pPWGtIZUxrVktzT3ZR?oc=5",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         },
@@ -441,7 +441,7 @@
           "publisher": "코스모폴리탄 코리아",
           "published_at": "Fri, 11 Dec 2026 08:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1PMnMyUy1iaEg3clFzb1JTOW5yUWs0a2dNNHdWZ1lJdjRSX05mMmZXZ2tFQy1Qcl9saTh2cjlUbThwRjlYYk5sWW40b01QRVBpRXc0TmFVcG5MZw?oc=5",
-          "collected_at": "2026-12-25T22:47:50Z",
+          "collected_at": "2026-12-26T05:46:40Z",
           "domain_team": "eyeshadow_eye",
           "source_kind": "news_rss"
         }
@@ -455,22 +455,11 @@
         {
           "category": "accessories_bags_shoes",
           "query": "계절별 날씨 신발 가방 소재 추천",
-          "title": "비 많이 오는 올겨울엔 이런 가방이 필요해요 - 엘르 코리아 │ ELLE KOREA",
-          "publisher": "엘르 코리아 │ ELLE KOREA",
-          "published_at": "Mon, 07 Dec 2026 08:00:00 GMT",
-          "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE4wMjJkSDdoeWRZbXMtT01McTFIM1U3MzJnQnUtMzEyMWEzdGFqOWxDdkNxNFBnbWU1X0J2dFp4d3ZpSWR5b2VUbk9tUTkxeTg?oc=5",
-          "collected_at": "2026-12-25T22:47:51Z",
-          "domain_team": "accessories_bags_shoes",
-          "source_kind": "news_rss"
-        },
-        {
-          "category": "accessories_bags_shoes",
-          "query": "계절별 날씨 신발 가방 소재 추천",
           "title": "‘한 철 장사’는 옛말...사계절로 확장하는 웨더웨어 - 디토앤디토",
           "publisher": "디토앤디토",
           "published_at": "Wed, 07 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBFNkRsTWhzY0NNcmlPN0pHNzhkR2xWNnBqOUNIbmJlMFpQNFNvbk9TYXFxV2YwazdHRkN4dkdFOUFtekpNUTlmem9tcG9jLW1jRTRmdlo2MFVtZjVwSklyUkZIUTEwQmRidVE?oc=5",
-          "collected_at": "2026-12-25T22:47:51Z",
+          "collected_at": "2026-12-26T05:46:41Z",
           "domain_team": "accessories_bags_shoes",
           "source_kind": "news_rss"
         },
@@ -481,7 +470,7 @@
           "publisher": "연합뉴스",
           "published_at": "Sun, 19 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1IQnFkTTZpeEgxU0E2Sl9pa0lFUDRSVlp4MTdqbU5ockExV19FdU1QekhqT0VWT2R2bUFRdm1mZHY3aDRUaHlrUzBQVmE2T2FsWGkwWC0wc0pBc2_SAWBBVV95cUxOdWxKZ0hxRnF1LXFCMEVTNk9zYkg4N2dGenlvQll5VEVDR2xreWtySnBzYXdtR0h4R0t1YmdFRkNadGMyb051a3RfUDc0dmVRWjh3ZS1iQTlnNU41bVM0SzE?oc=5",
-          "collected_at": "2026-12-25T22:47:51Z",
+          "collected_at": "2026-12-26T05:46:41Z",
           "domain_team": "accessories_bags_shoes",
           "source_kind": "news_rss"
         },
@@ -492,7 +481,7 @@
           "publisher": "한국섬유신문",
           "published_at": "Thu, 23 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBOVkpEVHU0ZXNpZHNxNy1Dd3c0Vk1NYmFoQzByVFVkQm1KbUNRNzhCQTZlVGlnZDNJZXVMOGg2WUV3TWVWbjlLSHBVOWdvOXNQZF9JX3R4UGxoUTVrT3FHYWp5UDNwTDFs?oc=5",
-          "collected_at": "2026-12-25T22:47:51Z",
+          "collected_at": "2026-12-26T05:46:41Z",
           "domain_team": "accessories_bags_shoes",
           "source_kind": "news_rss"
         },
@@ -503,18 +492,29 @@
           "publisher": "국민기자뉴스",
           "published_at": "Thu, 27 Jun 2024 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5aSWU3UHZLcWYyeVRjRGZkbkJsSi1VVWNRSnA3RjB6cmpLN3ZKeUwza29tYUdaaFVNdjJkMTJVSEJFb09sdVdIN2l4MThrV0pMbFFXMlJwSzRsRkpMcnU2VnJ30gFmQVVfeXFMT0V0Yk1RVGdwOWZaM1F4cHJhbGRTOXVhLTNPRlRUS09YU1g3bFNJQlNOX3c2eHhmc3BUdGxRcWF0WWNpTEUxUHRHeUo4WVlYNkVhYmk3ZkEtbktSQnU0WUpyaW1laDh3?oc=5",
-          "collected_at": "2026-12-25T22:47:51Z",
+          "collected_at": "2026-12-26T05:46:41Z",
+          "domain_team": "accessories_bags_shoes",
+          "source_kind": "news_rss"
+        },
+        {
+          "category": "accessories_bags_shoes",
+          "query": "계절별 날씨 신발 가방 소재 추천",
+          "title": "W컨셉, ‘여름 잡화 위크’ 열고 최대 80% 할인 - 신세계그룹 뉴스룸",
+          "publisher": "신세계그룹 뉴스룸",
+          "published_at": "Mon, 30 Jun 2025 07:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE01QlNycHBrUW5lRDE1WjhjTnRsdUxIY0pKMFJYQ2pJbERkcXVVQWtmYm5DNFZGX2NGQkN5alBDWk5IeVR3TWRjcUE0ZG9EQ3dtUVNDNHNlWkFiaktzSFNIM01tTUVOd3gzNGtnSE5xTzBJaVBJUjhsdg?oc=5",
+          "collected_at": "2026-12-26T05:46:41Z",
           "domain_team": "accessories_bags_shoes",
           "source_kind": "news_rss"
         },
         {
           "category": "accessories_bags_shoes",
           "query": "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 가방 신발",
-          "title": "강남·명동 편집숍 문 닫는 무신사…신발·뷰티에 힘준다 - 이데일리",
-          "publisher": "이데일리",
-          "published_at": "Thu, 24 Dec 2026 08:07:35 GMT",
-          "source_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOVjlJVURQOUIweGRSQTNSUHhnUFZpTS1zZEdQejJYWHRWTTF5VENpQnBYeFQwZTdYUXJlaEVlWVVPWHdMYzRmUUY2SEE5ci12dVFNeVJfdDd6M2RlUlVQSUh2bm5STEp4S2FUS1M0UUoxSXF4T2tDOUVGcUoyODF5Zg?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "title": "무신사, 강남·명동 편집숍 닫고 신발·뷰티 매장 키운다 - 파이낸셜뉴스",
+          "publisher": "파이낸셜뉴스",
+          "published_at": "Thu, 24 Dec 2026 05:53:09 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5idFBYUldPY2MxRC1jSUtadWRwMlBWS0x6SWs2T20ya1NuWGstWUZkS1diS3IwbmJ3MVU5dFBSNzhQc2F6RGc0ZVVZTkp4TEZOY0g0ZXdaV05Ldw?oc=5",
+          "collected_at": "2026-12-26T05:46:42Z",
           "domain_team": "accessories_bags_shoes",
           "source_kind": "news_rss"
         }
@@ -532,7 +532,7 @@
           "publisher": "어패럴뉴스",
           "published_at": "Mon, 21 Dec 2026 01:47:26 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBDbm5UT3FjNnlVVjhYRXpkLTRfMWRrcERhUldpQ3JkWTBXRlJ6OEFxSF9kb0QwVmZwT2YxbDB6YlFaV1Jja1RvYlJpMG1KbDB2RWVjNlRVNHNpd3d2bDJLcjVxS0Ewb2JxWjlwVDUtdkhSQTFp?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         },
@@ -543,7 +543,7 @@
           "publisher": "보그 코리아 (Vogue Korea)",
           "published_at": "Tue, 31 Mar 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQM09XeU9WczQ1Q05jMTZ0WVR5TFhpcW0zRTR0ZjZaVnpnSi1PUjRaYlJSQy1EMmlVUE91ekxKLXYyRmlFUHluN1VSbFNRMFdZUUpmOEtHdDdSY2tDTFJKLTZJVmh3MzRGVFY4SjNCWWRmeFN3d24tc2lma215TWg0dHQ0N0dyUmpjVnlMQ09LTEwtbURvbUx2TWpnM2VFZVYxUXZpczdUZnNsd05WQmY1My15Y3dpZXNaSHhQRktRa1VvbzlxWGJDcFk1Y2pEVWhwMG5udWgwYW1JQlp0Vk1WcGNPcjFMek13OF9Wc2hJUG5lb3BQek11MVdRSlptME0xeDU3N0cwRTZVZ01LWmY0N0hZcERBdDFaRTN4aXQzOA?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         },
@@ -554,7 +554,7 @@
           "publisher": "매일경제",
           "published_at": "Mon, 26 Jan 2026 08:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE10bHFEWUdtRnpkYW1zeW5kdS1WU25iMnZIbUQ0bGM4N3JjYlZvQU9Wc2tuR2lndlQ3RTEyNTUyeFpDNUlGUXU3NG15WVBZVTQ0NFUxRnln?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         },
@@ -565,18 +565,18 @@
           "publisher": "Business Research Insights",
           "published_at": "Wed, 19 Aug 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQOFUzRnhfNFNyWDE3QmZYd0RULVlhSmNXUmhReE1KYU5JRzVwWVd2aWZiMGZ4RDNaU3otVUFsdjdfUEhLMGJSaTQ4T2s5QlppN1JpelFiMXN2WHNpOENlSlRObFpXUVdObFA5M0pMRm9uZ2RnQ0VfQ2NteHZqMHFLbHVNOWZPaGdqTUQ1ek9nTHBJb0E?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         },
         {
           "category": "jewelry",
           "query": "목걸이 귀걸이 팔찌 시계 쥬얼리 트렌드",
-          "title": "명품 시장 규모, 성장, 동향 | 개요 [2034] - Fortune Business Insights",
-          "publisher": "Fortune Business Insights",
-          "published_at": "Mon, 07 Dec 2026 08:00:00 GMT",
-          "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE1MT1dpaHZrd3psVUJ2QUFnLTRyalBsVk1FUE52NjZ3djVDNzNjbHBRRVJYejN0RlJqSGRhUEFWU3AyTVRiUTdhLVNZX2ZDUkFzX1ZkUDh2aGJtaG42ZndsZUtRb1VJMjJSSEh4NlAtRHgzTmhyMXV1Ug?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "title": "2026년에는 어떤 주얼리 트렌드가 주를 이룰까요? - Vietnam.vn",
+          "publisher": "Vietnam.vn",
+          "published_at": "Mon, 16 Feb 2026 08:00:00 GMT",
+          "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE53cFQ3Ump4OFgyQ0hyb1UtSF9VMS1wd00ybHBmT2dqcVZyaTc4emF6MlJpREtidl9IeXpjNW9GX1R2M1kzd0pxUmVISjZFNk4zOVpVSTZ4S196NDJwenlrakZ0TXdWa1lOT1RJcWtxeVE?oc=5",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         },
@@ -587,7 +587,7 @@
           "publisher": "시선뉴스",
           "published_at": "Tue, 01 Aug 2023 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBGX0x5eXBiWmZMNTQ3dDZNLTJfWEE4SXI3bEt1UEgtTTVyUTRManJQeWZDSGhkbWtxaUhqR0ZXMFltNE16SXFvMXpoN3ZXRDc1RGV0Zjcwd3Z1bTRGUUVHWU12UkFKTWlub3ZheFB30gFyQVVfeXFMTzVYN1gzeFo4eGlZZDA5Tm1TbXloQk9yYTRac18wTnY5eHJzalFvOWl6UVVMamFHUEpEdE1BdTFnc2RxSUJJM3U3b2hhNzQ1QmpfSEJCd0lTQWlfajJlM2NtaE1peXNCSDVMLTd3TkNaSXh3?oc=5",
-          "collected_at": "2026-12-25T22:47:52Z",
+          "collected_at": "2026-12-26T05:46:43Z",
           "domain_team": "jewelry",
           "source_kind": "news_rss"
         }
@@ -605,7 +605,7 @@
           "publisher": "뉴스웰",
           "published_at": "Tue, 22 Dec 2026 23:26:52 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5tZVUxMzFyN0VWZmV3V0s5WmlOaWxWX2dJM2t4djNqVkJTcGkxUzNodmlWTFpLLXg0N1MyNGFJOWNfamRhOTVaSWtvcmI0RTBPQjRFbUQ4U2ZyY1VySlE0UDhLd2MxQUxNQ0NMUQ?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:44Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         },
@@ -616,7 +616,7 @@
           "publisher": "Hypebeast.KR",
           "published_at": "Mon, 27 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQSHJrczI3dXVrd0NvZzM1VGU1YVE4U3puS2M0Z3R3dGFXZ0ZRV1ltY0xENVZzV1ZsSUg5M1RDcXhDa1ZqbHJ1Wm54VTlwOXFnR1lGU3Y4ejFPVllySHJ2em4tTzRaNVhqLTk3UlNJSFI5ZVVndWx2ZHQ4X3hZVjQ5dGNweFdrNjNEYlQyZQ?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:44Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         },
@@ -627,7 +627,7 @@
           "publisher": "한국섬유신문",
           "published_at": "Sun, 13 Sep 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1DSmI3UHJJbHBjNDg1N0ZtZng5Q0c4X09BekEtd2FoWmdDeHVTN0J0T2hrOXVzeXJXc3ZCSTc2RjdxbDJhMnhxVDRvS0NDbWFBS3FRNVBQY3NsMlVzeXpTNDhHaXRKQ3Zp?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:44Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         },
@@ -638,7 +638,7 @@
           "publisher": "보그 코리아 (Vogue Korea)",
           "published_at": "Tue, 08 Sep 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQbHFqMER2RVhFTHRaY3c1eWMtU0poSHQzaTk4N1RhbGRETE9BRGIxN2prSXhBU0N4S1lHN29DVVpJVkl6THZuU3NISUZJb1dSeXg0bWNmOGZMZVF0cGZoSzQyTE5DNjFoYW1tMUVYUGltUUhTYjlQRndQU19LSG9wRXNENW8xU2lEci1vV2x0d3pYaHB5N2hjYzY3dDFFa0FxRGVRSzk4ZWxiWGx1aTFMS0pScG5JSUtHdDlSckxxOGprZWFFZTNuZUVMNWlXcVJhbF80?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:44Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         },
@@ -649,7 +649,7 @@
           "publisher": "케이트렌디뉴스",
           "published_at": "Tue, 23 Jun 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBabERnR1AxR0Zzc2RQTmVCS0MzdGpnX21VUm1uMGg2S2I3MDNwaUNrUTFENHhTNExwdHg0WVdGZDhfa2lwVVlZRTVuTEpWU2FHeTB5T296c0xsX25wbTU5RG10Y0VJRFVyOXNLUzF3bTE?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:44Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         },
@@ -660,7 +660,7 @@
           "publisher": "보그 코리아 (Vogue Korea)",
           "published_at": "Fri, 23 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNSGR3Q0dzU05kaVg5aWJLVmFzdDNMWlhSdU9Xa2ROQWhkU1FEeU1hOUJONDUweXZBekVIMU14SWdDZ2xPX1FMd0I4NXJJSWRaS2NZa3QxeFNoUHdJNFo1Z2dvZXF3Y2tBWHZiNkE4RFh3R1diWlI1ejZ0dG5jbUp1T3FrU19HOEFhQmJIOEx4QmZqSEJheGI3cHJSaVBENGxwZ0RBUkVHcGhrejNJeTZneVFQYVJkaWR5OE1hMHRQN2Q1bFYzRHFTeUhTQ3VMNF9iRHM3dGM0N2xQbEJYazRBS3F4X0tEYzE4a2I1OXpkWDYxSDh2Zkp6T201dlU2dk5HNVBVU0FhT0lXR3RxOGJDV2pXYURiZw?oc=5",
-          "collected_at": "2026-12-25T22:47:54Z",
+          "collected_at": "2026-12-26T05:46:45Z",
           "domain_team": "fashion_design",
           "source_kind": "news_rss"
         }
@@ -678,7 +678,7 @@
           "publisher": "리테일톡",
           "published_at": "Wed, 02 Sep 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBYakJqckwzX1FYQnRmRWNqdGdnOE9Ld2ctelRzb2NPbEo3azd2YS1SUm9pVVVGdDFRMjNBQkowQ19oRzJpS1IzNW1OZ3ItM2JFelVlbGNpRnZxaEljZXdZclgtLWFoSE0?oc=5",
-          "collected_at": "2026-12-25T22:47:55Z",
+          "collected_at": "2026-12-26T05:46:46Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         },
@@ -689,7 +689,7 @@
           "publisher": "베이비뉴스",
           "published_at": "Fri, 18 Dec 2026 12:25:41 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE53MzNXLW9Oak91alpJTWlwdGtRRTg2dmxqdGszRmpnUFhCQmhmSklKRnZPUlRsZmpLcTdGeElGYnBrOGRSY3N2SFYxb2hmcVdSMmNBMVdwLVRkUThYeGZsNm1xMGJUWkxlMG5iNQ?oc=5",
-          "collected_at": "2026-12-25T22:47:55Z",
+          "collected_at": "2026-12-26T05:46:46Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         },
@@ -700,7 +700,7 @@
           "publisher": "약업신문",
           "published_at": "Sun, 09 Aug 2026 21:25:33 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PS0tKWlM2SnNkYXVma0lmTHlXQVU0MVJaQ3JhR0V2R18wa3VVdTdXQUoxNTdXWDdEYnZVamtyRnpid3RKNUE3Z2l3TXZFaGlUcE44b3FrV0FXRlpzSVEzWUJnb1NxQQ?oc=5",
-          "collected_at": "2026-12-25T22:47:55Z",
+          "collected_at": "2026-12-26T05:46:46Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         },
@@ -711,7 +711,7 @@
           "publisher": "코스인코리아닷컴",
           "published_at": "Tue, 21 Jul 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE0xYmhMTTZyOElHQnYwQ040TDJxUlpUejdVMUJhQndPZ09vY05vSVpPTXFKVXgzNVhxTmlWLXhaQWFKWi1oSVVRZEJNcktlSklZei04ckVxaUY2SDRQa29NOA?oc=5",
-          "collected_at": "2026-12-25T22:47:55Z",
+          "collected_at": "2026-12-26T05:46:46Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         },
@@ -722,7 +722,7 @@
           "publisher": "주간신문씨엠엔",
           "published_at": "Sun, 18 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBjU1oteWlsSEF2YVFWOGM2NWdZN01BRzlhenBvRVhsNGRCN0dSTW4tNjVjY0xHTGFYODZEZXNuRmlWSTRER1FSVGlBcm1TQzFoLWpGM3VBRVlXOHFtOEJFWElSRHlkbW5oUVVJ?oc=5",
-          "collected_at": "2026-12-25T22:47:55Z",
+          "collected_at": "2026-12-26T05:46:46Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         },
@@ -733,7 +733,7 @@
           "publisher": "주간신문씨엠엔",
           "published_at": "Wed, 16 Dec 2026 07:26:02 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB3U1l0X0xEanItOWMyYUh0ZVFUT0ZVdkhYRHVjYkc1NkkyX2VjRXIyQ18tbVFYM0thTHdHdkFzcmU5VnVYTF95MlhqTDFGazJuY0VtSVo0WkxONktNdjVmRFk5RWV0eXQ0eGZj?oc=5",
-          "collected_at": "2026-12-25T22:47:56Z",
+          "collected_at": "2026-12-26T05:46:47Z",
           "domain_team": "beauty_global_trends",
           "source_kind": "news_rss"
         }
@@ -751,7 +751,7 @@
           "publisher": "뉴스탭",
           "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9TYVdMOW5WUnBCa1VnbGhaNTFXNllSNHAtbHRXbnRubFVXeHNmR1dlYUtIeHdtUFF4WGRzbUR5NTVZME5Wa3YzMGJLMFh2Q2Y0ak16Ul9ES3JvaG9zRi11bHJ2QjFZVmFmTW5pOQ?oc=5",
-          "collected_at": "2026-12-25T22:47:57Z",
+          "collected_at": "2026-12-26T05:46:48Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         },
@@ -762,7 +762,7 @@
           "publisher": "케이트렌디뉴스",
           "published_at": "Sun, 06 Dec 2026 08:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVzNTbzhYNnBNRjFMZS02cjRmNV9JSnROM05HbGQ3cXRjcTRVX3BGa2tDNzIyMjBhRlVycWJfNFUtR21MZzJZVUpzTVZKUnNJUU9oNmFkTzM4X1pCTFJWNmVCXy1TZFduYzFSSW4xQlg?oc=5",
-          "collected_at": "2026-12-25T22:47:57Z",
+          "collected_at": "2026-12-26T05:46:48Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         },
@@ -773,7 +773,7 @@
           "publisher": "국제섬유신문",
           "published_at": "Tue, 06 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oVE0tR3A4b0Znd0pZOUlxSGp6Tm9ZT2tNVXBNQmNHNlR1VHpRazRkYUNfaXhGM3NVYkVWYzZ3Vlh1VDFSZ19wVjlsR041UUFienNkX0gtR0ZJZ3duX25LZlQzSF9Fb3c?oc=5",
-          "collected_at": "2026-12-25T22:47:57Z",
+          "collected_at": "2026-12-26T05:46:48Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         },
@@ -784,7 +784,7 @@
           "publisher": "패션비즈",
           "published_at": "Wed, 06 May 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBDN0J1OHBYMjBmZDc4c3hqSlFIRk5JY3ZhaXk2TjctWm55M3lpc3M3T215b1FHOFhoYU9rZ3BuNnRENVlVSGVQUGlTVWY0TkZl?oc=5",
-          "collected_at": "2026-12-25T22:47:57Z",
+          "collected_at": "2026-12-26T05:46:48Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         },
@@ -795,7 +795,7 @@
           "publisher": "소셜밸류",
           "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9UZF9QaHZkbnlLbjVOUWwzMk1ZXzI0WTd1enFlV3JLbXlOZFVWcWVLV2lmZ1lXN0ItSU5VaGJYdFBKUXNYdlQ4QWVWeGRINGtEVmZXWXRsbC1vNzEtclhDRUZPVdIBbEFVX3lxTE1DTWRTb0pPemJmX3VuZThaLXZwME5KQ1AwR2t3dGhKZU02cHNyeUR2X2F5bGYtcHFUSlgzMVBuOGEzNDB6eVVDeDdnZlZwQWo0THh2UDlxTlRhOUl3UktnUjhpbFBoaWVYWXRKTA?oc=5",
-          "collected_at": "2026-12-25T22:47:57Z",
+          "collected_at": "2026-12-26T05:46:48Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         },
@@ -806,7 +806,7 @@
           "publisher": "중앙일보",
           "published_at": "Mon, 21 Dec 2026 20:31:00 GMT",
           "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84dWR4NnRmVGZxUFZUaEExZHNsMVUtbWZrQ3gtTnh3MEhkTTlWVzRPNWRqRWY3VHlGd0tIVWQ1anpsLWdfQVlhOHd6YXllaUJMcTFhZ3ZB?oc=5",
-          "collected_at": "2026-12-25T22:47:58Z",
+          "collected_at": "2026-12-26T05:46:49Z",
           "domain_team": "fashion_global_trends",
           "source_kind": "news_rss"
         }
@@ -815,14 +815,151 @@
   },
   "brand_sources": {
     "beauty_brand_count": 8,
-    "fashion_brand_count": 6,
-    "youtube_channel_count": 0,
+    "fashion_brand_count": 7,
+    "youtube_channel_count": 21,
     "policy": "public_rss_only_no_direct_mall_scraping"
   },
   "youtube_trends": {
-    "status": "skipped_no_channels",
-    "count": 0,
-    "items": []
+    "status": "partial",
+    "count": 11,
+    "items": [
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UC6xD-jKli-_qIYXDTsNv4dw",
+        "channel_name": "Christian Dior",
+        "video_id": "UL7dLcMfibE",
+        "title": "Happy Holidays from Dior",
+        "published_at": "2026-12-24T14:00:09+00:00",
+        "source_url": "https://www.youtube.com/shorts/UL7dLcMfibE",
+        "collected_at": "2026-12-26T05:47:01Z",
+        "domain_teams": [
+          "foundation_base",
+          "lipstick",
+          "eyeshadow_eye",
+          "beauty_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UC6xD-jKli-_qIYXDTsNv4dw",
+        "channel_name": "Christian Dior",
+        "video_id": "072tF-IqqrI",
+        "title": "Dior Beauty Holiday",
+        "published_at": "2026-12-24T09:00:34+00:00",
+        "source_url": "https://www.youtube.com/shorts/072tF-IqqrI",
+        "collected_at": "2026-12-26T05:47:01Z",
+        "domain_teams": [
+          "foundation_base",
+          "lipstick",
+          "eyeshadow_eye",
+          "beauty_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UC6xD-jKli-_qIYXDTsNv4dw",
+        "channel_name": "Christian Dior",
+        "video_id": "1ly--28g5nI",
+        "title": "Paris Saint-Germain players get ready with Dior #PSGxDior",
+        "published_at": "2026-12-23T14:00:13+00:00",
+        "source_url": "https://www.youtube.com/shorts/1ly--28g5nI",
+        "collected_at": "2026-12-26T05:47:01Z",
+        "domain_teams": [
+          "foundation_base",
+          "lipstick",
+          "eyeshadow_eye",
+          "beauty_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UC6xD-jKli-_qIYXDTsNv4dw",
+        "channel_name": "Christian Dior",
+        "video_id": "-zXxC8iXCmQ",
+        "title": "Paris Saint-Germain players get ready with Dior #PSGxDior",
+        "published_at": "2026-12-23T09:05:44+00:00",
+        "source_url": "https://www.youtube.com/shorts/-zXxC8iXCmQ",
+        "collected_at": "2026-12-26T05:47:01Z",
+        "domain_teams": [
+          "foundation_base",
+          "lipstick",
+          "eyeshadow_eye",
+          "beauty_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UCPKgOkL5T1HiWpdp8de0U4g",
+        "channel_name": "Saint Laurent",
+        "video_id": "vX5D6SGGT9g",
+        "title": "Women's Spring 27",
+        "published_at": "2026-12-22T14:00:36+00:00",
+        "source_url": "https://www.youtube.com/shorts/vX5D6SGGT9g",
+        "collected_at": "2026-12-26T05:47:40Z",
+        "domain_teams": [
+          "accessories_bags_shoes",
+          "jewelry",
+          "fashion_design",
+          "fashion_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UCPKgOkL5T1HiWpdp8de0U4g",
+        "channel_name": "Saint Laurent",
+        "video_id": "z85hRP9obmc",
+        "title": "Women's Spring 27",
+        "published_at": "2026-12-20T14:00:20+00:00",
+        "source_url": "https://www.youtube.com/shorts/z85hRP9obmc",
+        "collected_at": "2026-12-26T05:47:40Z",
+        "domain_teams": [
+          "accessories_bags_shoes",
+          "jewelry",
+          "fashion_design",
+          "fashion_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UCPKgOkL5T1HiWpdp8de0U4g",
+        "channel_name": "Saint Laurent",
+        "video_id": "tp7jkbGVuNs",
+        "title": "Women's Spring 27",
+        "published_at": "2026-12-18T14:00:33+00:00",
+        "source_url": "https://www.youtube.com/shorts/tp7jkbGVuNs",
+        "collected_at": "2026-12-26T05:47:40Z",
+        "domain_teams": [
+          "accessories_bags_shoes",
+          "jewelry",
+          "fashion_design",
+          "fashion_global_trends"
+        ]
+      },
+      {
+        "category": "youtube_trends",
+        "source_kind": "youtube_rss",
+        "channel_id": "UCPKgOkL5T1HiWpdp8de0U4g",
+        "channel_name": "Saint Laurent",
+        "video_id": "1SeDJbmlvR0",
+        "title": "Spring 27 with Rosé",
+        "published_at": "2026-12-13T14:00:35+00:00",
+        "source_url": "https://www.youtube.com/shorts/1SeDJbmlvR0",
+        "collected_at": "2026-12-26T05:47:40Z",
+        "domain_teams": [
+          "accessories_bags_shoes",
+          "jewelry",
+          "fashion_design",
+          "fashion_global_trends"
+        ]
+      }
+    ]
   },
   "render_spec": {
     "passed": true,

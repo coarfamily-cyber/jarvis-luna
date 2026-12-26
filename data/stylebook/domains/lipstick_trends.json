@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "team_id": "lipstick",
   "name": "립스틱",
   "step_scope": "Step 3, 7",
@@ -21,7 +21,7 @@
       "publisher": "마리끌레르 코리아",
       "published_at": "Wed, 23 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFB1Z1dxNEJMX2s0aVR0Uzc4eUZUVWxGOWdIZHFzUWt5UmxEcFJlSFk2X2M5cGRfSnJydFJidVRYV1BLQUs0Y3E1LXM3dlB4ejQ4Mm8wQUN0aFhrM25GU3B5YU5oT0xPVlc0VFlkTkJSejVyaDNsZG1udw?oc=5",
-      "collected_at": "2026-12-25T22:47:48Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -32,7 +32,7 @@
       "publisher": "코스모폴리탄 코리아",
       "published_at": "Tue, 13 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1JNUVMVEZ6bFhHSDM5RmozV2YtQ3otVzUwTkNqb21DSDBFY0VFWGIzdndxUENTVThPeFVHeE5rQ1BWekF6R0k4WVhUZkw3YXJCVDlZd3NzZHNIdw?oc=5",
-      "collected_at": "2026-12-25T22:47:48Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -43,7 +43,7 @@
       "publisher": "W Korea",
       "published_at": "Tue, 28 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxOMmQ5QThfY1dhQ3VjRnJXVGFPX1k3YmhReUdrZngyYXN2RzZJOXFTNkhMZHlqcURsdnA3ZnBUakVfMUlxeXh0TU16bDlfVjZGNm5fZk1pM0k0aGRTSi15TjBtTnB6aVVzN2tudXZubnBWOXJnRVVXdkhNeFNGby1OT1hFWmVaa2RYRUdyMXk0eEdPQ29SNFBxMVQ0aTVSeElNVExlQ2ZIaVpaQ3h2U3lnX1IzX1I1N0d1YXJVczhVaFd0OFF4MlZQWjRfTzZvOTRuQjNJaVR1azY0SngzcmlNeXJ0TFZhVzBrNU01dlpaRQ?oc=5",
-      "collected_at": "2026-12-25T22:47:48Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -54,7 +54,7 @@
       "publisher": "THE K BEAUTY SCIENCE",
       "published_at": "Thu, 30 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE94R1h5Sl9vcm5JYl9Ub3NVcGQ1ekViN0R0NzdOV1pVSm9hRXZIcGYyRGFNOUVlem5xU2xzckdkX19mSHNyZnY2ZVgzU2FxOUhBM1czdHJxc0VuRUFvdEo0M0ZlSVo5SERtYWc?oc=5",
-      "collected_at": "2026-12-25T22:47:48Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -65,7 +65,7 @@
       "publisher": "엘르 코리아 │ ELLE KOREA",
       "published_at": "Mon, 20 Oct 2025 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1ia0k0QUFmQlVtVXVaUTBmZVJ2X0t5MFJ0b0MtRWFCV0s2aU1WcXV4cHl0b1dLYlhYQnpfNGFSWlZnMmNNRFpzcU1yMFZ1M1E?oc=5",
-      "collected_at": "2026-12-25T22:47:48Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -76,7 +76,18 @@
       "publisher": "지디넷코리아",
       "published_at": "Wed, 14 Sep 2022 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9HN2ZROUNvWmJkVXdZTW9URURsUXVGcEk4MFVZRk9tUWdLVU12d3RsTGpHN0tyaXNCLXROWU5nWWdEb1J2c3lZcmxBZUk3YTZVNFJJMG1n?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "마스크 벗고 립스틱 바른다…올리브영 색조 화장품, 작년보다 매출 56% `쑥` - 매일경제",
+      "publisher": "매일경제",
+      "published_at": "Wed, 11 May 2022 07:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE54TUhUM1dQLUk3Y2wwbGZQbHFsdGNzXzExUzFSRVNSdmY2Uk1fX1VZbzloazhfYzNCM1lPNWhUVG5laVFteDNFTkRoR0tTZkVzcVFBVjl3?oc=5",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -87,7 +98,18 @@
       "publisher": "코스모닝",
       "published_at": "Thu, 02 Feb 2023 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1URzdFcXoxRmZWMzhlMnByOTM3RERZOWV3RGJZMEU0YlJETUlublAyUElTVUU0SDllRkh4Q0Z0ZGYxdVlrcFhvb2VOYkdEZjI2YV96bWxBNUxHbUV1dXI0U3QtdlducU1sNV9F?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
+      "domain_team": "lipstick",
+      "source_kind": "news_rss"
+    },
+    {
+      "category": "lipstick",
+      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
+      "title": "씨앤씨인터내셔널 용인공장 완공 눈앞, CAPA 1.7억개 확장 - CNC NEWS",
+      "publisher": "CNC NEWS",
+      "published_at": "Tue, 19 Jan 2021 08:00:00 GMT",
+      "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBpZXNkSGMxNzJiTHhwdUxDT1ZTcUdOQlYyNzNSY2EtX3Z5NUdhOFdxV0doSUNsdEZCb0R3RS1LWUZUbjJYQzliUTltN2hmaV8xTG1hcThNVEZldmNSY2lsNDdxYw?oc=5",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -98,29 +120,7 @@
       "publisher": "한스경제",
       "published_at": "Thu, 17 Sep 2020 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1saGFoWlBMX0ZVSGd2T2llcXdHTXNJeUJ2TmhlRlU0TXhCVnY1b1RoR0NCeGhmRk5GSjdDMzVRY3hqeFFmRE9aRmNmOWdqVDJacW9pazBPZ055VE1WYllOcnVwQTAzc1Q1V3M00gFvQVVfeXFMTm43eE1IcTk5UFdJZXVTSElkeFRVOFZIUzJyV0gtOTZxZ0wxUlBQU0VmZ3kxV0V5QzdCWVMxOGc2bnB4U2RZZXVfcWtoUlhpTTNEcEhMUW4tNWw4UUhPQm8wSy1UZlBNM01EM1o2REdV?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
-      "domain_team": "lipstick",
-      "source_kind": "news_rss"
-    },
-    {
-      "category": "lipstick",
-      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
-      "title": "‘립스틱 다시 바르고 매장 북적’…색조화장품 매출 56% '쑥’ - 뉴스케이프",
-      "publisher": "뉴스케이프",
-      "published_at": "Wed, 11 May 2022 07:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBKVmExUXQ3NmVORlFjaThSV21NNklPb3NYT2dncTdxYnJfQklKYkhnSTBXb1ZCOExmbFVsV3FFZ3VhaUI1dEtnUEpQYWQtMXlWOVl5UjdDd3RkcV9BX2xmMFR6Vm4wSnRnU1Fj0gFvQVVfeXFMT0l0Sl9sYlVnUFFFN0dOQlNmcEtob0tLWWxvMmlsbmR0VU5IUXpPLS1fSmo2Q2dqWEd0NTN3RzhhZ3hlRUVqMzlhMFNQaFczU05qdEQ1czJmWllMOGxvWk9qUVRCRlJMYzV3TThmU0Nz?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
-      "domain_team": "lipstick",
-      "source_kind": "news_rss"
-    },
-    {
-      "category": "lipstick",
-      "query": "(샤넬뷰티 OR 올리브영 OR 디올뷰티 OR 입생로랑뷰티) 립스틱 립틴트",
-      "title": "씨앤씨인터내셔널 용인공장 완공 눈앞, CAPA 1.7억개 확장 - cncnews.co.kr",
-      "publisher": "cncnews.co.kr",
-      "published_at": "Tue, 19 Jan 2021 08:00:00 GMT",
-      "source_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIOTcyNThjZUxVWXZVWnd1S2x1em5oUXlpRl9RcG5FZHRrN3J5RXoyNGNFZE9EdFc4Z09YWWduUlJ2MGlORG1RLVRaOXZSUTlSTkhHU2dsay0xTnNCTWJDTEN2Vml1Wjg5?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -131,7 +131,7 @@
       "publisher": "한국경제",
       "published_at": "Mon, 04 Sep 2023 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9ZTGRGTEtnOU1tZi1COHBaeFRTc2xMWFNySHlRZ0NGSk9JTnhSTFBNcFRDU2lrYTV4OVJ6Z01naXA5d2EzdFlfQ2pfUEtxOUI5dUl2Z1pyWlROZw?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -142,7 +142,7 @@
       "publisher": "코스인코리아닷컴",
       "published_at": "Fri, 25 Feb 2022 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBUNGdzdV9lOHdfMEgzQUxkcG83enQxZUFsSTI3WklTV3Y1a1hZYmpsd0JVWlVPSGUxWWZHSk9sQ3d2Wnk4akJnRUE4cTRyUWF2MExRQWJ6cl9TcW4ySVQwb3FFdw?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -153,7 +153,7 @@
       "publisher": "브런치",
       "published_at": "Tue, 05 Aug 2025 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE44bzZvMDdfTmFkbm1wa3V0MFZaRGhEWnEyaXhSejItTjhLTE5WTWtmdjZHengyVEw0X0k3WURKTHYwcUlMSVUtdg?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -164,7 +164,7 @@
       "publisher": "시장경제신문",
       "published_at": "Fri, 15 Aug 2025 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBrN211cGRDdDEyY0pGSHlLZF84eGd5cGhhVThXTzFnd2ZjOUF3alpacm56MFRuaEk5N18wVldwZVJmYU9ZaEpMOGtBQXptTnkzeElpQV8yVGk0SUxITFpUcERRYjFrZFBXVHhDZGVuMWE?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     },
@@ -175,11 +175,11 @@
       "publisher": "이투데이",
       "published_at": "Thu, 06 Jun 2024 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBDdnp4aklPOFpUNWE3eWZXcHkzNGMtYWhmM0toVWVxc25uMnNHaEQ3aGtOUWtFMHp1bkd2WExNM0lnNXJrUzQ2YkdoYkl4VmFNNktjSQ?oc=5",
-      "collected_at": "2026-12-25T22:47:49Z",
+      "collected_at": "2026-12-26T05:46:39Z",
       "domain_team": "lipstick",
       "source_kind": "news_rss"
     }
   ],
   "errors": [],
-  "collected_at": "2026-12-25T22:47:49Z"
+  "collected_at": "2026-12-26T05:46:39Z"
 }

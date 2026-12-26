@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "program": "my-style-book",
   "status": "ACTIVE_STYLEBOOK_ENGINE_V3_1",
   "truth_passed": true,
@@ -10,7 +10,7 @@
     "total_collected_items": 169,
     "total_domain_items": 164,
     "weather_cities": 5,
-    "youtube_videos": 0,
+    "youtube_videos": 11,
     "domain_counts": {
       "hair_design": 18,
       "foundation_base": 21,

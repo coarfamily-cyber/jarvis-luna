@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "team_id": "fashion_global_trends",
   "name": "패션 트렌드 수집팀",
   "step_scope": "Step 4, 6 (글로벌)",
   "output_file": "data/stylebook/domains/fashion_global_trends.json",
   "brand_queries": [
     "(프라다 OR 미우미우 OR 생로랑 OR 무신사) 패션 트렌드",
-    "(29CM OR COS) 패션 트렌드"
+    "(29CM OR COS OR 모어서울) 패션 트렌드"
   ],
   "status": "ok",
   "count": 18,
@@ -21,7 +21,7 @@
       "publisher": "뉴스탭",
       "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9TYVdMOW5WUnBCa1VnbGhaNTFXNllSNHAtbHRXbnRubFVXeHNmR1dlYUtIeHdtUFF4WGRzbUR5NTVZME5Wa3YzMGJLMFh2Q2Y0ak16Ul9ES3JvaG9zRi11bHJ2QjFZVmFmTW5pOQ?oc=5",
-      "collected_at": "2026-12-25T22:47:57Z",
+      "collected_at": "2026-12-26T05:46:48Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -32,7 +32,7 @@
       "publisher": "케이트렌디뉴스",
       "published_at": "Sun, 06 Dec 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVzNTbzhYNnBNRjFMZS02cjRmNV9JSnROM05HbGQ3cXRjcTRVX3BGa2tDNzIyMjBhRlVycWJfNFUtR21MZzJZVUpzTVZKUnNJUU9oNmFkTzM4X1pCTFJWNmVCXy1TZFduYzFSSW4xQlg?oc=5",
-      "collected_at": "2026-12-25T22:47:57Z",
+      "collected_at": "2026-12-26T05:46:48Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -43,7 +43,7 @@
       "publisher": "국제섬유신문",
       "published_at": "Tue, 06 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oVE0tR3A4b0Znd0pZOUlxSGp6Tm9ZT2tNVXBNQmNHNlR1VHpRazRkYUNfaXhGM3NVYkVWYzZ3Vlh1VDFSZ19wVjlsR041UUFienNkX0gtR0ZJZ3duX25LZlQzSF9Fb3c?oc=5",
-      "collected_at": "2026-12-25T22:47:57Z",
+      "collected_at": "2026-12-26T05:46:48Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -54,7 +54,7 @@
       "publisher": "패션비즈",
       "published_at": "Wed, 06 May 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBDN0J1OHBYMjBmZDc4c3hqSlFIRk5JY3ZhaXk2TjctWm55M3lpc3M3T215b1FHOFhoYU9rZ3BuNnRENVlVSGVQUGlTVWY0TkZl?oc=5",
-      "collected_at": "2026-12-25T22:47:57Z",
+      "collected_at": "2026-12-26T05:46:48Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -65,7 +65,7 @@
       "publisher": "소셜밸류",
       "published_at": "Fri, 16 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9UZF9QaHZkbnlLbjVOUWwzMk1ZXzI0WTd1enFlV3JLbXlOZFVWcWVLV2lmZ1lXN0ItSU5VaGJYdFBKUXNYdlQ4QWVWeGRINGtEVmZXWXRsbC1vNzEtclhDRUZPVdIBbEFVX3lxTE1DTWRTb0pPemJmX3VuZThaLXZwME5KQ1AwR2t3dGhKZU02cHNyeUR2X2F5bGYtcHFUSlgzMVBuOGEzNDB6eVVDeDdnZlZwQWo0THh2UDlxTlRhOUl3UktnUjhpbFBoaWVYWXRKTA?oc=5",
-      "collected_at": "2026-12-25T22:47:57Z",
+      "collected_at": "2026-12-26T05:46:48Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -76,7 +76,7 @@
       "publisher": "중앙일보",
       "published_at": "Mon, 21 Dec 2026 20:31:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84dWR4NnRmVGZxUFZUaEExZHNsMVUtbWZrQ3gtTnh3MEhkTTlWVzRPNWRqRWY3VHlGd0tIVWQ1anpsLWdfQVlhOHd6YXllaUJMcTFhZ3ZB?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -87,7 +87,7 @@
       "publisher": "연합뉴스",
       "published_at": "Tue, 03 Nov 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBPWDRyZkdqbVhNcmlkOGxOM3RFZGZvMXJ6T1RyN2JIU3ZGT0JsZllvMmpkQkFya3g0NUp2NzhlVTU5aVVFX0JDM1VRTWZEeHFIcHRZUTQ1R2ZELVXSAWBBVV95cUxObXUzNWZzd3VsZUlrNGIwbDU1czBqUlRHanM1aWwzcTVCTWJ1bllkMmFucE1WREZ5SW9KMEE1NDJvU3lyemF0S211Xzl0RWhrRTZkYVZsdG83dVhsTWliNEk?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -98,7 +98,7 @@
       "publisher": "지디넷코리아",
       "published_at": "Tue, 03 Nov 2026 08:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5tekJiUXJzTWQ5NDlDVUZjaDVYaU9ObXE1UG91N0xDUHdpa01sWmMtVTJyM2NVd0IxYk1VUzYtblhUQnRjVnBpaENhMUxsTkdqN3U0UDN3?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -109,7 +109,7 @@
       "publisher": "전자신문",
       "published_at": "Tue, 11 Aug 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1YU2dTUGFzWmZYVmJ6ZTY4dmRocjd2NU12VS1vYkRTOXk2MnA5aDdfMW1IbUhVVnlaazAzRXBHdVVPdmlsMG5zRDlfUnFRZw?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -120,62 +120,62 @@
       "publisher": "Vogue korea",
       "published_at": "Tue, 29 Sep 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxPcG42RU92aE9lU1JrNTA3OE01WWNkUmxuYkZVNnpubXNqS1hNNkJDbGEtTXpBeVNhRnZjU0xuQkhjbUhyZTZ0TVBTek5IYU1RaWxkYmVsN0xvd2J0TWgyX2QweFZXS1RGNmRHc1I4dDJ0WnF2MVhtS19OSlNiR0Jza2liV3NCekhVSzNnRlVLS2d3YWVSUVhWLWY3SVpNSnoxMzA1MTJHc2t1NTctbS1yZ3JCb1hEMXNWNVIzRm1yYm1YZWlvYjFVb3d6TlZUazBkM1dDWEpMcmxPWE9iV3hnTHJZOExNbmtjWHNEMkRlX2lFOXRmQkFLN0xfeEhYR3BidVdCSE4tbVNFSWROc3ZvcHRBNW1YaEF0TG0wWE1CZU9KYVhrbnBvT2QtWVd0a2VNUmFjLTBVN1puQW1IMnRlVF9uX0p4dlBjZlQ0VTVMT04?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
     {
       "category": "fashion_global_trends",
-      "query": "(29CM OR COS) 패션 트렌드",
+      "query": "(29CM OR COS OR 모어서울) 패션 트렌드",
       "title": "29CM, 패션 콘텐츠 효과…가을·겨울 상품 거래액 86% 증가 - 매일일보",
       "publisher": "매일일보",
       "published_at": "Thu, 24 Dec 2026 00:16:04 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE54NzZ1SG90YjVaeWxsU3Zmd0p2Y1hUYlhNekNUUlg1VHBIei1wNmFpSHRkWDBSYnFaZnI3eFkwUXFSRkNOdlBRRnFsdUJjT1JreE0yMi1va3BqYXYwbFU2Z0dsLTQ?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
     {
       "category": "fashion_global_trends",
-      "query": "(29CM OR COS) 패션 트렌드",
+      "query": "(29CM OR COS OR 모어서울) 패션 트렌드",
       "title": "스타일 제안에… 29CM 콘텐츠 소개 상품 거래액 56% 증가 - 부산일보",
       "publisher": "부산일보",
       "published_at": "Thu, 24 Dec 2026 06:25:48 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5qeFlFQzRHeUlhWThoV1M3bllzTVBfYVgxdTRoNEJSbFBjS0lTd1F3RTR1MGoxcVRFSWM2d1gwa1VEcC1ZZGtyakNBR2FHNWVzSWlvTHBnMlYyY09qYlV0ejRpSEFnTU11SnRYYmRGM1lzclR3?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
     {
       "category": "fashion_global_trends",
-      "query": "(29CM OR COS) 패션 트렌드",
+      "query": "(29CM OR COS OR 모어서울) 패션 트렌드",
       "title": "단독 상품부터 기부 캠페인까지…패션업계 협업 전략 통했다 [트렌드] - 세계일보",
       "publisher": "세계일보",
       "published_at": "Wed, 21 Oct 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE40NGpsb2dDVjFIRE5DeDJ6a1FZb0t4UTNPMHN4NmkyekxCcnQzZ3pwVjkyWW96MHFTUTB5bTNOSUFSMWlNdW90MjhvaWNaZkhTT2ZKTnB6M2fSAVRBVV95cUxPcF8xdHdNVk03NXJ1U3lXM3o4UlUxUXVwOV9Oa3RTQ3oyaVJVMHF6cWdzN0RNd2NfeG1wWTg1OUNvelR3VXdvY0E5dnZvMmpSY01jX3U?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
     {
       "category": "fashion_global_trends",
-      "query": "(29CM OR COS) 패션 트렌드",
+      "query": "(29CM OR COS OR 모어서울) 패션 트렌드",
       "title": "\"잠옷이야, 외출복이야?\"…'레이스'에 꽂힌 2030 [트렌드+] - 한국경제",
       "publisher": "한국경제",
       "published_at": "Thu, 04 Jun 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5iV21RdHpVaV9sdlFTWnpZUzdKekVqbzdKV0RVOFp5N2VkcWRjMWhUYjR2OVNadkY5QnJQbnl6SC1WcFlvRHc2YjdCTVY0eDEzYmV3S1JVQ3BLUQ?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
     {
       "category": "fashion_global_trends",
-      "query": "(29CM OR COS) 패션 트렌드",
+      "query": "(29CM OR COS OR 모어서울) 패션 트렌드",
       "title": "1030세대 패션 플랫폼 이용률 '무신사' 1위…평균 객단가 1위는 '29CM' - 뉴스1",
       "publisher": "뉴스1",
       "published_at": "Tue, 28 Jul 2026 07:00:00 GMT",
       "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBIUzVTcG5TS25YblBRUW5RZDVMeU5NbU5aN1YtM0w1UzZrTHRFbHk0cFo0S05aajZtTms3UkpwTDNGM3Zmb3VSWXR6ZmE0enlIWHJNaUdhcm91a0M4WF9F?oc=5",
-      "collected_at": "2026-12-25T22:47:58Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "news_rss"
     },
@@ -190,7 +190,7 @@
       ],
       "published_at": "2026-12-24T18:56:33Z",
       "source_url": "http://arxiv.org/abs/2612.41433v1",
-      "collected_at": "2026-12-25T22:47:59Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "arxiv"
     },
@@ -205,7 +205,7 @@
       ],
       "published_at": "2026-12-24T17:07:58Z",
       "source_url": "http://arxiv.org/abs/2612.41268v1",
-      "collected_at": "2026-12-25T22:47:59Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "arxiv"
     },
@@ -220,11 +220,11 @@
       ],
       "published_at": "2026-12-24T17:06:17Z",
       "source_url": "http://arxiv.org/abs/2612.41262v1",
-      "collected_at": "2026-12-25T22:47:59Z",
+      "collected_at": "2026-12-26T05:46:49Z",
       "domain_team": "fashion_global_trends",
       "source_kind": "arxiv"
     }
   ],
   "errors": [],
-  "collected_at": "2026-12-25T22:47:59Z"
+  "collected_at": "2026-12-26T05:46:49Z"
 }

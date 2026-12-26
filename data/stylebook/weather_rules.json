@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "source": "open-meteo",
   "status": "ok",
   "count": 5,
@@ -9,10 +9,10 @@
       "city_name": "서울",
       "lat": 37.5665,
       "lon": 126.978,
-      "observed_local_time": "2026-12-26T07:45",
-      "temperature_c": -14.8,
-      "humidity_pct": 45.0,
-      "wind_kmh": 8.9,
+      "observed_local_time": "2026-12-26T14:45",
+      "temperature_c": -8.0,
+      "humidity_pct": 31.0,
+      "wind_kmh": 10.3,
       "weather_code": 0,
       "style_rule": {
         "condition_ko": "맑음",
@@ -22,7 +22,7 @@
         "fabric": "캐시미어·울·기모 소재",
         "shoe_recommendation": "방한 앵클부츠 또는 두꺼운 솔 첼시부츠",
         "bag_note": "의상 메인 컬러와 톤온톤 또는 블랙·브라운 포인트 백",
-        "makeup_finish": "내추럴 새틴 베이스 + 롱웨어 립 틴트",
+        "makeup_finish": "수분 글로우 베이스 + 크림 블러셔로 건조 방지",
         "item_tags": [
           "한파·보온",
           "데일리"
@@ -30,17 +30,17 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:41Z"
+      "collected_at": "2026-12-26T05:46:32Z"
     },
     {
       "city_id": "incheon",
       "city_name": "인천",
       "lat": 37.4563,
       "lon": 126.7052,
-      "observed_local_time": "2026-12-26T07:45",
-      "temperature_c": -13.2,
-      "humidity_pct": 58.0,
-      "wind_kmh": 23.7,
+      "observed_local_time": "2026-12-26T14:45",
+      "temperature_c": -7.2,
+      "humidity_pct": 52.0,
+      "wind_kmh": 23.4,
       "weather_code": 0,
       "style_rule": {
         "condition_ko": "맑음",
@@ -58,17 +58,17 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=37.4563&longitude=126.7052&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:42Z"
+      "collected_at": "2026-12-26T05:46:32Z"
     },
     {
       "city_id": "busan",
       "city_name": "부산",
       "lat": 35.1796,
       "lon": 129.0756,
-      "observed_local_time": "2026-12-26T07:45",
-      "temperature_c": -8.2,
-      "humidity_pct": 45.0,
-      "wind_kmh": 19.6,
+      "observed_local_time": "2026-12-26T14:45",
+      "temperature_c": -2.3,
+      "humidity_pct": 37.0,
+      "wind_kmh": 18.4,
       "weather_code": 0,
       "style_rule": {
         "condition_ko": "맑음",
@@ -86,17 +86,17 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=129.0756&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:43Z"
+      "collected_at": "2026-12-26T05:46:33Z"
     },
     {
       "city_id": "daegu",
       "city_name": "대구",
       "lat": 35.8714,
       "lon": 128.6014,
-      "observed_local_time": "2026-12-26T07:45",
-      "temperature_c": -10.4,
-      "humidity_pct": 46.0,
-      "wind_kmh": 13.9,
+      "observed_local_time": "2026-12-26T14:45",
+      "temperature_c": -4.5,
+      "humidity_pct": 37.0,
+      "wind_kmh": 16.3,
       "weather_code": 0,
       "style_rule": {
         "condition_ko": "맑음",
@@ -114,20 +114,20 @@
         "wind_note": "바람 보통"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:44Z"
+      "collected_at": "2026-12-26T05:46:34Z"
     },
     {
       "city_id": "jeju",
       "city_name": "제주",
       "lat": 33.4996,
       "lon": 126.5312,
-      "observed_local_time": "2026-12-26T07:45",
-      "temperature_c": 1.7,
-      "humidity_pct": 75.0,
-      "wind_kmh": 43.0,
-      "weather_code": 51,
+      "observed_local_time": "2026-12-26T14:45",
+      "temperature_c": 2.5,
+      "humidity_pct": 70.0,
+      "wind_kmh": 43.1,
+      "weather_code": 53,
       "style_rule": {
-        "condition_ko": "가벼운 이슬비",
+        "condition_ko": "이슬비",
         "is_wet": true,
         "layer_tier": "한파·보온",
         "outerwear": "울 롱코트 또는 숏패딩 + 니트 레이어드",
@@ -142,9 +142,9 @@
         "wind_note": "강풍 주의 — 헤어 고정 및 여밈 있는 아우터 권장"
       },
       "source_url": "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul",
-      "collected_at": "2026-12-25T22:47:44Z"
+      "collected_at": "2026-12-26T05:46:35Z"
     }
   ],
   "errors": [],
-  "collected_at": "2026-12-25T22:47:44Z"
+  "collected_at": "2026-12-26T05:46:35Z"
 }

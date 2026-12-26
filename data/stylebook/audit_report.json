@@ -1,13 +1,13 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-25T22:47:59Z",
+  "generated_at": "2026-12-26T05:48:24Z",
   "program": "my-style-book",
   "truth_passed": true,
   "summary": {
     "total_collected_items": 169,
     "total_domain_items": 164,
     "weather_cities": 5,
-    "youtube_videos": 0,
+    "youtube_videos": 11,
     "domain_counts": {
       "hair_design": 18,
       "foundation_base": 21,
@@ -26,9 +26,9 @@
     "teams_total": 14
   },
   "previous_run_comparison": {
-    "previous_generated_at": "2026-12-25T15:35:58Z",
-    "previous_total_items": 154,
-    "delta_items": 15
+    "previous_generated_at": "2026-12-25T22:47:59Z",
+    "previous_total_items": 169,
+    "delta_items": 0
   },
   "weakest_link": {
     "team_id": "pwa_sync",
@@ -60,7 +60,7 @@
     },
     "render_manifest": {
       "schema_version": 1,
-      "generated_at": "2026-12-25T22:47:59Z",
+      "generated_at": "2026-12-26T05:48:24Z",
       "passed": true,
       "poster": {
         "width": 900,
@@ -121,7 +121,7 @@
     },
     "youtube": {
       "label": "youtube_trends",
-      "count": 0,
+      "count": 11,
       "missing_fields": 0,
       "fake_hits": 0,
       "passed": true,
