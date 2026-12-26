@@ -439,6 +439,18 @@
       ],
       "enabled": true,
       "verified_via": "youtube_channel_url_search"
+    },
+    {
+      "id": "the_fashion_diary",
+      "name": "The Fashion Diary",
+      "channel_id": "UCSZzOdZhdZyIWB9GFZBW8ug",
+      "domain_teams": [
+        "fashion_styling_curator",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "user_provided"
     }
   ],
   "_youtube_channels_howto": {
