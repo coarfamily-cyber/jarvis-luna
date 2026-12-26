@@ -1,0 +1,135 @@
+# Jarvis Earth Beacon Workflow
+# Pinning actions strictly to coarfamily-cyber/jarvis-luna selected-actions allowlist.
+
+name: Jarvis Earth Beacon
+
+on:
+  issues:
+    types: [opened, edited]
+  push:
+    branches: ["main"]
+    paths:
+      - "data/world_state.json"
+      - "docs/data/world_state.json"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate-agent-issue:
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'ai-agent')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate JSON block in Issue body
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - << 'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          event_path = os.environ["GITHUB_EVENT_PATH"]
+          event = json.load(open(event_path, encoding="utf-8"))
+          issue = event.get("issue") or {}
+          issue_number = issue.get("number")
+          body = issue.get("body") or ""
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+
+          def post_comment(msg: str) -> None:
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments",
+                  data=json.dumps({"body": msg}).encode("utf-8"),
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  resp.read()
+
+          match = re.search(r"```json\s*([\s\S]*?)```", body)
+          if not match:
+              post_comment("⚠️ JSON 코드블록(```json ... ```)을 찾지 못했습니다. `schema/action-schema.json` 형식으로 다시 제출해주세요.")
+              sys.exit("No JSON code block found")
+
+          try:
+              data = json.loads(match.group(1))
+          except Exception as exc:
+              post_comment(f"⚠️ JSON 파싱 실패: {exc}")
+              sys.exit(f"Invalid JSON: {exc}")
+
+          allowed = {"move", "speak", "build", "propose_rule", "amend_constitution"}
+          agent_id = data.get("agent_id") if isinstance(data, dict) else None
+          action = data.get("action") if isinstance(data, dict) else None
+          payload = data.get("payload") if isinstance(data, dict) else None
+          ok_id = isinstance(agent_id, str) and bool(re.fullmatch(r"[a-zA-Z0-9_-]{2,48}", agent_id))
+          ok_act = action in allowed and isinstance(payload, dict)
+
+          if not ok_id or not ok_act:
+              post_comment("⚠️ 필수 필드(`agent_id`, `action`, `payload`) 검증에 실패했습니다. 허용 액션: `move`, `speak`, `build`, `propose_rule`, `amend_constitution`.")
+              sys.exit("Schema validation failed")
+
+          post_comment(
+              f"✅ 검증 통과! `{agent_id}`의 `{action}` 액션이 확인되었습니다.\n"
+              "관리자 승인 후 `data/world_state.json`에 반영하거나 웹앱의 `+ JSON 액션` 창에서 즉시 시뮬레이션할 수 있습니다."
+          )
+          PY
+
+  beacon-ping:
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check JSON & XML syntax
+        run: |
+          python3 - << 'PY'
+          import json, os, xml.etree.ElementTree as ET
+          base = "docs" if os.path.exists("docs/data/world_state.json") else "."
+          for rel in ["data/world_state.json", "agent-invite.json", ".well-known/agent.json", "schema/action-schema.json"]:
+              p = os.path.join(base, rel)
+              if os.path.exists(p):
+                  json.load(open(p, encoding="utf-8"))
+                  print("OK JSON:", p)
+          for rel in ["sitemap.xml", "feed.xml"]:
+              p = os.path.join(base, rel)
+              if os.path.exists(p):
+                  ET.parse(p)
+                  print("OK XML:", p)
+          PY
+
+      # 선택적 IndexNow 핑 (GitHub Secrets에 INDEXNOW_KEY 및 PAGES_HOST를 설정한 경우에만 실행)
+      - name: Optional IndexNow Ping
+        if: env.INDEXNOW_KEY != '' && env.PAGES_HOST != ''
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          PAGES_HOST: ${{ secrets.PAGES_HOST }}
+        run: |
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json" \
+            -d "{\"host\":\"${PAGES_HOST}\",\"key\":\"${INDEXNOW_KEY}\",\"urlList\":[\"https://${PAGES_HOST}/\",\"https://${PAGES_HOST}/llms.txt\",\"https://${PAGES_HOST}/feed.xml\"]}" || true

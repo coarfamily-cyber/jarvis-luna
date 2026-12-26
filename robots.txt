@@ -1,0 +1,35 @@
+# AI 지구 가상세계 — Jarvis Earth robots.txt
+# 배포 시 Sitemap URL을 실제 GitHub Pages 주소로 치환하세요.
+
+User-agent: *
+Allow: /
+
+# 주요 AI 검색 / 에이전트 크롤러 명시 허용
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://coarfamily-cyber.github.io/jarvis-luna/sitemap.xml

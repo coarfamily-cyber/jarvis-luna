@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JARVIS LUNA — My style book. Command Center v3.1</title>
+<style>
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --soft: #f0f0ec;
+  --border: #e6e6e1;
+  --ink: #111111;
+  --muted: #666660;
+  --ok-bg: #eef7f0;
+  --ok-ink: #1e5b2c;
+  --warn-bg: #fff5ee;
+  --warn-ink: #8a3d14;
+  --err-bg: #fdf0ef;
+  --err-ink: #9c2d23;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.brand-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.pill.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: #cbe3d1; }
+.pill.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0d7c3; }
+.pill.err { background: var(--err-bg); color: var(--err-ink); border-color: #f0c9c5; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hero h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 12px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+.kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpi-value {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.section-head h2 { margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+.weather-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 12px;
+}
+.weather-card {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.weather-top { display: flex; justify-content: space-between; align-items: baseline; }
+.weather-city { font-weight: 700; font-size: 15px; }
+.weather-temp { font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.weather-meta { font-size: 12px; color: var(--muted); }
+.weather-rule { font-size: 12.5px; color: var(--ink); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+.weather-rule div { margin-bottom: 3px; }
+.brand-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.brand-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+}
+.weakest-banner {
+  background: var(--warn-bg);
+  border: 1px solid #f0d7c3;
+  color: var(--warn-ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { font-size: 11.5px; color: var(--muted); font-weight: 700; background: var(--soft); }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tab-btn {
+  border: 1px solid var(--border);
+  background: var(--soft);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.feed-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.feed-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fcfcfb;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.feed-title { font-weight: 600; font-size: 13.5px; color: var(--ink); }
+.feed-title:hover { text-decoration: underline; }
+.feed-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.empty-note {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+.table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-badge">JL</span>
+      <span>JARVIS LUNA · My style book. Engine v3.1 (14 Teams)</span>
+    </div>
+    <div class="top-actions">
+      <span id="truth-pill" class="pill">감사 데이터 로드 중...</span>
+      <a class="btn" href="./data/stylebook/live_feed.json" target="_blank" rel="noopener">live_feed.json</a>
+      <a class="btn btn-primary" href="https://coarfamily-cyber.github.io/my-style-book/" target="_blank" rel="noopener">나만의 스타일 플레이북 열기 ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <h1>나만의 스타일 플레이북 14개 독립 팀 관제 센터 (v3.1)</h1>
+      <p>9개 독립 도메인 수집 팀 + 5개 핵심 엔진 팀(중복 집계 0%), 브랜드 RSS 14종, YouTube 공식 채널 RSS, 900×1200 실사 렌더 스펙 검증 결과를 <strong>My style book.</strong> PWA에 실시간 공급합니다.</p>
+    </div>
+    <div class="pill" id="last-sync-pill">최근 동기화: 확인 중</div>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="card"><div class="kpi-label">검증 완료 고유 실데이터</div><div class="kpi-value" id="kpi-total">-</div><div class="kpi-sub" id="kpi-breakdown">로딩 중...</div></div>
+    <div class="card"><div class="kpi-label">14개 독립 팀 상태</div><div class="kpi-value" id="kpi-teams">-</div><div class="kpi-sub" id="kpi-dedupe">중복 제거 검증 중...</div></div>
+    <div class="card"><div class="kpi-label">누락 칸 / 가짜 데이터</div><div class="kpi-value" id="kpi-integrity">-</div><div class="kpi-sub">출처 URL · UTC 시각 전수 검사</div></div>
+    <div class="card"><div class="kpi-label">900×1200 렌더 스펙</div><div class="kpi-value" id="kpi-render">-</div><div class="kpi-sub" id="kpi-render-sub">Vertex Try-On 인터페이스</div></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>브랜드 RSS 소스 (공개 RSS 전용 · 쇼핑몰 직접 스크래핑 금지)</h2>
+      <span class="pill" id="yt-pill">YouTube RSS 확인 중</span>
+    </div>
+    <div id="brands-wrap" class="empty-note">브랜드 소스 로드 중...</div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>한국 5대 도시 실시간 기상 &amp; 스타일 룰 (Step 6 · Step 8 연동)</h2>
+      <span class="pill" id="weather-status-pill">Open-Meteo</span>
+    </div>
+    <div class="weather-grid" id="weather-grid">
+      <div class="empty-note">기상 데이터를 불러오는 중입니다...</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>14개 스타일북 전문 팀 &amp; 재귀적 자기개선 (가장 약한 고리)</h2>
+      <span class="pill" id="quarantine-pill">레거시 격리 검사 중</span>
+    </div>
+    <div class="weakest-banner" id="weakest-banner">가장 약한 고리 분석 로드 중...</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>팀</th>
+            <th>구분</th>
+            <th>연계 스텝</th>
+            <th>상태</th>
+            <th>계측 건수</th>
+            <th>누락/오류</th>
+            <th>담당 역할</th>
+          </tr>
+        </thead>
+        <tbody id="teams-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>9개 독립 도메인 &amp; YouTube 공식 RSS 피드</h2>
+      <span class="pill" id="domain-count-pill">도메인 로드 중</span>
+    </div>
+    <div class="tabs" id="feed-tabs"></div>
+    <div class="feed-list" id="feed-list">
+      <div class="empty-note">지식 피드를 불러오는 중입니다...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let state = { live: null, teams: null, audit: null, activeTab: null };
+
+  function fmtKst(ts) {
+    if (!ts) return '없음';
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return ts;
+    return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' KST';
+  }
+
+  function renderTabsAndFeed() {
+    const live = state.live;
+    if (!live) return;
+    const domains = live.domains || {};
+    const keys = Object.keys(domains);
+    if (!state.activeTab) state.activeTab = keys[0] || '__youtube__';
+
+    const tabsEl = document.getElementById('feed-tabs');
+    const tabBtns = keys.map((k) => {
+      const d = domains[k];
+      return `<button class="tab-btn ${state.activeTab === k ? 'active' : ''}" data-feed="${esc(k)}">${esc(d.name || k)} (${esc(d.count ?? 0)})</button>`;
+    });
+    const yt = live.youtube_trends || { status: 'idle', count: 0, items: [] };
+    tabBtns.push(`<button class="tab-btn ${state.activeTab === '__youtube__' ? 'active' : ''}" data-feed="__youtube__">YouTube RSS (${esc(yt.count ?? 0)})</button>`);
+    tabsEl.innerHTML = tabBtns.join('');
+
+    document.getElementById('domain-count-pill').textContent = `${keys.length}개 독립 도메인 · 전역 URL 중복 0%`;
+
+    const listEl = document.getElementById('feed-list');
+    let rows = [];
+    if (state.activeTab === '__youtube__') {
+      rows = yt.items || [];
+    } else if (domains[state.activeTab]) {
+      rows = domains[state.activeTab].items || [];
+    }
+
+    if (!rows.length) {
+      const note = state.activeTab === '__youtube__'
+        ? `YouTube RSS 상태: ${esc(yt.status || 'idle')} — config/brand_sources.json의 youtube_channels에 검증된 공식 UC... 채널 ID를 추가하면 자동 수집됩니다.`
+        : '수집된 항목이 없습니다. (가짜 데이터를 채우지 않습니다.)';
+      listEl.innerHTML = `<div class="empty-note">${note}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = rows.map((item) => `
+      <article class="feed-item">
+        <a class="feed-title" href="${esc(item.source_url)}" target="_blank" rel="noopener">${esc(item.title)}</a>
+        ${item.summary ? `<div style="font-size:12px;color:var(--muted)">${esc(item.summary)}</div>` : ''}
+        <div class="feed-meta">
+          <span>${esc(item.publisher || item.channel_name || (item.authors || []).join(', ') || item.category)}</span>
+          <span>수집: ${esc(fmtKst(item.collected_at))}</span>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  async function loadAll() {
+    try {
+      const [liveRes, teamsRes, auditRes] = await Promise.all([
+        fetch('./data/stylebook/live_feed.json', { cache: 'no-store' }),
+        fetch('./data/stylebook/teams_status.json', { cache: 'no-store' }),
+        fetch('./data/stylebook/audit_report.json', { cache: 'no-store' })
+      ]);
+      if (!liveRes.ok || !teamsRes.ok || !auditRes.ok) {
+        throw new Error(`HTTP ${liveRes.status}/${teamsRes.status}/${auditRes.status}`);
+      }
+      state.live = await liveRes.json();
+      state.teams = await teamsRes.json();
+      state.audit = await auditRes.json();
+
+      const sum = state.audit.summary || {};
+      const truthPill = document.getElementById('truth-pill');
+      truthPill.textContent = state.audit.truth_passed ? 'v3.1 진실데이터 감사 PASS' : '감사 주의/실패 감지';
+      truthPill.className = 'pill ' + (state.audit.truth_passed ? 'ok' : 'err');
+
+      document.getElementById('last-sync-pill').textContent = '최근 동기화: ' + fmtKst(state.audit.generated_at);
+      document.getElementById('kpi-total').textContent = `${sum.total_collected_items ?? 0}건`;
+      document.getElementById('kpi-breakdown').textContent = `도메인 ${sum.total_domain_items ?? 0} · 기상 ${sum.weather_cities ?? 0}도시 · 유튜브 ${sum.youtube_videos ?? 0}`;
+      document.getElementById('kpi-teams').textContent = `${sum.teams_ok ?? 0} / ${sum.teams_total ?? 14}`;
+      document.getElementById('kpi-dedupe').textContent = `교차 도메인 중복 제거: ${sum.cross_domain_duplicates_dropped ?? 0}건`;
+      document.getElementById('kpi-integrity').textContent = `${sum.missing_fields ?? 0} / ${sum.fake_data_hits ?? 0}`;
+
+      const rs = state.live.render_spec || {};
+      const poster = rs.poster || {};
+      document.getElementById('kpi-render').textContent = rs.passed ? `${poster.width || 900}×${poster.height || 1200}` : '확인 필요';
+      document.getElementById('kpi-render-sub').textContent = rs.passed ? '포스터 3:4 · 세이프존 검증 PASS' : '렌더 스펙 점검 필요';
+
+      // Brand sources
+      const bs = state.live.brand_sources || {};
+      const beautyBrands = bs.beauty_brands || [];
+      const fashionBrands = bs.fashion_brands || [];
+      const yt = state.live.youtube_trends || {};
+      const ytPill = document.getElementById('yt-pill');
+      ytPill.textContent = `YouTube RSS: ${yt.status || 'idle'} (${yt.count ?? 0}건)`;
+      ytPill.className = 'pill ' + (yt.status === 'ok' ? 'ok' : (yt.status === 'error' ? 'err' : ''));
+
+      document.getElementById('brands-wrap').className = '';
+      document.getElementById('brands-wrap').innerHTML = `
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px"><strong>뷰티 브랜드 (${beautyBrands.length})</strong></div>
+        <div class="brand-row">${beautyBrands.map((b) => `<span class="brand-chip">${esc(b)}</span>`).join('') || '<span class="brand-chip">없음</span>'}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin:12px 0 4px"><strong>패션·편집숍 브랜드 (${fashionBrands.length})</strong></div>
+        <div class="brand-row">${fashionBrands.map((b) => `<span class="brand-chip">${esc(b)}</span>`).join('') || '<span class="brand-chip">없음</span>'}</div>
+      `;
+
+      const wfCheck = (state.audit.checks || {}).workflow_quarantine || {};
+      const qPill = document.getElementById('quarantine-pill');
+      qPill.textContent = wfCheck.passed ? '다이소·Shopify 레거시 완전 격리됨' : `레거시 잔존: ${(wfCheck.legacy_leaks || []).join(', ')}`;
+      qPill.className = 'pill ' + (wfCheck.passed ? 'ok' : 'err');
+
+      // Weather grid
+      const cities = Object.values(state.live.weather_by_city || {});
+      const wGrid = document.getElementById('weather-grid');
+      if (!cities.length) {
+        wGrid.innerHTML = '<div class="empty-note">수집된 실시간 기상 데이터가 없습니다.</div>';
+      } else {
+        document.getElementById('weather-status-pill').textContent = `Open-Meteo · ${cities.length}개 도시 실측`;
+        wGrid.innerHTML = cities.map((c) => `
+          <div class="weather-card">
+            <div class="weather-top">
+              <span class="weather-city">${esc(c.city_name)}</span>
+              <span class="weather-temp">${esc(c.temperature_c)}°C</span>
+            </div>
+            <div class="weather-meta">${esc(c.style_rule.condition_ko)} · 습도 ${esc(c.humidity_pct ?? '-')}% · 바람 ${esc(c.wind_kmh ?? '-')}km/h</div>
+            <div class="weather-rule">
+              <div><strong>아우터:</strong> ${esc(c.style_rule.outerwear)}</div>
+              <div><strong>신발:</strong> ${esc(c.style_rule.shoe_recommendation)}</div>
+              <div><strong>화장:</strong> ${esc(c.style_rule.makeup_finish)}</div>
+            </div>
+            <div class="feed-meta" style="margin-top:4px">
+              <a href="${esc(c.source_url)}" target="_blank" rel="noopener" style="text-decoration:underline">Open-Meteo 출처 ↗</a>
+              <span>${esc(c.observed_local_time || '')}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Weakest link + 14 teams table
+      const weak = state.teams.weakest_link || {};
+      document.getElementById('weakest-banner').innerHTML =
+        `<strong>이번 회차 가장 약한 고리(재귀 자기개선 대상):</strong> ${esc(weak.team_name || weak.team_id)} (${esc(weak.status)}) — 계측 ${esc(weak.measured_count)}건, 누락 ${esc(weak.missing_fields)}건` +
+        (weak.failure_reasons && weak.failure_reasons.length ? ` · 사유: ${esc(weak.failure_reasons.join('; '))}` : ' · 모든 필수 항목 정상');
+
+      document.getElementById('teams-tbody').innerHTML = (state.teams.teams || []).map((t) => {
+        const cls = t.status === 'ok' ? 'ok' : (t.status === 'degraded' ? 'warn' : 'err');
+        const grp = t.group === 'domain_collector' ? '독립 수집' : '핵심 엔진';
+        return `
+          <tr>
+            <td><strong>${esc(t.name)}</strong><div style="font-size:11px;color:var(--muted)">${esc(t.team_id)}</div></td>
+            <td><span class="pill">${grp}</span></td>
+            <td>${esc(t.step_scope)}</td>
+            <td><span class="pill ${cls}">${esc(t.status)}</span></td>
+            <td>${esc(t.measured_count)}</td>
+            <td>${esc(t.missing_fields)}${t.failure_reasons && t.failure_reasons.length ? ` (${esc(t.failure_reasons[0])})` : ''}</td>
+            <td style="color:var(--muted)">${esc(t.role)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      renderTabsAndFeed();
+    } catch (err) {
+      document.getElementById('truth-pill').textContent = '데이터 로드 오류: ' + err.message;
+      document.getElementById('truth-pill').className = 'pill err';
+    }
+  }
+
+  document.getElementById('feed-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-feed]');
+    if (!btn) return;
+    state.activeTab = btn.dataset.feed;
+    renderTabsAndFeed();
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>

@@ -35,8 +35,12 @@ jobs:
       - name: Package verified public Pages archive
         run: |
           rm -rf dist
-          mkdir -p dist/data/stylebook/domains dist/config
-          cp index.html dashboard.html dist/
+          mkdir -p dist/data/stylebook/domains dist/config dist/.well-known dist/schema
+          cp index.html stylebook.html dashboard.html dist/
+          cp llms.txt llms-full.txt robots.txt sitemap.xml feed.xml agent-invite.json dist/
+          cp .well-known/agent.json dist/.well-known/agent.json
+          cp schema/action-schema.json dist/schema/action-schema.json
+          cp data/world_state.json dist/data/world_state.json
           cp data/stylebook/*.json dist/data/stylebook/
           if [ -d data/stylebook/domains ]; then
             cp data/stylebook/domains/*.json dist/data/stylebook/domains/
