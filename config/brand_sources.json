@@ -392,6 +392,53 @@
       ],
       "enabled": true,
       "verified_via": "youtube_channel_page_and_playboard"
+    },
+    {
+      "id": "outfit_idea_book",
+      "name": "Outfit Idea Book",
+      "handle": "@outfitideabook",
+      "channel_id": "UCRmL9Ze9IVABhsyIveOlFMQ",
+      "domain_teams": [
+        "fashion_styling_curator",
+        "fashion_design",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "user_provided_and_youtube_search"
+    },
+    {
+      "id": "wonder_wardrobe",
+      "name": "Wonder Wardrobe - Daria Andronescu",
+      "handle": "@wonderwardrobe",
+      "channel_id": "UCWxAcgIXwhlNWdAekx-ChaA",
+      "domain_teams": [
+        "fashion_styling_curator",
+        "fashion_design"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_url_search"
+    },
+    {
+      "id": "justine_leconte",
+      "name": "Justine Leconte officiel",
+      "channel_id": "UChxkFSjTE7nLCHsDk8_pRhg",
+      "domain_teams": [
+        "fashion_styling_curator",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_url_search"
+    },
+    {
+      "id": "ai_vistelle_fashion",
+      "name": "Ai Vistelle fashion",
+      "channel_id": "UCMJtMKfRKa_MhGwLzN6WNbg",
+      "domain_teams": [
+        "fashion_styling_curator",
+        "fashion_global_trends"
+      ],
+      "enabled": true,
+      "verified_via": "youtube_channel_url_search"
     }
   ],
   "_youtube_channels_howto": {
