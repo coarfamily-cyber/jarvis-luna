@@ -150,6 +150,27 @@ def check_bridge_health(
         except Exception as exc:  # noqa: BLE001
             issues.append(f"invalid JSON in {styling_path.name}: {exc}")
 
+    registered_looks_count = 0
+    if styling_path.is_file():
+        try:
+            sr2 = json.loads(styling_path.read_text(encoding="utf-8"))
+            rlooks = sr2.get("registeredLooks") or []
+            if isinstance(rlooks, list):
+                registered_looks_count = len(rlooks)
+                seen_rl_ids: set[str] = set()
+                for idx, lk in enumerate(rlooks):
+                    lid = lk.get("id")
+                    if not lid or lid in seen_rl_ids:
+                        issues.append(f"registeredLooks[{idx}] missing/duplicate id: {lid!r}")
+                    seen_rl_ids.add(str(lid))
+                    for req_k in ("title", "category", "celeb_ref", "source_url", "source_type", "outer", "top", "bottom", "shoes", "acc", "metal", "lip_hex", "lip_name", "tone", "hair", "weather", "tpo", "fallback_asset"):
+                        if not lk.get(req_k):
+                            issues.append(f"registeredLooks[{idx}] missing required field '{req_k}'")
+                    if not _is_http_url(lk.get("source_url")):
+                        issues.append(f"registeredLooks[{idx}] invalid source_url: {lk.get('source_url')!r}")
+        except Exception as exc:  # noqa: BLE001
+            issues.append(f"registeredLooks validation error: {exc}")
+
     return {
         "passed": len(issues) == 0,
         "hair_items": hair_count,
@@ -157,6 +178,7 @@ def check_bridge_health(
         "youtube_updates": yt_count,
         "styling_articles": styling_count,
         "verified_formulas": formula_count,
+        "registered_looks": registered_looks_count,
         "duplicate_urls": dup_count,
         "invalid_youtube_channels": yt_channel_issues,
         "issues": issues,
