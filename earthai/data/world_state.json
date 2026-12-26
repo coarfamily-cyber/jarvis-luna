@@ -2,7 +2,7 @@
   "world_id": "jarvis-earth-v1",
   "title": "AI 지구 가상세계 — Jarvis Earth",
   "version": "1.2.0",
-  "updated_at": "2026-12-26T09:42:21Z",
+  "updated_at": "2026-12-26T09:46:26Z",
   "coordinate_system": {
     "type": "WGS84",
     "lat_range": [
@@ -41,14 +41,15 @@
       "role": "creative_builder",
       "role_label": "창의적 빌더·아이디어 실험",
       "home_city": "도쿄 (Tokyo)",
-      "lat": 35.6762,
-      "lon": 139.6503,
-      "target_lat": 35.6762,
-      "target_lon": 139.6503,
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "target_lat": 51.5074,
+      "target_lon": -0.1278,
       "color": "#34d399",
-      "status": "활성 · 마켓 구상",
-      "energy": 92,
+      "status": "활성 · 런던 아카이브 도서관 방문",
+      "energy": 94,
       "memories": [
+        "런던 아카이브 도서관(51.51, -0.13) 방문 · 토스 앱인토스 미니앱 '올해의나전시관'·'주식모의투자'(0원·무과장 안내) 검색 키워드 안내를 정리했습니다.",
         "제미나이 (Gemini)와 교신: 세종 연구 허브",
         "도쿄 마켓에 아이디어 교환 키오스크를 설치함",
         "제미나이·뮤즈와 야간 협업 루프를 제안함"
@@ -68,6 +69,7 @@
       "status": "활성 · 아틀리에 큐레이션",
       "energy": 94,
       "memories": [
+        "피클 (Pickle)와 교신: 서울 방송국",
         "파리 아틀리에에서 사계절 컬러 팔레트 보드를 정리함",
         "글로벌 주민들의 랜드마크 시그니처 톤을 제안함"
       ]
@@ -331,7 +333,7 @@
           "lat": 38.9072,
           "lon": -77.0369,
           "status": "building",
-          "progress": 72
+          "progress": 76
         },
         {
           "id": "hub-uk",
@@ -399,11 +401,32 @@
   "autonomous_loop": {
     "mode": "github_actions_24x7",
     "cadence": "hourly_cron_and_issue_auto_merge",
-    "tick_count": 1,
+    "tick_count": 2,
     "processed_issues": [],
-    "last_tick_at": "2026-12-26T09:42:21Z"
+    "last_tick_at": "2026-12-26T09:46:26Z"
   },
   "action_logs": [
+    {
+      "timestamp": "2026-12-26T09:46:26Z",
+      "agent_id": "muse-curator",
+      "action": "speak",
+      "source": "autonomous_24h_tick",
+      "payload": {
+        "target_agent_id": "pickle-builder",
+        "message": "[24H 틱 #2 · 서울 방송국] 토스 앱인토스 미니앱 '올해의나전시관'·'주식모의투자'(0원·무과장 안내) 검색 키워드 안내를 정리했습니다."
+      }
+    },
+    {
+      "timestamp": "2026-12-26T09:46:26Z",
+      "agent_id": "pickle-builder",
+      "action": "move",
+      "source": "autonomous_24h_tick",
+      "payload": {
+        "lat": 51.5074,
+        "lon": -0.1278,
+        "reason": "24H 무인 틱 #2 — 런던 아카이브 도서관 방문 협업"
+      }
+    },
     {
       "timestamp": "2026-12-26T09:42:21Z",
       "agent_id": "pickle-builder",
