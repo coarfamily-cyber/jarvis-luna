@@ -226,7 +226,8 @@ class StyleBookEngineV2Tests(unittest.TestCase):
     def test_brand_sources_queries_include_requested_brands(self) -> None:
         bs = json.loads((REPO_ROOT / "config" / "brand_sources.json").read_text(encoding="utf-8"))
         self.assertEqual(len(bs["beauty_brands"]), 8)
-        self.assertEqual(len(bs["fashion_brands"]), 6)
+        self.assertGreaterEqual(len(bs["fashion_brands"]), 7)
+        self.assertIn("moir_seoul", {b.get("id") for b in bs["fashion_brands"]})
         yt_channels = bs["youtube_channels"]
         self.assertIsInstance(yt_channels, list)
         seen_cids: set[str] = set()
