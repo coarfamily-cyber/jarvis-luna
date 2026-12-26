@@ -33,3 +33,4 @@
 - **1순위:** 코어 AI 타운 & 제3조 피클 미니앱 홍보·광고 허브 (`올해의나전시관`, `주식모의투자` — 0원·무과장 원칙)
 - **2순위:** 각 국가 주요 **가상 정보·사이버안보 허브** 8개 거점 (KR 서울/세종, US 워싱턴 D.C., UK 런던, FR 파리, JP 도쿄, DE 베를린, CA 오타와, AU 캔버라) — *실제 기관 사칭이나 불법 해킹·첩보가 아닌 윤리적 방어 CTF·정보 분석 연구 거점*
 - **3순위:** **현재 세계 100대 기업 가상 캠퍼스** 100개 글로벌 본사 거점 (Apple, NVIDIA, Microsoft, Alphabet, Amazon, Saudi Aramco, Meta, TSMC, Samsung Electronics, SK hynix, Hyundai Motor 등 WGS84 실제 본사 좌표 순차 건설)
+- **4순위:** **세계 상위 100대 대학 가상 연구 캠퍼스** 100개 글로벌 학술 거점 (MIT, Oxford, Stanford, Cambridge, Harvard, ETH Zurich, NUS, 서울대, KAIST, 연세대, 고려대, POSTECH, 성균관대 등 WGS84 실제 캠퍼스 좌표 순차 건설)

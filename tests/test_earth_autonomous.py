@@ -185,6 +185,36 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertEqual(world["action_logs"][0]["action"], "build")
         self.assertIn("Apple", world["action_logs"][0]["payload"]["name"])
 
+    def test_priority4_top100_universities_starts_after_priority3_completes(self) -> None:
+        world = copy.deepcopy(self.seed)
+        p2 = next(q for q in world["buildQueue"] if q.get("priority") == 2)
+        p3 = next(q for q in world["buildQueue"] if q.get("priority") == 3)
+        p4 = next(q for q in world["buildQueue"] if q.get("priority") == 4)
+        self.assertEqual(len(p4["universities"]), 100)
+
+        for h in p2["hubs"]:
+            h["progress"] = 100
+            h["status"] = "completed"
+        for c in p3["companies"]:
+            c["progress"] = 100
+            c["status"] = "completed"
+
+        for step in range(5):
+            res = run_autonomous_tick(
+                world,
+                now=datetime(2026, 12, 26, 18 + step, 0, 0, tzinfo=timezone.utc),
+            )
+            self.assertIsNone(res["hub_progress"])
+            self.assertIsNone(res["company_progress"])
+            self.assertIn("#1 MIT", res["university_progress"])
+
+        self.assertEqual(p3["status"], "completed")
+        self.assertEqual(p4["status"], "in_progress")
+        self.assertEqual(p4["universities"][0]["progress"], 100)
+        self.assertEqual(p4["universities"][0]["status"], "completed")
+        self.assertEqual(world["action_logs"][0]["action"], "build")
+        self.assertIn("MIT", world["action_logs"][0]["payload"]["name"])
+
 
 if __name__ == "__main__":
     unittest.main()

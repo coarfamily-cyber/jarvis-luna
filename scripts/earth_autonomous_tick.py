@@ -832,6 +832,7 @@ def run_autonomous_tick(
 
     hub_update = None
     company_update = None
+    university_update = None
     sorted_queue = sorted(
         [q for q in (world.get("buildQueue") or []) if isinstance(q, dict)],
         key=lambda x: int(x.get("priority", 99)),
@@ -883,6 +884,39 @@ def run_autonomous_tick(
                 break
             else:
                 q["status"] = "completed"
+            continue
+
+        universities = q.get("universities")
+        if isinstance(universities, list):
+            target_univ = next((u for u in universities if int(u.get("progress", 0)) < 100), None)
+            if target_univ is not None:
+                q["status"] = "in_progress"
+                new_prog = min(100, int(target_univ.get("progress", 0)) + 20)
+                target_univ["progress"] = new_prog
+                target_univ["status"] = "completed" if new_prog >= 100 else "building"
+                university_update = f"#{target_univ.get('rank')} {target_univ.get('name')} ({new_prog}%)"
+                if new_prog >= 100:
+                    _append_log(
+                        world,
+                        {
+                            "timestamp": iso_z(now),
+                            "agent_id": (world.get("president") or {}).get("agent_id") or mover["id"],
+                            "action": "build",
+                            "source": event_source,
+                            "payload": {
+                                "name": f"#{target_univ.get('rank')} {target_univ.get('name')} 가상 연구 캠퍼스",
+                                "type": "library",
+                                "lat": target_univ.get("lat"),
+                                "lon": target_univ.get("lon"),
+                                "description": f"4순위 세계 100대 대학 완공 ({target_univ.get('country')} · {target_univ.get('city')} · {target_univ.get('focus')})",
+                            },
+                        },
+                    )
+                if all(int(u.get("progress", 0)) >= 100 for u in universities):
+                    q["status"] = "completed"
+                break
+            else:
+                q["status"] = "completed"
 
     world["updated_at"] = iso_z(now)
     return {
@@ -898,6 +932,7 @@ def run_autonomous_tick(
         "llm_proposal": llm_proposal_applied,
         "hub_progress": hub_update,
         "company_progress": company_update,
+        "university_progress": university_update,
         "agents_total": len(agents),
         "landmarks_total": len(landmarks),
     }
