@@ -193,13 +193,19 @@ def check_bridge_health(
                     if not cid or cid in seen_cid:
                         issues.append(f"registeredCosmetics[{idx}] missing/duplicate id: {cid!r}")
                     seen_cid.add(cid)
-                    for rk in ("slot", "name", "brand_or_ref", "hex", "finish", "tone", "tpo", "source_url", "fallback_asset"):
+                    for rk in ("slot", "name", "brand_or_ref", "shade_code", "source_tier", "hex", "finish", "tone", "tpo", "source_url", "product_url", "fallback_asset"):
                         if not c.get(rk):
                             issues.append(f"registeredCosmetics[{idx}] missing '{rk}'")
                     if c.get("fallback_asset") not in valid_cos_assets:
                         issues.append(f"registeredCosmetics[{idx}] invalid fallback_asset: {c.get('fallback_asset')!r}")
+                    if c.get("source_tier") not in {"coar_family", "external_brand"}:
+                        issues.append(f"registeredCosmetics[{idx}] invalid source_tier: {c.get('source_tier')!r}")
                     if not _is_http_url(c.get("source_url")):
                         issues.append(f"registeredCosmetics[{idx}] invalid source_url: {c.get('source_url')!r}")
+                    if not _is_http_url(c.get("product_url")):
+                        issues.append(f"registeredCosmetics[{idx}] invalid product_url: {c.get('product_url')!r}")
+                    if c.get("image_url") is not None and not _is_http_url(c.get("image_url")):
+                        issues.append(f"registeredCosmetics[{idx}] invalid image_url: {c.get('image_url')!r}")
 
             racc = sr3.get("registeredAccessories") or []
             if isinstance(racc, list):
@@ -229,6 +235,10 @@ def check_bridge_health(
         "verified_formulas": formula_count,
         "registered_looks": registered_looks_count,
         "registered_cosmetics": registered_cos_count,
+        "cosmetics_with_live_image": sum(1 for c in (sr3.get("registeredCosmetics") or []) if c.get("image_url")) if styling_path.exists() else 0,
+        "cosmetics_fallback_only": sum(1 for c in (sr3.get("registeredCosmetics") or []) if not c.get("image_url")) if styling_path.exists() else 0,
+        "cosmetics_coar_family": sum(1 for c in (sr3.get("registeredCosmetics") or []) if c.get("source_tier") == "coar_family") if styling_path.exists() else 0,
+        "cosmetics_external_brand": sum(1 for c in (sr3.get("registeredCosmetics") or []) if c.get("source_tier") == "external_brand") if styling_path.exists() else 0,
         "registered_accessories": registered_acc_count,
         "duplicate_urls": dup_count,
         "invalid_youtube_channels": yt_channel_issues,
