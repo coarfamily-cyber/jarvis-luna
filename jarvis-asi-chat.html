@@ -174,6 +174,20 @@ body::before{
 .asi-chip.mem-procedural{color:#7ee787;border-color:rgba(63,185,80,0.38);background:rgba(63,185,80,0.08);}
 .asi-chip.shield{color:#ffa198;border-color:rgba(248,81,73,0.5);background:rgba(248,81,73,0.12);}
 .asi-chip.route{color:#a5b4fc;border-color:rgba(99,102,241,0.4);background:rgba(99,102,241,0.1);}
+.asi-live-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.asi-link-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  font:inherit;font-size:11.5px;font-weight:500;color:#d2a8ff;
+  background:rgba(163,113,247,0.12);border:1px solid rgba(163,113,247,0.42);
+  border-radius:999px;padding:4px 11px;text-decoration:none;white-space:nowrap;
+}
+.asi-link-btn:hover{border-color:var(--purple);color:#fff;background:rgba(163,113,247,0.22);}
+.asi-link-btn.yt{color:#ff7b72;border-color:rgba(248,81,73,0.45);background:rgba(248,81,73,0.10);}
+.asi-link-btn.yt:hover{border-color:var(--red);color:#fff;}
+.asi-live-thumb{
+  display:block;max-width:min(100%,320px);width:100%;height:auto;border-radius:10px;
+  border:1px solid var(--border-soft);background:#000;
+}
 
 /* Quick commands */
 .asi-quick{
@@ -790,6 +804,201 @@ body::before{
     return m ? m[1] : null;
   }
 
+  /* ================= Free Public Realtime Lookup (0원·API 키 불필요·CORS 안전) ================= */
+  const ASI_CLOUD_HUB_URL = 'https://jarvis-luna-asi.cloud.run';
+  const LIVE_FETCH_TIMEOUT_MS = 4000;
+
+  function safeUrl(raw){
+    try{
+      const u = new URL(String(raw || ''), window.location.href);
+      if(u.protocol === 'https:' || u.protocol === 'http:') return u.href;
+    }catch(_){}
+    return '';
+  }
+
+  function cleanExternalText(raw, maxLen){
+    const s = sanitizeInput(String(raw == null ? '' : raw)).clean.replace(/\s+/g, ' ').trim();
+    const cap = maxLen || 160;
+    return s.length > cap ? (s.slice(0, cap - 1) + '…') : s;
+  }
+
+  function extractGitHubRepo(url){
+    const m = String(url).match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:[\/?#]|$)/i);
+    if(!m) return null;
+    if(/^(orgs|users|topics|search|explore|login|join|signup|settings|marketplace|sponsors|notifications|features|about|pricing|security|enterprise|team|collections|events|apps|codespaces|discussions|new|organizations)$/i.test(m[1])) return null;
+    const repo = m[2].replace(/\.git$/i, '');
+    if(!repo || !/^[A-Za-z0-9._-]+$/.test(repo)) return null;
+    return { owner: m[1], repo: repo };
+  }
+
+  function hasMemoryWithUrl(url, extraNeedle){
+    const needle = String(url || '').toLowerCase();
+    const extra = String(extraNeedle || '').toLowerCase();
+    return memoryStore.episodic.some(function(it){
+      const low = String(it && it.text || '').toLowerCase();
+      if(needle && low.indexOf(needle) !== -1) return true;
+      if(extra && low.indexOf(extra) !== -1) return true;
+      return false;
+    });
+  }
+
+  async function fetchJsonWithTimeout(url, ms, options){
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    let timedOut = false;
+    const timer = ctrl ? setTimeout(function(){ timedOut = true; ctrl.abort(); }, ms) : null;
+    try{
+      const opts = Object.assign({ method: 'GET', signal: ctrl ? ctrl.signal : undefined }, options || {});
+      const res = await fetch(url, opts);
+      if(!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '?'));
+      return await res.json();
+    }catch(e){
+      if(timedOut) throw new Error((ms / 1000) + '초 타임아웃');
+      throw e;
+    }finally{
+      if(timer) clearTimeout(timer);
+    }
+  }
+
+  async function fetchYouTubeOEmbed(canonicalUrl){
+    const endpoints = [
+      { label: 'YouTube oEmbed', url: 'https://www.youtube.com/oembed?url=' + encodeURIComponent(canonicalUrl) + '&format=json' },
+      { label: 'noembed 폴백', url: 'https://noembed.com/embed?url=' + encodeURIComponent(canonicalUrl) }
+    ];
+    let lastErr = null;
+    for(let i = 0; i < endpoints.length; i++){
+      try{
+        const data = await fetchJsonWithTimeout(endpoints[i].url, LIVE_FETCH_TIMEOUT_MS, { headers: { 'Accept': 'application/json' } });
+        if(data && data.title && data.author_name){
+          return {
+            title: cleanExternalText(data.title, 160),
+            channel: cleanExternalText(data.author_name, 80),
+            source: endpoints[i].label
+          };
+        }
+        lastErr = new Error('응답에 제목·채널 정보 없음');
+      }catch(e){
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('oEmbed 응답 없음');
+  }
+
+  async function fetchGitHubRepoInfo(owner, repo){
+    const apiUrl = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo);
+    const data = await fetchJsonWithTimeout(apiUrl, LIVE_FETCH_TIMEOUT_MS, { headers: { 'Accept': 'application/vnd.github+json' } });
+    if(!data || !data.full_name) throw new Error('저장소 정보 없음');
+    return data;
+  }
+
+  function formatLocalDateTime(iso){
+    try{
+      const d = new Date(String(iso));
+      if(isNaN(d.getTime())) return '';
+      return d.toLocaleString('ko-KR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false });
+    }catch(_){ return ''; }
+  }
+
+  async function resolveLiveLink(msg, live){
+    if(!msg || !live) return;
+    if(live.kind === 'youtube'){
+      const id = String(live.videoId || '');
+      if(!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+      const canonical = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+      const ytLink = { label: '▶ 유튜브 열기', href: canonical, kind: 'yt' };
+      const hubLink = { label: '⚡ ASI 클라우드 허브', href: ASI_CLOUD_HUB_URL };
+      try{
+        const info = await fetchYouTubeOEmbed(canonical);
+        const title = info.title;
+        const channel = info.channel;
+        const memText = '[YouTube] ' + title + ' — ' + channel + ' (' + canonical + ')';
+        let savedNote;
+        if(hasMemoryWithUrl(canonical, id)){
+          savedNote = '• 기억 저장: 이미 같은 URL/영상 ID가 기억에 있어 재저장하지 않았습니다.';
+        }else{
+          const saved = addMemory('episodic', memText);
+          savedNote = saved ? ('• 기억 저장: 에피소드 기억에 자동 저장했습니다 (' + memText + ')') : '• 기억 저장: 저장하지 못했습니다.';
+        }
+        msg.text = [
+          'YouTube 실시간 조회 완료 ✅ (출처: ' + info.source + ', 무료·API 키 불필요)',
+          '• 제목: ' + title,
+          '• 채널: ' + channel,
+          '• 영상 ID: ' + id,
+          '• 링크: ' + canonical,
+          savedNote,
+          '⚠ 한계: 브라우저 보안(CORS) 때문에 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다. 자막·요약 대화는 아래 ⚡ ASI 클라우드 허브 또는 로컬 서버/API 연동을 사용하세요.'
+        ].join('\n');
+        msg.thumb = { src: 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg', alt: title + ' 썸네일' };
+        msg.links = [ytLink, hubLink];
+        if(msg.meta) msg.meta.gate = 0;
+      }catch(err){
+        const reason = cleanExternalText((err && err.message) || '알 수 없는 오류', 80);
+        msg.text = [
+          'YouTube 링크를 인식했습니다.',
+          '• 영상 ID: ' + id,
+          '• 링크: ' + canonical,
+          '⚠ 실시간 조회 실패 (' + reason + '). 일시적인 네트워크·CORS·응답 제한일 수 있습니다. 아래 링크로 직접 열어 확인하세요.',
+          '• 솔직한 한계: 브라우저 보안(CORS) 때문에 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다.'
+        ].join('\n');
+        msg.links = [ytLink, hubLink];
+        if(msg.meta) msg.meta.gate = 1;
+      }
+    }else if(live.kind === 'github'){
+      const owner = String(live.owner || '');
+      const repo = String(live.repo || '');
+      if(!/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(repo)) return;
+      const repoUrl = 'https://github.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo);
+      const repoLink = { label: '📦 GitHub 저장소 열기', href: repoUrl };
+      const hubLink = { label: '⚡ ASI 클라우드 허브', href: ASI_CLOUD_HUB_URL };
+      try{
+        const d = await fetchGitHubRepoInfo(owner, repo);
+        const fullName = cleanExternalText(d.full_name, 120) || (owner + '/' + repo);
+        const desc = d.description ? cleanExternalText(d.description, 200) : '(설명 없음)';
+        const stars = (typeof d.stargazers_count === 'number') ? d.stargazers_count : 0;
+        const forks = (typeof d.forks_count === 'number') ? d.forks_count : 0;
+        const lang = d.language ? cleanExternalText(d.language, 40) : '미지정';
+        const updated = formatLocalDateTime(d.updated_at) || cleanExternalText(d.updated_at, 40) || '-';
+        const archivedNote = d.archived ? ' [보관됨(archived)]' : '';
+        const memText = '[GitHub] ' + fullName + ' — ' + desc + ' (⭐ ' + stars + ', ' + lang + ') (' + repoUrl + ')';
+        let savedNote;
+        if(hasMemoryWithUrl(repoUrl, null)){
+          savedNote = '• 기억 저장: 이미 같은 URL이 기억에 있어 재저장하지 않았습니다.';
+        }else{
+          const saved = addMemory('episodic', memText);
+          savedNote = saved ? ('• 기억 저장: 에피소드 기억에 자동 저장했습니다 (' + memText + ')') : '• 기억 저장: 저장하지 못했습니다.';
+        }
+        msg.text = [
+          'GitHub 저장소 실시간 조회 완료 ✅ (출처: GitHub 공개 API, 무료·API 키 불필요)',
+          '• 저장소: ' + fullName + archivedNote,
+          '• 설명: ' + desc,
+          '• 스타: ⭐ ' + stars + ' · 포크: ' + forks,
+          '• 주 언어: ' + lang,
+          '• 최근 업데이트: ' + updated,
+          '• 링크: ' + repoUrl,
+          savedNote
+        ].join('\n');
+        msg.links = [repoLink, hubLink];
+        if(msg.meta) msg.meta.gate = 0;
+      }catch(err){
+        const reason = cleanExternalText((err && err.message) || '알 수 없는 오류', 80);
+        msg.text = [
+          'GitHub 저장소 링크를 인식했습니다.',
+          '• 저장소: ' + owner + '/' + repo,
+          '• 링크: ' + repoUrl,
+          '⚠ 실시간 조회 실패 (' + reason + '). 비공개·존재하지 않는 저장소이거나 공개 API 시간당 호출 한도(IP당 60회)일 수 있습니다.',
+          '• 아래 링크로 직접 열어 확인하세요.'
+        ].join('\n');
+        msg.links = [repoLink, hubLink];
+        if(msg.meta) msg.meta.gate = 1;
+      }
+    }else{
+      return;
+    }
+    msg.time = nowTime();
+    safeSet(KEYS.history, chatHistory);
+    if(document.getElementById('asi-messages')) renderMessages();
+    renderMemoryPane();
+  }
+
   function isLocalConnectQuery(raw){
     const t = String(raw || '').trim();
     if(!t || t.length > 40) return false;
@@ -827,7 +1036,7 @@ body::before{
       lines.push('• 설정 방법: 오른쪽 [설정] 탭 → 엔드포인트 URL 입력 → 저장 → 상단 라우터 [로컬 서버(127.0.0.1)] 선택');
       lines.push('• 예) 로컬 브릿지: python3 asi_engine/asi_local_bridge.py --port 8787 → http://127.0.0.1:8787/v1/chat/completions');
       lines.push('• 예) Ollama: http://127.0.0.1:11434/v1/chat/completions');
-      lines.push('• 참고: 규칙 즉시 모드는 서버 연결 없이 /도움말·/상태·"기억해줘 <내용>" 명령만 즉시 처리합니다.');
+      lines.push('• 참고: 규칙 즉시 모드는 서버 연결 없이 즉시 명령·기억 저장과 무료 공개 API 기반 실시간 조회(YouTube oEmbed·GitHub 공개 API)가 동작합니다. 자유 대화·요약은 로컬 서버 또는 API 연동이 필요합니다.');
       return { text: lines.join('\n'), gate: 1, memTier: 'procedural', route: currentMode };
     }
     lines.push('• 설정된 로컬 서버 URL: ' + url);
@@ -863,7 +1072,9 @@ body::before{
           '• /연결 — 로컬 서버(127.0.0.1) 설정·연결 상태 점검 ("로컬연결되었지"도 인식)',
           '• "기억해줘 <내용>" — 에피소드 기억에 즉시 저장',
           '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장',
-          '• 링크(YouTube 등) 입력 — 링크 인식·영상 ID 안내·기억 저장 방법 제시 (외부 요청 없음)'
+          '• YouTube 링크(youtu.be / watch?v= / shorts/ / live/ / embed/) — 제목·채널·썸네일 실시간 조회(무료 oEmbed) + 에피소드 기억 자동 저장',
+          '• GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 설명·스타 수·주 언어·최근 업데이트 실시간 조회(무료 공개 API) + 기억 자동 저장',
+          '• "규칙바꿔"·"기능열어"·"모두되게" — 열려 있는 무료 실시간 조회 기능 안내'
         ].join('\n'),
         gate: 0, memTier: 'procedural', route: 'rules'
       };
@@ -935,24 +1146,39 @@ body::before{
       };
     }
 
-    // Deterministic link recognition (no external fetch in rules mode)
+    // Link recognition + FREE public realtime lookup (YouTube oEmbed / GitHub public API, no key, CORS-safe)
     const urlMatch = t.match(/https?:\/\/[^\s<>"']+/i);
     if(urlMatch){
       const link = urlMatch[0].replace(/[),.;!?]+$/, '');
       const ytId = extractYouTubeId(link);
-      const lines = [];
       if(ytId){
-        lines.push('YouTube 링크를 인식했습니다.');
-        lines.push('• 영상 ID: ' + ytId);
-        lines.push('• 링크: ' + link);
-        lines.push('규칙 즉시 모드는 외부 요청 없이 동작하므로 영상 제목·자막·내용은 읽지 않습니다.');
-      }else{
-        lines.push('링크를 인식했습니다.');
-        lines.push('• 링크: ' + link);
-        lines.push('규칙 즉시 모드는 외부 요청 없이 동작하므로 링크 내용을 읽지 않습니다.');
+        const canonical = 'https://www.youtube.com/watch?v=' + encodeURIComponent(ytId);
+        const lines = [
+          'YouTube 링크를 인식했습니다. 실시간 조회 중… ⏳',
+          '• 영상 ID: ' + ytId,
+          '• 링크: ' + canonical,
+          '무료 공개 oEmbed API(YouTube → noembed 폴백, 최대 4초)로 제목·채널·썸네일을 가져오는 중입니다.'
+        ];
+        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'youtube', videoId: ytId } };
       }
-      lines.push('• 기억에 저장: "기억해줘 ' + link + '" 입력');
-      lines.push('• 내용 요약·대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.');
+      const gh = extractGitHubRepo(link);
+      if(gh){
+        const repoUrl = 'https://github.com/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo);
+        const lines = [
+          'GitHub 저장소 링크를 인식했습니다. 실시간 조회 중… ⏳',
+          '• 저장소: ' + gh.owner + '/' + gh.repo,
+          '• 링크: ' + repoUrl,
+          '무료 공개 GitHub API(최대 4초)로 설명·스타 수·주 언어·최근 업데이트를 가져오는 중입니다.'
+        ];
+        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'github', owner: gh.owner, repo: gh.repo } };
+      }
+      const lines = [
+        '링크를 인식했습니다.',
+        '• 링크: ' + link,
+        '무료 실시간 조회는 YouTube 링크(youtu.be·watch?v=·shorts/·live/·embed/)와 GitHub 공개 저장소 링크(github.com/{owner}/{repo})에서 동작합니다. 이 링크는 해당 형식이 아니어서 제목·내용을 자동 조회하지 않았습니다.',
+        '• 기억에 저장: "기억해줘 ' + link + '" 입력',
+        '• 내용 요약·대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.'
+      ];
       return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules' };
     }
 
@@ -968,6 +1194,22 @@ body::before{
       return {
         text: '안녕하세요. JARVIS LUNA Personal ASI V1입니다. API 키 없이도 /도움말, /상태, /기억, /감사 같은 즉시 명령과 기억 저장("기억해줘 ...")이 동작합니다.',
         gate: 0, memTier: 'episodic', route: 'rules'
+      };
+    }
+
+    const wantsFeatures = /(규칙\s*(?:을\s*)?(?:바꿔|바궈|변경|열어|풀어|업데이트|업그레이드)|모두\s*되게|다\s*되게|기능\s*(?:열어|켜|풀어|추가|해제|보여)|제한\s*(?:풀어|해제|없애)|다\s*열어|전부\s*열어|전체\s*열어)/i.test(t);
+    if(wantsFeatures){
+      return {
+        text: [
+          '규칙 즉시 모드 제한을 해제했습니다 — 무료·공개 API(API 키·결제 0원)로 지금 바로 되는 실시간 조회:',
+          '1) YouTube 링크(youtu.be / watch?v= / shorts/ / live/ / embed/) — 실제 영상 제목·채널·썸네일을 실시간 조회해 말풍선을 업데이트하고, 에피소드 기억에 중복 체크 후 자동 저장합니다.',
+          '2) GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 저장소 설명·스타 수·주 언어·최근 업데이트를 실시간 조회하고 기억에 자동 저장합니다.',
+          '3) 즉시 명령 — /도움말 · /상태 · /기억 · /감사 · /초기화, "기억해줘 <내용>", "규칙 기억 <내용>"',
+          '4) /연결 — 로컬 서버(127.0.0.1) 연결 상태 점검',
+          '솔직한 한계: 브라우저 보안(CORS) 때문에 영상 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다. 자막·요약 대화는 아래 ⚡ ASI 클라우드 허브 또는 로컬 서버/API 연동을 사용하세요.'
+        ].join('\n'),
+        links: [{ label: '⚡ ASI 클라우드 허브', href: ASI_CLOUD_HUB_URL }],
+        gate: 0, memTier: 'procedural', route: 'rules'
       };
     }
 
@@ -1086,6 +1328,35 @@ body::before{
 
     const bubble = el('div', 'asi-bubble', msg.text);
     wrap.appendChild(bubble);
+
+    if(msg.thumb && msg.thumb.src){
+      const tsrc = safeUrl(msg.thumb.src);
+      if(tsrc){
+        const img = document.createElement('img');
+        img.className = 'asi-live-thumb';
+        img.src = tsrc;
+        img.alt = String(msg.thumb.alt || '썸네일');
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        wrap.appendChild(img);
+      }
+    }
+
+    if(Array.isArray(msg.links) && msg.links.length){
+      const linksRow = el('div', 'asi-live-links');
+      msg.links.forEach(function(lk){
+        const href = safeUrl(lk && lk.href);
+        if(!href) return;
+        const a = document.createElement('a');
+        a.className = 'asi-link-btn' + (lk.kind === 'yt' ? ' yt' : '');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = String(lk.label || href);
+        linksRow.appendChild(a);
+      });
+      if(linksRow.children.length) wrap.appendChild(linksRow);
+    }
 
     if(msg.meta){
       const chips = el('div', 'asi-chips');
@@ -1329,11 +1600,16 @@ body::before{
         traceId: traceId
       }
     };
+    if(Array.isArray(reply.links)) assistantMsg.links = reply.links;
+    if(reply.thumb) assistantMsg.thumb = reply.thumb;
     chatHistory.push(assistantMsg);
     if(chatHistory.length > 120) chatHistory = chatHistory.slice(chatHistory.length - 120);
     safeSet(KEYS.history, chatHistory);
     appendMessageWithStream(assistantMsg);
     renderMemoryPane();
+    if(reply.live){
+      resolveLiveLink(assistantMsg, reply.live).catch(function(){});
+    }
   }
 
   /* ================= Init & Bindings ================= */
