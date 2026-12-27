@@ -104,7 +104,7 @@ sandbox.window = {
 vm.runInNewContext(scriptSrc, sandbox);
 const api = sandbox.window.jarvisAsiV22;
 assert.ok(api, 'window.jarvisAsiV22 must be exposed');
-assert.equal(api.version, '2026.12.27-asi-v2.2');
+assert.equal(api.version, '2026.12.27-asi-v2.3');
 
 const audit = api.selfAudit();
 assert.equal(audit.total, 12, 'selfAudit must run 12 checks');
@@ -123,7 +123,24 @@ const plan = api.buildGoalPlanReply('자율 진화 파이프라인 확장', 'JL-
 assert.equal(plan.gate, 0);
 assert.ok(plan.actions.some((a) => a.kind === 'github'), 'Goal plan must include one-click GitHub issue action');
 
+const natReply = api.composeNaturalReply('Liquid Glass innerHTML 보안 규칙이 뭐였지?', 'JL-20261227-ABCDEF');
+assert.equal(natReply.gate, 0, 'RAG-grounded natural reply should upgrade confidence gate to 0');
+assert.ok(natReply.text.includes('연관 개인 기억·카탈로그(RAG'), 'Natural reply must auto-attach RAG hits');
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
-console.log(`ASI v2.2 Web Verification PASS: selfAudit ${audit.passed}/${audit.total}, V35 Shield, Secret Guard, RAG, Goal Planner, Trace Chain OK`);
+// 6. Verify Cloud Hub frontend source & bundle have zero raw innerHTML assignments
+const hubSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'src', 'app.js'), 'utf8');
+assert.equal(/\.innerHTML\s*=/.test(hubSrc), false, 'asi-server/src/app.js must never assign raw innerHTML');
+assert.ok(hubSrc.includes('decodeObfuscatedSurfaces'), 'Cloud Hub app.js must include V35 shield');
+assert.ok(hubSrc.includes('/api/asi/goal-plan'), 'Cloud Hub app.js must wire /api/asi/goal-plan');
+
+const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
+if (fs.existsSync(bundlePath)) {
+  const bundleSrc = fs.readFileSync(bundlePath, 'utf8');
+  assert.ok(bundleSrc.includes('/api/asi/goal-plan'), 'Compiled bundle.js must include /api/asi/goal-plan');
+  assert.ok(bundleSrc.includes('/api/asi/evolution-status'), 'Compiled bundle.js must include /api/asi/evolution-status');
+}
+
+console.log(`ASI v2.3 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, V35 Shield, Secret Guard, RAG Auto-Enrichment, Goal Planner, Trace Chain OK`);

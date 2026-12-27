@@ -467,7 +467,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.2.0',
+    version: '2.3.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -505,8 +505,8 @@ app.get('/api/asi/evolution-status', (_req, res) => {
   const leakProbe = redactSecrets('key=sk-abcdefghijklmnopqrstuvwx');
   res.json({
     ok: true,
-    version: '2.2.0',
-    engineTag: '2026.12.27-asi-v2.2',
+    version: '2.3.0',
+    engineTag: '2026.12.27-asi-v2.3',
     repository: 'coarfamily-cyber/jarvis-luna',
     dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html',
     cloudHubUrl: 'https://jarvis-luna-asi.cloud.run',
