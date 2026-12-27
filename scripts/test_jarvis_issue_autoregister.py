@@ -53,9 +53,12 @@ def fake_fetch_fail(url, headers=None, timeout=None):
 
 
 def run_main(argv, env=None):
+    """워크플로 실행 환경변수(JARVIS_*)가 테스트 결과를 바꾸지 않도록 격리해서 main()을 호출한다."""
     stdout = io.StringIO()
-    env_patch = dict(env or {})
-    with mock.patch.dict(os.environ, env_patch, clear=False):
+    clean = {k: v for k, v in os.environ.items() if not k.startswith("JARVIS_")}
+    clean.pop("GITHUB_EVENT_PATH", None)
+    clean.update(env or {})
+    with mock.patch.dict(os.environ, clean, clear=True):
         with redirect_stdout(stdout):
             rc = autoreg.main(argv)
     return rc, stdout.getvalue()
