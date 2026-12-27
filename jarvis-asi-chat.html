@@ -650,6 +650,21 @@ body::before{
   let currentMode = safeGet(KEYS.mode, 'rules');
   if(['rules','local','api'].indexOf(currentMode) === -1) currentMode = 'rules';
 
+  // Auto safety fallback: never stay stuck on an api/local mode that has no configuration
+  function isModeConfigured(mode){
+    const cfg = appConfig || {};
+    if(mode === 'local') return !!(cfg.localUrl || '').trim();
+    if(mode === 'api') return !!(cfg.apiUrl || '').trim() && !!(cfg.apiKey || '').trim();
+    return true;
+  }
+  let modeAutoFellBack = false;
+  if(!isModeConfigured(currentMode)){
+    modeAutoFellBack = true;
+    currentMode = 'rules';
+    safeSet(KEYS.mode, currentMode);
+    updateModeButtons();
+  }
+
   function addMemory(tier, text){
     if(['episodic','semantic','procedural'].indexOf(tier) === -1) tier = 'episodic';
     const sanitized = sanitizeInput(text);
@@ -962,6 +977,19 @@ body::before{
     };
   }
 
+  function fallbackToRuleMode(cleanText, traceId, notice){
+    if(currentMode !== 'rules'){
+      currentMode = 'rules';
+      safeSet(KEYS.mode, currentMode);
+      updateModeButtons();
+    }
+    const result = handleRuleCommand(cleanText, traceId);
+    if(notice){
+      result.text = notice + '\n\n' + result.text;
+    }
+    return result;
+  }
+
   async function routeMessage(cleanText, traceId){
     // Local connectivity status question (e.g. "로컬연결되었지", "/연결"): answer from any router mode before dispatch
     if(isLocalConnectQuery(cleanText)){
@@ -977,10 +1005,7 @@ body::before{
       const url = (appConfig.localUrl || '').trim();
       const model = (appConfig.localModel || 'qwen2.5:0.5b').trim();
       if(!url){
-        return {
-          text: '로컬 서버 엔드포인트가 설정되지 않았습니다. 오른쪽 [설정] 탭의 엔드포인트 URL에 예: http://127.0.0.1:8787/v1/chat/completions (로컬 브릿지) 또는 http://127.0.0.1:11434/v1/chat/completions (Ollama)을 입력하고 저장해 주세요. 상단 라우터를 [규칙 즉시]로 바꾸면 API 키 없이 즉시 명령을 쓸 수 있습니다.',
-          gate: 1, memTier: 'procedural', route: 'local'
-        };
+        return fallbackToRuleMode(cleanText, traceId, '로컬 서버 URL 미설정이라 [규칙 즉시]로 처리했어요.');
       }
       if(window.location.protocol === 'https:' && /^http:\/\//i.test(url) && !isLoopbackHttpUrl(url)){
         return {
@@ -1018,11 +1043,7 @@ body::before{
       const key = (appConfig.apiKey || '').trim();
       const model = (appConfig.apiModel || '').trim();
       if(!url || !key){
-        const missing = (!url ? 'HTTPS 엔드포인트' : '') + (!url && !key ? ' 또는 ' : '') + (!key ? 'API 키' : '');
-        return {
-          text: 'API 연동에 필요한 ' + missing + '가 없습니다. (현재 라우터: API 연동(설정)) [설정] 탭에서 입력(localStorage 저장 전용)하거나, 상단 라우터를 [규칙 즉시] 또는 [로컬 서버(127.0.0.1)]로 바꿔 주세요. 로컬 연결 상태는 "/연결"로 확인할 수 있습니다.',
-          gate: 1, memTier: 'procedural', route: 'api'
-        };
+        return fallbackToRuleMode(cleanText, traceId, 'API 미설정이라 [규칙 즉시]로 처리했어요.');
       }
       try{
         const resp = await fetch(url, {
@@ -1527,6 +1548,7 @@ body::before{
 
   // Initial render + initial audit
   updateModeButtons();
+  if(modeAutoFellBack) toast('미설정 모드라 [규칙 즉시]로 자동 전환했어요.');
   renderMessages();
   renderMemoryPane();
   renderOntologyPane();
