@@ -9,16 +9,23 @@ on:
     paths:
       - "index.html"
       - "jarvis-asi-chat.html"
+      - "data/registered-tools.json"
+      - "data/knowledge/training_status.json"
       - "asi_engine/**"
+      - "scripts/jarvis_issue_autoregister.py"
+      - "scripts/test_jarvis_issue_autoregister.py"
       - "tests/test_asi_engine.py"
+      - "tests/test_asi_web_v22.mjs"
       - ".github/workflows/asi-pages.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "index.html"
       - "jarvis-asi-chat.html"
+      - "data/registered-tools.json"
       - "asi_engine/**"
       - "tests/test_asi_engine.py"
+      - "tests/test_asi_web_v22.mjs"
       - ".github/workflows/asi-pages.yml"
   workflow_dispatch:
 
@@ -48,16 +55,21 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run Personal ASI engine unit tests
-        run: python3 -B -m unittest tests/test_asi_engine.py -v
+      - name: Run Personal ASI engine & autoregister unit tests
+        run: python3 -B -m unittest tests/test_asi_engine.py scripts/test_jarvis_issue_autoregister.py -v
+
+      - name: Run ASI v2.2 web self-audit & syntax verification (Node)
+        run: node tests/test_asi_web_v22.mjs
 
       - name: Package GitHub Pages archive
         if: github.event_name != 'pull_request'
         run: |
           rm -rf dist
-          mkdir -p dist
+          mkdir -p dist/data/knowledge
           cp index.html dist/
           cp jarvis-asi-chat.html dist/
+          if [ -f data/registered-tools.json ]; then cp data/registered-tools.json dist/data/; fi
+          if [ -f data/knowledge/training_status.json ]; then cp data/knowledge/training_status.json dist/data/knowledge/; fi
           touch dist/.nojekyll
           tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .
 

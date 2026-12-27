@@ -1,7 +1,28 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T17:46:23+09:00",
-  "count": 0,
-  "tools": []
+  "updated_at": "2026-12-27T18:05:00+09:00",
+  "count": 2,
+  "tools": [
+    {
+      "id": "yt-OD8W_JNwDC0",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=OD8W_JNwDC0",
+      "title": "당신도 피클을 만들 수 있다. (@개발하는의사)",
+      "summary": "AI 에이전트 7층 지도(클라이언트·아웃바운드 릴레이·실행장소·액추에이터·런타임·하네스·모델 API)와 보안 기둥 아키텍처 기준 영상",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.2-seed",
+      "registered_at": "2026-12-27T18:05:00+09:00"
+    },
+    {
+      "id": "gh-coarfamily-cyber-jarvis-luna",
+      "type": "github",
+      "url": "https://github.com/coarfamily-cyber/jarvis-luna",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.2",
+      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·Self-Critique·FNV-1a 트레이스 체인·7층 집 PC 아웃바운드 릴레이 및 Cloud Run 허브",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.2-seed",
+      "registered_at": "2026-12-27T18:05:00+09:00"
+    }
+  ]
 }
