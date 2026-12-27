@@ -469,7 +469,7 @@ body::before{
           <div class="asi-box-title"><span>로컬 서버 설정 (Ollama / vLLM / OpenAI 호환)</span></div>
           <div class="asi-field">
             <label for="cfg-local-url">엔드포인트 URL</label>
-            <input type="text" id="cfg-local-url" placeholder="http://127.0.0.1:8000/v1/chat/completions">
+            <input type="text" id="cfg-local-url" placeholder="http://127.0.0.1:8787/v1/chat/completions (로컬 브릿지) 또는 http://127.0.0.1:11434/v1/chat/completions (Ollama)">
           </div>
           <div class="asi-field">
             <label for="cfg-local-model">모델명</label>
@@ -494,7 +494,7 @@ body::before{
             <button type="button" class="asi-mini-btn" id="btn-save-cfg">설정 저장</button>
             <button type="button" class="asi-mini-btn danger" id="btn-clear-key">키 삭제</button>
           </div>
-          <div class="asi-empty" style="padding-top:2px;">주의: HTTPS 페이지에서는 혼합 콘텐츠 정책으로 http:// 로컬 호출이 차단될 수 있습니다. 로컬 HTML 파일 또는 CORS 허용 HTTPS 프록시에서 사용하세요.</div>
+          <div class="asi-empty" style="padding-top:2px;">안내: 127.0.0.1/localhost 루프백 주소는 HTTPS 페이지에서도 호출 가능하지만, 브라우저가 "로컬 네트워크 접근" 권한을 물으면 [허용]이 필요합니다. 서버는 CORS(Access-Control-Allow-Origin)를 허용해야 하며, 이 저장소의 로컬 브릿지는 python3 asi_engine/asi_local_bridge.py --port 8787 로 실행합니다. 외부 HTTP(비루프백) 주소는 HTTPS 페이지에서 차단됩니다.</div>
         </div>
       </div>
     </div>
@@ -753,6 +753,85 @@ body::before{
   const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: '절차' };
   const ROUTE_TEXT = { rules: '규칙즉시', local: '로컬LLM', api: 'API연동' };
 
+  function isLoopbackHttpUrl(url){
+    try{
+      const u = new URL(url, window.location.href);
+      if(u.protocol !== 'http:') return false;
+      return /^(127(?:\.\d{1,3}){3}|localhost|\[::1\]|::1)$/i.test(u.hostname);
+    }catch(_){
+      return false;
+    }
+  }
+
+  function localRequestOptions(url, options){
+    const opts = Object.assign({}, options || {});
+    // Chrome Local Network Access: loopback 요청임을 명시해 혼합 콘텐츠 예외를 적용받는다 (미지원 브라우저는 무시)
+    if(isLoopbackHttpUrl(url)) opts.targetAddressSpace = 'loopback';
+    return opts;
+  }
+
+  function extractYouTubeId(url){
+    const m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+    return m ? m[1] : null;
+  }
+
+  function isLocalConnectQuery(raw){
+    const t = String(raw || '').trim();
+    if(!t || t.length > 40) return false;
+    if(t === '/연결' || t === '/로컬') return true;
+    return /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|확인)/i.test(t);
+  }
+
+  async function probeLocalServer(url){
+    let origin = '';
+    try{ origin = new URL(url, window.location.href).origin; }catch(_){ origin = ''; }
+    const candidates = origin ? [origin + '/health', origin + '/api/tags'] : [];
+    let lastErr = null;
+    for(let i = 0; i < candidates.length; i++){
+      const c = candidates[i];
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 2500) : null;
+      try{
+        const res = await fetch(c, localRequestOptions(c, { method: 'GET', signal: ctrl ? ctrl.signal : undefined }));
+        if(timer) clearTimeout(timer);
+        if(res && res.ok) return { ok: true, status: res.status, endpoint: c };
+      }catch(e){
+        if(timer) clearTimeout(timer);
+        lastErr = e;
+      }
+    }
+    return { ok: false, error: lastErr };
+  }
+
+  async function checkLocalConnection(traceId){
+    const url = (appConfig.localUrl || '').trim();
+    const lines = ['[JARVIS LUNA 로컬 연결 점검]'];
+    lines.push('• 현재 활성 라우터: ' + ROUTE_TEXT[currentMode] + ' (' + currentMode + ')');
+    if(!url){
+      lines.push('• 로컬 서버 URL: 미설정 → 아직 연결되지 않은 상태입니다.');
+      lines.push('• 설정 방법: 오른쪽 [설정] 탭 → 엔드포인트 URL 입력 → 저장 → 상단 라우터 [로컬 서버(127.0.0.1)] 선택');
+      lines.push('• 예) 로컬 브릿지: python3 asi_engine/asi_local_bridge.py --port 8787 → http://127.0.0.1:8787/v1/chat/completions');
+      lines.push('• 예) Ollama: http://127.0.0.1:11434/v1/chat/completions');
+      lines.push('• 참고: 규칙 즉시 모드는 서버 연결 없이 /도움말·/상태·"기억해줘 <내용>" 명령만 즉시 처리합니다.');
+      return { text: lines.join('\n'), gate: 1, memTier: 'procedural', route: currentMode };
+    }
+    lines.push('• 설정된 로컬 서버 URL: ' + url);
+    if(window.location.protocol === 'https:' && /^http:\/\//i.test(url) && !isLoopbackHttpUrl(url)){
+      lines.push('• 결과: 연결 불가 — HTTPS 페이지에서 외부 HTTP 주소는 브라우저 혼합 콘텐츠 정책으로 호출할 수 없습니다. 127.0.0.1/localhost 주소를 사용해 주세요.');
+      return { text: lines.join('\n'), gate: 2, memTier: 'procedural', route: 'local' };
+    }
+    const probe = await probeLocalServer(url);
+    if(probe.ok){
+      lines.push('• 결과: 연결됨 — GET ' + probe.endpoint + ' 응답 HTTP ' + probe.status);
+      lines.push('• 안내: 브라우저가 "로컬 네트워크 접근" 권한을 묻는다면 [허용]을 눌러 주세요. 대화 전송은 상단 라우터를 [로컬 서버(127.0.0.1)]로 선택하세요.');
+      return { text: lines.join('\n'), gate: 0, memTier: 'procedural', route: 'local' };
+    }
+    const reason = (probe.error && probe.error.name === 'AbortError') ? '2.5초 타임아웃' : ((probe.error && probe.error.message) || '헬스 엔드포인트(/health, /api/tags) 응답 없음');
+    lines.push('• 결과: 연결 실패 (' + reason + ')');
+    lines.push('• 확인: 로컬 서버 실행 여부, 주소(127.0.0.1/localhost), CORS(Access-Control-Allow-Origin) 허용, HTTPS 페이지라면 브라우저의 로컬 네트워크 접근 [허용] 여부');
+    return { text: lines.join('\n'), gate: 2, memTier: 'procedural', route: 'local' };
+  }
+
   function handleRuleCommand(cleanText, traceId){
     const t = cleanText.trim();
     const lower = t.toLowerCase();
@@ -766,8 +845,10 @@ body::before{
           '• /기억 — 계층별 저장된 기억 조회',
           '• /감사 — selfAudit() 7개 회귀 검증 즉시 실행',
           '• /초기화 — 대화 내역 초기화 (승인 모달 필요)',
+          '• /연결 — 로컬 서버(127.0.0.1) 설정·연결 상태 점검 ("로컬연결되었지"도 인식)',
           '• "기억해줘 <내용>" — 에피소드 기억에 즉시 저장',
-          '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장'
+          '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장',
+          '• 링크(YouTube 등) 입력 — 링크 인식·영상 ID 안내·기억 저장 방법 제시 (외부 요청 없음)'
         ].join('\n'),
         gate: 0, memTier: 'procedural', route: 'rules'
       };
@@ -779,6 +860,7 @@ body::before{
         text: [
           '[JARVIS LUNA Personal ASI V1 상태]',
           '• 활성 라우터: ' + ROUTE_TEXT[currentMode],
+          '• 로컬 서버 URL: ' + ((appConfig.localUrl || '').trim() ? '설정됨' : '미설정') + ' / API 설정: ' + (((appConfig.apiUrl || '').trim() && (appConfig.apiKey || '').trim()) ? '설정됨' : '미설정'),
           '• 대화 기록: ' + chatHistory.length + '건',
           '• 기억 저장소: 에피소드 ' + memoryStore.episodic.length + ' / 시맨틱 ' + memoryStore.semantic.length + ' / 절차 ' + memoryStore.procedural.length,
           '• 온톨로지: 총 ' + ontologyStore.length + '개 (확인필요 ' + blockedCount + '개)',
@@ -838,6 +920,27 @@ body::before{
       };
     }
 
+    // Deterministic link recognition (no external fetch in rules mode)
+    const urlMatch = t.match(/https?:\/\/[^\s<>"']+/i);
+    if(urlMatch){
+      const link = urlMatch[0].replace(/[),.;!?]+$/, '');
+      const ytId = extractYouTubeId(link);
+      const lines = [];
+      if(ytId){
+        lines.push('YouTube 링크를 인식했습니다.');
+        lines.push('• 영상 ID: ' + ytId);
+        lines.push('• 링크: ' + link);
+        lines.push('규칙 즉시 모드는 외부 요청 없이 동작하므로 영상 제목·자막·내용은 읽지 않습니다.');
+      }else{
+        lines.push('링크를 인식했습니다.');
+        lines.push('• 링크: ' + link);
+        lines.push('규칙 즉시 모드는 외부 요청 없이 동작하므로 링크 내용을 읽지 않습니다.');
+      }
+      lines.push('• 기억에 저장: "기억해줘 ' + link + '" 입력');
+      lines.push('• 내용 요약·대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.');
+      return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules' };
+    }
+
     if(t.indexOf('프로젝트') !== -1 || t.indexOf('현황') !== -1 || t.indexOf('온톨로지') !== -1){
       const list = ontologyStore.map(function(o){ return '• [' + o.status + '] ' + o.title + ' — ' + o.owner; }).join('\n');
       return {
@@ -860,6 +963,11 @@ body::before{
   }
 
   async function routeMessage(cleanText, traceId){
+    // Local connectivity status question (e.g. "로컬연결되었지", "/연결"): answer from any router mode before dispatch
+    if(isLocalConnectQuery(cleanText)){
+      return checkLocalConnection(traceId);
+    }
+
     // Deterministic slash/instant commands always run in <5ms regardless of mode
     if(cleanText.charAt(0) === '/' || currentMode === 'rules'){
       return handleRuleCommand(cleanText, traceId);
@@ -870,18 +978,18 @@ body::before{
       const model = (appConfig.localModel || 'qwen2.5:0.5b').trim();
       if(!url){
         return {
-          text: '로컬 서버 엔드포인트가 설정되지 않았습니다. 오른쪽 [설정] 탭에서 URL(예: Ollama/OpenAI 호환)을 입력해 주세요. 현재는 규칙 즉시 결과로 폴백합니다.',
-          gate: 1, memTier: 'procedural', route: 'rules'
+          text: '로컬 서버 엔드포인트가 설정되지 않았습니다. 오른쪽 [설정] 탭의 엔드포인트 URL에 예: http://127.0.0.1:8787/v1/chat/completions (로컬 브릿지) 또는 http://127.0.0.1:11434/v1/chat/completions (Ollama)을 입력하고 저장해 주세요. 상단 라우터를 [규칙 즉시]로 바꾸면 API 키 없이 즉시 명령을 쓸 수 있습니다.',
+          gate: 1, memTier: 'procedural', route: 'local'
         };
       }
-      if(window.location.protocol === 'https:' && /^http:\/\//i.test(url)){
+      if(window.location.protocol === 'https:' && /^http:\/\//i.test(url) && !isLoopbackHttpUrl(url)){
         return {
-          text: 'HTTPS 환경에서는 브라우저 혼합 콘텐츠 정책으로 HTTP 로컬 서버에 직접 연결할 수 없습니다. 로컬 파일(file://)로 열거나 HTTPS 프록시, 또는 [규칙 즉시] 모드를 사용해 주세요.',
+          text: 'HTTPS 환경에서는 브라우저 혼합 콘텐츠 정책으로 외부 HTTP 로컬 서버에 직접 연결할 수 없습니다. 127.0.0.1/localhost 루프백 주소를 사용하거나 로컬 파일(file://)로 열거나 HTTPS 프록시를 사용해 주세요. [규칙 즉시] 모드는 바로 동작합니다.',
           gate: 1, memTier: 'procedural', route: 'local'
         };
       }
       try{
-        const resp = await fetch(url, {
+        const resp = await fetch(url, localRequestOptions(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -892,14 +1000,14 @@ body::before{
             ],
             temperature: 0.3
           })
-        });
+        }));
         if(!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '응답 본문이 비어 있습니다.';
         return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local' };
       }catch(err){
         return {
-          text: '로컬 서버 연결 실패(' + err.message + '). 서버 실행 및 CORS 허용 설정을 확인하세요. 규칙 즉시 모드로 전환하거나 /상태를 입력해 보세요.',
+          text: '로컬 서버 연결 실패(' + err.message + '). 서버 실행 여부와 주소(127.0.0.1/localhost), CORS(Access-Control-Allow-Origin) 허용을 확인하세요. HTTPS 페이지에서 브라우저가 "로컬 네트워크 접근" 권한을 물으면 [허용]을 눌러야 합니다. 규칙 즉시 모드로 전환하거나 "/연결"로 상태를 점검할 수 있습니다.',
           gate: 2, memTier: 'procedural', route: 'local'
         };
       }
@@ -910,9 +1018,10 @@ body::before{
       const key = (appConfig.apiKey || '').trim();
       const model = (appConfig.apiModel || '').trim();
       if(!url || !key){
+        const missing = (!url ? 'HTTPS 엔드포인트' : '') + (!url && !key ? ' 또는 ' : '') + (!key ? 'API 키' : '');
         return {
-          text: 'API 연동에 필요한 HTTPS 엔드포인트 또는 API 키가 없습니다. [설정] 탭에서 입력(localStorage 저장 전용)하거나 [규칙 즉시] 모드를 사용해 주세요.',
-          gate: 1, memTier: 'procedural', route: 'rules'
+          text: 'API 연동에 필요한 ' + missing + '가 없습니다. (현재 라우터: API 연동(설정)) [설정] 탭에서 입력(localStorage 저장 전용)하거나, 상단 라우터를 [규칙 즉시] 또는 [로컬 서버(127.0.0.1)]로 바꿔 주세요. 로컬 연결 상태는 "/연결"로 확인할 수 있습니다.',
+          gate: 1, memTier: 'procedural', route: 'api'
         };
       }
       try{
@@ -1132,8 +1241,8 @@ body::before{
     });
     const hints = {
       rules: '모드: 규칙 즉시 (<5ms, API 키 불필요)',
-      local: '모드: 로컬 서버 (' + (appConfig.localModel || 'qwen2.5:0.5b') + ')',
-      api: '모드: API 연동 (' + (appConfig.apiKey ? '브라우저 키 등록됨' : '키 미설정') + ')'
+      local: '모드: 로컬 서버 (' + ((appConfig.localUrl || '').trim() ? (appConfig.localModel || 'qwen2.5:0.5b') : 'URL 미설정') + ')',
+      api: '모드: API 연동 (' + ((appConfig.apiUrl || '').trim() && appConfig.apiKey ? '브라우저 키 등록됨' : '키·주소 미설정') + ')'
     };
     document.getElementById('asi-route-hint').textContent = hints[currentMode];
   }
@@ -1223,7 +1332,19 @@ body::before{
       currentMode = btn.dataset.mode;
       safeSet(KEYS.mode, currentMode);
       updateModeButtons();
-      toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+      const needLocalUrl = currentMode === 'local' && !(appConfig.localUrl || '').trim();
+      const needApiCfg = currentMode === 'api' && (!(appConfig.apiUrl || '').trim() || !(appConfig.apiKey || '').trim());
+      if(needLocalUrl || needApiCfg){
+        switchTab('settings');
+        if(sidePanel && !sidePanel.classList.contains('mobile-open') && drawerBtn && drawerBtn.offsetParent !== null){
+          sidePanel.classList.add('mobile-open');
+          drawerBtn.setAttribute('aria-expanded', 'true');
+          drawerBtn.textContent = '채팅으로';
+        }
+        toast('라우터 전환: ' + ROUTE_TEXT[currentMode] + ' — ' + (needLocalUrl ? '로컬 서버 URL' : 'API 엔드포인트·키') + '가 비어 있어 [설정] 탭을 열었습니다.');
+      } else {
+        toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+      }
     });
   });
 
