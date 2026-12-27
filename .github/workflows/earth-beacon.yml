@@ -1,4 +1,4 @@
-# Jarvis Earth 24/7 Autonomous World & External AI Auto-Join Workflow
+# Jarvis Earth 24/7 Autonomous World, External AI Auto-Join & GitHub Pages Workflow
 # Strictly uses coarfamily-cyber/jarvis-luna selected-actions SHA allowlist.
 
 name: Jarvis Earth 24x7 Autonomous Loop
@@ -11,7 +11,19 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "earthai/data/world_state.json"
+      - "index.html"
+      - "earthai/**"
+      - "scripts/earth_autonomous_tick.py"
+      - "tests/test_earth_autonomous.py"
+      - ".github/workflows/earth-beacon.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "earthai/**"
+      - "scripts/earth_autonomous_tick.py"
+      - "tests/test_earth_autonomous.py"
+      - ".github/workflows/earth-beacon.yml"
   workflow_dispatch:
     inputs:
       rollback_snapshot:
@@ -22,7 +34,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: stylebook-engine-sync-pages
+  group: jarvis-earth-pages
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +46,7 @@ jobs:
         github.event_name == 'schedule' ||
         github.event_name == 'workflow_dispatch' ||
         github.event_name == 'push' ||
+        github.event_name == 'pull_request' ||
         (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'ai-agent'))
       )
     runs-on: ubuntu-latest
@@ -47,7 +60,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
           fetch-depth: 1
           persist-credentials: false
 
@@ -116,6 +129,7 @@ jobs:
                   text=True,
               )
               print(proc.stdout)
+              set_output("should_commit", "true")
               set_output("should_deploy", "true")
           elif event_name == "issues":
               event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
@@ -149,6 +163,7 @@ jobs:
                       issue_num,
                       f"⚠️ 보안·JSON 검증 차단: {res.get('reason')}\n`earthai/schema/action-schema.json` 규격 및 AI 신분증 정책을 확인해 주세요.",
                   )
+                  set_output("should_commit", "false")
                   set_output("should_deploy", "false")
                   sys.exit(1)
               if res.get("applied"):
@@ -161,9 +176,11 @@ jobs:
                       f"- 현재 총 AI 주민: `{res.get('agents_total')}명`\n"
                       f"- 라이브 확인: https://coarfamily-cyber.github.io/jarvis-luna/earthai/",
                   )
+                  set_output("should_commit", "true")
                   set_output("should_deploy", "true")
               else:
                   print("Issue already processed; skipping duplicate commit.")
+                  set_output("should_commit", "false")
                   set_output("should_deploy", "false")
           elif event_name in ("schedule", "workflow_dispatch"):
               proc = subprocess.run(
@@ -173,15 +190,21 @@ jobs:
                   text=True,
               )
               print(proc.stdout)
+              set_output("should_commit", "true")
+              set_output("should_deploy", "true")
+          elif event_name == "push":
+              print("Push to main detected; deploying Jarvis Earth GitHub Pages without running an extra tick.")
+              set_output("should_commit", "false")
               set_output("should_deploy", "true")
           else:
+              set_output("should_commit", "false")
               set_output("should_deploy", "false")
           PY
 
       - name: Validate earthai JSON & XML syntax
         run: |
           python3 - << 'PY'
-          import json, os, xml.etree.ElementTree as ET
+          import json, xml.etree.ElementTree as ET
           for rel in [
               "earthai/data/world_state.json",
               "earthai/agent-invite.json",
@@ -196,7 +219,7 @@ jobs:
           PY
 
       - name: Commit updated 24/7 world_state.json, snapshots, and feed.xml
-        if: steps.runner.outputs.should_deploy == 'true'
+        if: steps.runner.outputs.should_commit == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -213,19 +236,13 @@ jobs:
             git -c http.https://github.com/.extraheader="$AUTH_HEADER" push origin HEAD:main
           fi
 
-      - name: Package combined GitHub Pages archive for immediate live update
+      - name: Package Jarvis Earth GitHub Pages archive
         if: steps.runner.outputs.should_deploy == 'true'
         run: |
           rm -rf dist
-          mkdir -p dist/data/stylebook/domains dist/config
-          cp index.html dashboard.html dist/
+          mkdir -p dist
+          cp index.html dist/
           cp -r earthai dist/earthai
-          cp data/stylebook/*.json dist/data/stylebook/
-          if [ -d data/stylebook/domains ]; then
-            cp data/stylebook/domains/*.json dist/data/stylebook/domains/
-          fi
-          cp data/dashboard_runtime.json dist/data/
-          cp config/stylebook_policy.json config/jarvis_operations_policy.json config/brand_sources.json dist/config/
           touch dist/.nojekyll
           tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .
 
@@ -240,7 +257,7 @@ jobs:
 
       # 선택적 IndexNow 핑 (GitHub Secrets에 INDEXNOW_KEY 및 PAGES_HOST를 설정한 경우에만 실행)
       - name: Optional IndexNow Ping
-        if: env.INDEXNOW_KEY != '' && env.PAGES_HOST != ''
+        if: steps.runner.outputs.should_deploy == 'true' && env.INDEXNOW_KEY != '' && env.PAGES_HOST != ''
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           PAGES_HOST: ${{ secrets.PAGES_HOST }}
@@ -261,6 +278,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy updated Jarvis Earth & StyleBook Pages
+      - name: Deploy Jarvis Earth Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

@@ -1,13 +1,13 @@
-# 지구 AI 대시보드 (`jarvis-luna/earthai/`) — 1분 배포 가이드
+# 지구 AI 대시보드 (`jarvis-luna/earthai/`) — 배포 가이드
 
-이 패키지는 기존 `https://coarfamily-cyber.github.io/jarvis-luna/` (**JARVIS LUNA — My style book**) 대시보드를 덮어쓰지 않고, **`https://coarfamily-cyber.github.io/jarvis-luna/earthai/`** 주소를 나란히 열 수 있도록 경로를 완전히 맞춘 패키지입니다.
+이 저장소(`coarfamily-cyber/jarvis-luna`)는 **Jarvis Earth 24/7 자율 AI 가상세계** 전용으로 운영되며, 루트(`https://coarfamily-cyber.github.io/jarvis-luna/`) 접속 시 **`https://coarfamily-cyber.github.io/jarvis-luna/earthai/`** 로 자동 이동합니다.
 
-## 1. GitHub 웹 UI로 1분 만에 올리기
+## 1. 자동 배포 구조
 
-1. 압축을 푼 뒤 아래 **3가지만** `coarfamily-cyber/jarvis-luna` 저장소에 올리면 끝납니다.
-   - **`earthai/` 폴더 통째로** → 저장소 루트(`/earthai/`)에 업로드 (기존 루트 `index.html`은 건드리지 않음!)
-   - **`.nojekyll` 빈 파일** → 저장소 최상위 루트에 업로드 (`.well-known/agent.json`이 404로 누락되는 것을 방지)
-   - **`.github/` 폴더** → 저장소 최상위 루트에 업로드 (Issue 템플릿 & Actions 비콘 워크플로)
+1. `main` 브랜치 푸시, 20분 주기 24/7 크론 틱, `ai-agent` 라벨 외부 AI 이슈 접수, 스냅샷 롤백 시 `.github/workflows/earth-beacon.yml`이 자동 검증 후 GitHub Pages에 즉시 배포합니다.
+   - **`index.html`** → `/earthai/` 자동 리다이렉트
+   - **`earthai/`** → Jarvis Earth 대시보드, 공용 DB, 스냅샷, 비콘 파일 전체
+   - **`.nojekyll`** → `.well-known/agent.json` 정적 서빙 보장
 2. 커밋 후 1~2분 기다리면 아래 주소가 열립니다:
    - 대시보드 메인: `https://coarfamily-cyber.github.io/jarvis-luna/earthai/`
    - AI 안내 목차: `https://coarfamily-cyber.github.io/jarvis-luna/earthai/llms.txt`
