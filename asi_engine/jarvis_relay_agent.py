@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""
+JARVIS LUNA Home PC Outbound Relay Agent (Layers 3, 4, 5, 6 + OS/Path Sandbox).
+
+Runs on the user's home PC / Mac behind any router/NAT with ZERO port forwarding:
+  - Layer 6 (Outbound Relay): Initiates outbound HTTPS POST polls to JARVIS LUNA server.
+  - Layer 5 (Execution Host): Runs locally in the specified --workspace directory.
+  - Layer 4 (Actuator): list_dir, read_file, search_text, git_status, run_tests, write_note, local_llm.
+  - Layer 3 (Runtime) + Security Pillar (Hard OS/Path Sandbox):
+      * Canonical realpath containment: blocks '../' and symlinks escaping --workspace.
+      * Secret file deny-list: blocks .env, *.pem, *.key, credentials, tokens.
+      * Fixed argv allowlist with shell=False and hard timeout (no shell injection).
+
+Usage:
+  python3 asi_engine/jarvis_relay_agent.py \
+    --server https://jarvis-luna-asi.cloud.run \
+    --token jrl_... \
+    --workspace .
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from asi_engine.hybrid_llm_router import HybridLLMRouter
+
+SECRET_NAME_RE = re.compile(
+    r"(^\.env($|\.)|secret|credential|token|id_rsa|id_ed25519|\.pem$|\.key$|\.p12$)",
+    re.I,
+)
+SAFE_NOTE_RE = re.compile(r"^[a-zA-Z0-9._-]{1,80}\.md$")
+MAX_OUTPUT_CHARS = 5000
+
+
+class SandboxActuator:
+    """Enforces hard path containment and fixed-argv execution inside workspace_root."""
+
+    CAPABILITIES = [
+        "list_dir",
+        "read_file",
+        "search_text",
+        "git_status",
+        "run_tests",
+        "write_note",
+        "local_llm",
+    ]
+
+    def __init__(self, workspace_root: Path, local_router: Optional[HybridLLMRouter] = None) -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        if not self.workspace_root.exists() or not self.workspace_root.is_dir():
+            raise ValueError(f"Workspace directory does not exist: {self.workspace_root}")
+        self.local_router = local_router or HybridLLMRouter()
+
+    def _safe_resolve(self, rel_path: str, allow_missing: bool = False) -> Path:
+        raw = str(rel_path or ".").strip()
+        if not raw or raw.startswith("/") or "\\" in raw:
+            raise PermissionError("Sandbox blocked: absolute or backslash path is forbidden.")
+        candidate = (self.workspace_root / raw).resolve()
+        if candidate != self.workspace_root and self.workspace_root not in candidate.parents:
+            raise PermissionError(f"Sandbox blocked: path escapes workspace ({raw}).")
+        for part in candidate.relative_to(self.workspace_root).parts:
+            if SECRET_NAME_RE.search(part):
+                raise PermissionError(f"Sandbox blocked: access to secret/env file forbidden ({part}).")
+        if not allow_missing and not candidate.exists():
+            raise FileNotFoundError(f"File not found inside workspace: {raw}")
+        return candidate
+
+    def execute(self, tool: str, args: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
+        params = args or {}
+        try:
+            if tool == "list_dir":
+                target = self._safe_resolve(str(params.get("path", ".")))
+                if not target.is_dir():
+                    return False, f"Not a directory: {params.get('path', '.')}"
+                entries = sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+                lines = []
+                for entry in entries[:60]:
+                    if entry.name in (".git", "node_modules", "__pycache__") or SECRET_NAME_RE.search(entry.name):
+                        continue
+                    suffix = "/" if entry.is_dir() else f" ({entry.stat().st_size} B)"
+                    lines.append(f"{entry.name}{suffix}")
+                return True, ("\n".join(lines) or "(빈 디렉토리)")[:MAX_OUTPUT_CHARS]
+
+            if tool == "read_file":
+                target = self._safe_resolve(str(params.get("path", "")))
+                if not target.is_file():
+                    return False, "Target is not a regular file."
+                max_lines = min(150, max(1, int(params.get("maxLines", 80))))
+                content = target.read_text(encoding="utf-8", errors="replace").splitlines()
+                snippet = "\n".join(f"{i + 1}: {line}" for i, line in enumerate(content[:max_lines]))
+                if len(content) > max_lines:
+                    snippet += f"\n... (총 {len(content)}줄 중 {max_lines}줄 표시)"
+                return True, snippet[:MAX_OUTPUT_CHARS]
+
+            if tool == "search_text":
+                q = str(params.get("query", "")).strip()
+                if len(q) < 2:
+                    return False, "검색어는 2자 이상이어야 합니다."
+                q_lower = q.lower()
+                hits: List[str] = []
+                scanned = 0
+                for root, dirs, files in os.walk(self.workspace_root):
+                    dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "__pycache__", ".venv", "venv")]
+                    for fname in files:
+                        if SECRET_NAME_RE.search(fname):
+                            continue
+                        if not fname.endswith((".py", ".js", ".ts", ".json", ".md", ".html", ".css", ".yml", ".yaml", ".txt")):
+                            continue
+                        fpath = Path(root) / fname
+                        scanned += 1
+                        if scanned > 400:
+                            break
+                        try:
+                            text = fpath.read_text(encoding="utf-8", errors="ignore")
+                        except OSError:
+                            continue
+                        for lineno, line in enumerate(text.splitlines(), 1):
+                            if q_lower in line.lower():
+                                rel = fpath.relative_to(self.workspace_root)
+                                hits.append(f"{rel}:{lineno}: {line.strip()[:140]}")
+                                if len(hits) >= 25:
+                                    break
+                        if len(hits) >= 25:
+                            break
+                    if len(hits) >= 25 or scanned > 400:
+                        break
+                return True, ("\n".join(hits) if hits else f'"{q}" 일치 항목 없음 ({scanned}개 파일 검사)')[:MAX_OUTPUT_CHARS]
+
+            if tool == "git_status":
+                p1 = subprocess.run(
+                    ["git", "status", "--short", "--branch"],
+                    cwd=str(self.workspace_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    shell=False,
+                )
+                p2 = subprocess.run(
+                    ["git", "log", "-n", "5", "--oneline"],
+                    cwd=str(self.workspace_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    shell=False,
+                )
+                out = f"[git status]\n{p1.stdout.strip() or p1.stderr.strip()}\n\n[recent commits]\n{p2.stdout.strip()}"
+                return p1.returncode == 0, out[:MAX_OUTPUT_CHARS]
+
+            if tool == "run_tests":
+                tests_dir = self.workspace_root / "tests"
+                if not tests_dir.is_dir():
+                    return False, "워크스페이스 안에 tests/ 디렉토리가 없습니다."
+                proc = subprocess.run(
+                    [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
+                    cwd=str(self.workspace_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=25,
+                    shell=False,
+                )
+                combined = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+                return proc.returncode == 0, combined[-MAX_OUTPUT_CHARS:]
+
+            if tool == "write_note":
+                fname = str(params.get("filename", "")).strip()
+                if not SAFE_NOTE_RE.match(fname):
+                    return False, "Sandbox blocked: filename must match ^[a-zA-Z0-9._-]{1,80}\\.md$."
+                notes_dir = self._safe_resolve("asi_notes", allow_missing=True)
+                notes_dir.mkdir(parents=True, exist_ok=True)
+                target = self._safe_resolve(f"asi_notes/{fname}", allow_missing=True)
+                content = str(params.get("content", ""))[:16000]
+                target.write_text(content, encoding="utf-8")
+                return True, f"노트 저장 완료: asi_notes/{fname} ({len(content)}자)"
+
+            if tool == "local_llm":
+                prompt = str(params.get("prompt", "")).strip()
+                res = self.local_router.chat(prompt, mode="local")
+                return bool(res.get("ok")), str(res.get("reply") or res.get("error") or "")[:MAX_OUTPUT_CHARS]
+
+            return False, f"Unsupported sandbox tool: {tool}"
+        except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:
+            return False, f"[SANDBOX_ERROR] {exc}"
+
+
+class OutboundRelayClient:
+    """Layer 6 Outbound Relay client (Home PC -> Cloud Run HTTPS)."""
+
+    def __init__(self, server_url: str, token: str, actuator: SandboxActuator, timeout: int = 20) -> None:
+        self.server_url = server_url.rstrip("/")
+        self.token = token.strip()
+        self.actuator = actuator
+        self.timeout = timeout
+
+    def _post_json(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        req = urllib.request.Request(
+            f"{self.server_url}{path}",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.token}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def poll_once(self) -> Optional[Dict[str, Any]]:
+        data = self._post_json(
+            "/api/relay/agent/poll",
+            {
+                "platform": f"{platform.system()} {platform.release()}",
+                "workspaceRoot": str(self.actuator.workspace_root),
+                "capabilities": self.actuator.CAPABILITIES,
+            },
+        )
+        job = data.get("job")
+        if not job:
+            return None
+
+        t0 = time.monotonic()
+        ok, output = self.actuator.execute(str(job.get("tool", "")), job.get("args") or {})
+        duration_ms = int((time.monotonic() - t0) * 1000)
+
+        res = self._post_json(
+            "/api/relay/agent/result",
+            {
+                "turnId": job["turnId"],
+                "itemId": job["itemId"],
+                "ok": ok,
+                "output": output,
+                "durationMs": duration_ms,
+            },
+        )
+        return {"job": job, "ok": ok, "durationMs": duration_ms, "nextStatus": res.get("status")}
+
+    def run_forever(self, interval: float = 3.0) -> None:
+        print(f"[JARVIS RELAY] Connected outbound -> {self.server_url}")
+        print(f"[JARVIS RELAY] Sandboxed workspace -> {self.actuator.workspace_root}")
+        print("[JARVIS RELAY] Waiting for commands from phone/web (Ctrl+C to stop)...")
+        while True:
+            try:
+                executed = self.poll_once()
+                if executed:
+                    j = executed["job"]
+                    print(f"[JARVIS RELAY] Executed {j['tool']} (ok={executed['ok']}, {executed['durationMs']}ms) -> {executed['nextStatus']}")
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                print(f"[JARVIS RELAY] Poll warning: {exc}", file=sys.stderr)
+            time.sleep(interval)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="JARVIS LUNA Home PC Outbound Relay Agent")
+    parser.add_argument("--server", required=True, help="Cloud Run server URL (e.g. https://jarvis-luna-asi.cloud.run)")
+    parser.add_argument("--token", required=True, help="Pairing token issued from Personal ASI web UI")
+    parser.add_argument("--workspace", default=".", help="Sandboxed workspace directory")
+    parser.add_argument("--interval", type=float, default=3.0, help="Outbound poll interval in seconds")
+    parser.add_argument("--once", action="store_true", help="Poll once and exit")
+    args = parser.parse_args()
+
+    actuator = SandboxActuator(Path(args.workspace))
+    client = OutboundRelayClient(args.server, args.token, actuator)
+    if args.once:
+        res = client.poll_once()
+        print(json.dumps(res or {"job": None}, indent=2, ensure_ascii=False))
+        return 0
+    client.run_forever(interval=max(1.5, args.interval))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

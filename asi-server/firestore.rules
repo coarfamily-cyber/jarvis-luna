@@ -6,34 +6,38 @@ rules_version = '2';
 //     tier: string (required, enum: 'episodic' | 'semantic' | 'procedural')
 //     text: string (required, size 1..2000)
 //     hash: string (required, 8-char hex FNV-1a)
-//     createdAt: string (required, immutable, ISO 8601, size 20..40)
+//     createdAt: string (required, immutable, ISO 8601)
 // - Collection asi_ontology/{itemId}:
 //     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //     title: string (required, immutable, size 1..120)
 //     status: string (required, mutable, enum: '정상' | '작업중' | '확인필요')
 //     owner: string (required, immutable, size 1..60)
-//     updatedAt: string (required, mutable, ISO 8601, size 20..40)
+//     updatedAt: string (required, mutable, ISO 8601)
 // - Collection asi_messages/{messageId}:
 //     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //     role: string (required, enum: 'user' | 'assistant' | 'system')
 //     text: string (required, size 1..8000)
 //     gate: int (required, 0..2)
 //     memTier: string (required, enum: 'episodic' | 'semantic' | 'procedural')
-//     route: string (required, enum: 'rules' | 'agents' | 'local' | 'api')
+//     route: string (required, enum: 'rules' | 'agents' | 'relay' | 'local' | 'api')
 //     traceId: string (required, matches ^JL-[0-9]{8}-[0-9A-F]{6}$)
 //     shield: string (optional, size 0..120)
-//     createdAt: string (required, immutable, ISO 8601, size 20..40)
-// - Collection asi_agent_runs/{runId} (server-owned writes via Admin SDK):
-//     ownerId: string, traceId, prompt, moeDomain, gate, steps, ragHits, finalAnswer, createdAt
-// - Collection asi_training_runs/{runId} (server-owned writes via Admin SDK):
-//     ownerId: string, name, baseModel, loraRank, loraAlpha, experts, topK, learningRate, epochs, status, cliCommand, estimatedParams, createdAt
+//     createdAt: string (required, immutable, ISO 8601)
+// - Server-owned collections (written exclusively via Firebase Admin SDK):
+//     asi_agent_runs/{runId}, asi_training_runs/{runId}, asi_relay_nodes/{nodeId}, asi_relay_turns/{turnId}
+//     -> get/list: owner only (ownerId == request.auth.uid); create/update/delete: denied to clients.
+// - Server-only secrets collection:
+//     asi_relay_secrets/{nodeId} -> all client read/write denied (Admin SDK only).
 //
 // Access Matrix:
-// - asi_memories: get/list: owner only (ownerId == request.auth.uid); create: owner only with valid schema; update: denied (immutable); delete: owner only.
-// - asi_ontology: get/list: owner only; create: owner only with valid schema; update: owner only (mutable fields: status, updatedAt); delete: owner only.
-// - asi_messages: get/list: owner only; create: owner only with valid schema; update: denied (immutable); delete: owner only.
-// - asi_agent_runs: get/list: owner only; create/update/delete: denied (server-only via Admin SDK).
-// - asi_training_runs: get/list: owner only; create/update/delete: denied (server-only via Admin SDK).
+// - asi_memories: get/list: owner; create: owner + valid schema; update: denied; delete: owner.
+// - asi_ontology: get/list: owner; create: owner + valid schema; update: owner (status, updatedAt only); delete: owner.
+// - asi_messages: get/list: owner; create: owner + valid schema; update: denied; delete: owner.
+// - asi_agent_runs: get/list: owner; create/update/delete: denied.
+// - asi_training_runs: get/list: owner; create/update/delete: denied.
+// - asi_relay_nodes: get/list: owner; create/update/delete: denied.
+// - asi_relay_turns: get/list: owner; create/update/delete: denied.
+// - asi_relay_secrets: get/list/create/update/delete: denied.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -43,11 +47,14 @@ service cloud.firestore {
     }
 
     function isOwnerResource() {
-      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      return isAuthenticated()
+        && 'ownerId' in resource.data
+        && resource.data.ownerId == request.auth.uid;
     }
 
     function isCreatingOwnResource() {
       return isAuthenticated()
+        && 'ownerId' in request.resource.data
         && request.resource.data.ownerId is string
         && request.resource.data.ownerId.size() >= 1
         && request.resource.data.ownerId.size() <= 128
@@ -59,7 +66,10 @@ service cloud.firestore {
     }
 
     function isValidIsoString(val) {
-      return val is string && val.size() >= 20 && val.size() <= 40;
+      return val is string
+        && val.size() >= 20
+        && val.size() <= 40
+        && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$');
     }
 
     function isValidMemory(data) {
@@ -90,7 +100,7 @@ service cloud.firestore {
         && data.text is string && data.text.size() >= 1 && data.text.size() <= 8000
         && data.gate is int && data.gate >= 0 && data.gate <= 2
         && data.memTier in ['episodic', 'semantic', 'procedural']
-        && data.route in ['rules', 'agents', 'local', 'api']
+        && data.route in ['rules', 'agents', 'relay', 'local', 'api']
         && data.traceId is string && data.traceId.size() == 18 && data.traceId.matches('^JL-[0-9]{8}-[0-9A-F]{6}$')
         && (!('shield' in data) || (data.shield is string && data.shield.size() <= 120))
         && isValidIsoString(data.createdAt);
@@ -128,6 +138,20 @@ service cloud.firestore {
     match /asi_training_runs/{runId} {
       allow get, list: if isOwnerResource();
       allow create, update, delete: if false;
+    }
+
+    match /asi_relay_nodes/{nodeId} {
+      allow get, list: if isOwnerResource();
+      allow create, update, delete: if false;
+    }
+
+    match /asi_relay_turns/{turnId} {
+      allow get, list: if isOwnerResource();
+      allow create, update, delete: if false;
+    }
+
+    match /asi_relay_secrets/{nodeId} {
+      allow read, write: if false;
     }
 
     match /{document=**} {

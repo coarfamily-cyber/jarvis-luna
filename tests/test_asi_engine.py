@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import tempfile
 import unittest
 from pathlib import Path
 
 from asi_engine.hybrid_llm_router import HybridLLMRouter, sanitize_prompt
+from asi_engine.jarvis_relay_agent import SandboxActuator
 from asi_engine.lora_moe_trainer import build_training_plan, load_jsonl_corpus
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +56,32 @@ class ASIEngineTests(unittest.TestCase):
         self.assertEqual(plan["lora_rank"], 16)
         self.assertEqual(plan["experts"], 4)
         self.assertGreater(plan["trainable_adapter_params"], 0)
+
+    def test_relay_sandbox_blocks_traversal_and_secret_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "hello.txt").write_text("jarvis relay test content\nline 2\n", encoding="utf-8")
+            (ws / ".env").write_text("SECRET_KEY=topsecret\n", encoding="utf-8")
+            act = SandboxActuator(ws)
+
+            ok_read, out_read = act.execute("read_file", {"path": "hello.txt"})
+            self.assertTrue(ok_read)
+            self.assertIn("jarvis relay test content", out_read)
+
+            ok_env, out_env = act.execute("read_file", {"path": ".env"})
+            self.assertFalse(ok_env)
+            self.assertIn("Sandbox blocked", out_env)
+
+            ok_esc, out_esc = act.execute("read_file", {"path": "../etc/passwd"})
+            self.assertFalse(ok_esc)
+            self.assertIn("Sandbox blocked", out_esc)
+
+            ok_note, out_note = act.execute("write_note", {"filename": "remote_check.md", "content": "# OK"})
+            self.assertTrue(ok_note)
+            self.assertTrue((ws / "asi_notes" / "remote_check.md").exists())
+
+            ok_bad_note, _ = act.execute("write_note", {"filename": "../../evil.sh", "content": "nope"})
+            self.assertFalse(ok_bad_note)
 
 
 if __name__ == "__main__":

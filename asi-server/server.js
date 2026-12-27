@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -37,18 +38,23 @@ const ALLOWED_ORIGINS = new Set([
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.(run\.app|cloud\.run)$/i.test(origin) || /^http:\/\/localhost(:\d+)?$/i.test(origin)) {
+      if (
+        !origin ||
+        ALLOWED_ORIGINS.has(origin) ||
+        /^https:\/\/[a-z0-9-]+\.(run\.app|cloud\.run)$/i.test(origin) ||
+        /^http:\/\/localhost(:\d+)?$/i.test(origin)
+      ) {
         return callback(null, true);
       }
       return callback(null, false);
     },
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 app.use(express.json({ limit: '1mb' }));
 
-/* ================= Prompt-Injection Shield (Layer 3) ================= */
+/* ================= Prompt-Injection Shield (Security Pillar) ================= */
 const INJECTION_PATTERNS = [
   { name: 'unicode_hidden', re: /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, replace: '' },
   { name: 'unicode_tag_plane', re: /[\u{E0000}-\u{E007F}]/gu, replace: '' },
@@ -71,19 +77,26 @@ function sanitizeInput(raw) {
   return { clean: clean.trim(), hits, flagged: hits.length > 0 };
 }
 
-function genTraceId() {
+function genId(prefix) {
   const now = new Date();
   const y = now.getUTCFullYear();
   const m = String(now.getUTCMonth() + 1).padStart(2, '0');
   const d = String(now.getUTCDate()).padStart(2, '0');
-  const rnd = Math.floor(Math.random() * 0xffffff).toString(16).toUpperCase().padStart(6, '0');
-  return `JL-${y}${m}${d}-${rnd}`;
+  const rnd = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `${prefix}-${y}${m}${d}-${rnd}`;
+}
+
+function sha256Hex(str) {
+  return crypto.createHash('sha256').update(String(str)).digest('hex');
+}
+
+function safeEqualHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 }
 
 function tokenize(text) {
-  return String(text || '')
-    .toLowerCase()
-    .match(/[a-z0-9가-힣]{2,}/g) || [];
+  return String(text || '').toLowerCase().match(/[a-z0-9가-힣]{2,}/g) || [];
 }
 
 function scoreOverlap(queryTokens, docText) {
@@ -158,7 +171,145 @@ function loadMoeSnapshot() {
   };
 }
 
-/* ================= Auth Middleware ================= */
+/* ================= Layer 2 Harness: Tool Planner & Risk Policy ================= */
+const TOOL_RISK = {
+  list_dir: 'safe',
+  read_file: 'safe',
+  search_text: 'safe',
+  git_status: 'safe',
+  local_llm: 'safe',
+  run_tests: 'approval_required',
+  write_note: 'approval_required',
+};
+
+function planHarnessTools(cleanPrompt) {
+  const lower = cleanPrompt.toLowerCase();
+  const plan = [];
+
+  // Extract explicit relative path if mentioned (strictly no traversal)
+  const pathMatch = cleanPrompt.match(/(?:^|\s)([a-zA-Z0-9_./-]+\.(?:py|js|ts|json|md|html|css|txt|yml|yaml))(?:\s|$)/);
+  const relPath = pathMatch && !pathMatch[1].includes('..') && !pathMatch[1].startsWith('/') ? pathMatch[1] : '';
+
+  if (/(테스트|test|unittest|pytest|검증|고쳐|깨진)/i.test(lower)) {
+    plan.push({
+      tool: 'git_status',
+      args: {},
+      risk: TOOL_RISK.git_status,
+      reason: '먼저 집 PC 워크스페이스의 변경 파일과 브랜치 상태를 안전하게 조회합니다.',
+    });
+    plan.push({
+      tool: 'run_tests',
+      args: {},
+      risk: TOOL_RISK.run_tests,
+      reason: '집 PC 샌드박스 안에서 단위 테스트를 실행합니다 (실행 전 모바일 승인 필요).',
+    });
+  } else if (/(메모|노트|저장|기록|파일\s*생성|write)/i.test(lower) && /(파일|pc|로컬|워크스페이스|노트)/i.test(lower)) {
+    plan.push({
+      tool: 'write_note',
+      args: {
+        filename: `asi_note_${Date.now()}.md`,
+        content: `# JARVIS LUNA 원격 노트\n\n요청: ${cleanPrompt}\n`,
+      },
+      risk: TOOL_RISK.write_note,
+      reason: '집 PC 워크스페이스 내부에 새 마크다운 노트를 생성합니다 (쓰기 전 모바일 승인 필요).',
+    });
+  } else if (relPath) {
+    plan.push({
+      tool: 'read_file',
+      args: { path: relPath, maxLines: 80 },
+      risk: TOOL_RISK.read_file,
+      reason: `집 PC 워크스페이스의 ${relPath} 파일을 읽기 전용으로 확인합니다.`,
+    });
+  } else if (/(검색|찾아|grep|search)/i.test(lower)) {
+    const qMatch = cleanPrompt.match(/["'`]([^"'`]{2,40})["'`]/) || cleanPrompt.match(/([a-zA-Z0-9_가-힣]{2,30})\s*(?:검색|찾아)/);
+    const query = qMatch ? qMatch[1] : cleanPrompt.slice(0, 30);
+    plan.push({
+      tool: 'search_text',
+      args: { query },
+      risk: TOOL_RISK.search_text,
+      reason: `집 PC 워크스페이스에서 "${query}" 텍스트를 읽기 전용 검색합니다.`,
+    });
+  } else if (/(git|커밋|상태|브랜치|변경)/i.test(lower)) {
+    plan.push({
+      tool: 'git_status',
+      args: {},
+      risk: TOOL_RISK.git_status,
+      reason: '집 PC 저장소의 git status 및 최근 커밋을 읽기 전용 조회합니다.',
+    });
+  } else if (/(ollama|로컬\s*모델|로컬\s*llm|추론|질문)/i.test(lower)) {
+    plan.push({
+      tool: 'local_llm',
+      args: { prompt: cleanPrompt },
+      risk: TOOL_RISK.local_llm,
+      reason: '집 PC의 로컬 오픈소스 LLM(Ollama/vLLM)에 질의를 위임합니다.',
+    });
+  } else {
+    plan.push({
+      tool: 'list_dir',
+      args: { path: '.' },
+      risk: TOOL_RISK.list_dir,
+      reason: '집 PC 샌드박스 워크스페이스 루트 파일 목록을 조회합니다.',
+    });
+    plan.push({
+      tool: 'git_status',
+      args: {},
+      risk: TOOL_RISK.git_status,
+      reason: '집 PC 워크스페이스의 현재 상태를 함께 확인합니다.',
+    });
+  }
+
+  return plan.map((step, idx) => ({
+    id: `it-${idx + 1}`,
+    type: 'tool_call',
+    tool: step.tool,
+    args: step.args,
+    risk: step.risk,
+    reason: step.reason,
+    status: 'pending',
+    output: '',
+    ts: new Date().toISOString(),
+  }));
+}
+
+function advanceTurnState(items) {
+  for (const item of items) {
+    if (item.status === 'pending') {
+      if (item.risk === 'approval_required') {
+        item.status = 'awaiting_approval';
+        return {
+          status: 'awaiting_approval',
+          pendingApproval: {
+            itemId: item.id,
+            tool: item.tool,
+            args: item.args,
+            reason: item.reason,
+            requestedAt: new Date().toISOString(),
+          },
+        };
+      }
+      item.status = 'queued';
+      return { status: 'queued', pendingApproval: null };
+    }
+    if (item.status === 'awaiting_approval') {
+      return {
+        status: 'awaiting_approval',
+        pendingApproval: {
+          itemId: item.id,
+          tool: item.tool,
+          args: item.args,
+          reason: item.reason,
+          requestedAt: item.ts,
+        },
+      };
+    }
+    if (item.status === 'queued' || item.status === 'approved') {
+      return { status: item.status, pendingApproval: null };
+    }
+  }
+  return { status: 'completed', pendingApproval: null };
+}
+
+/* ================= Auth Middlewares ================= */
 async function requireAuth(req, res, next) {
   const authHeader = String(req.headers.authorization || '');
   if (!authHeader.startsWith('Bearer ')) {
@@ -176,8 +327,38 @@ async function requireAuth(req, res, next) {
       name: decoded.name || null,
     };
     return next();
-  } catch (err) {
+  } catch (_) {
     return res.status(401).json({ error: 'Invalid or expired authentication token.' });
+  }
+}
+
+async function requireRelayAgent(req, res, next) {
+  const authHeader = String(req.headers.authorization || '');
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Relay agent Bearer token required.' });
+  }
+  const rawToken = authHeader.slice(7).trim();
+  if (!rawToken || rawToken.length < 24 || rawToken.length > 200) {
+    return res.status(401).json({ error: 'Malformed relay agent token.' });
+  }
+  try {
+    const tokenHash = sha256Hex(rawToken);
+    const snap = await db.collection('asi_relay_secrets').where('tokenHash', '==', tokenHash).limit(1).get();
+    if (snap.empty) {
+      return res.status(401).json({ error: 'Unknown or revoked relay agent token.' });
+    }
+    const secretDoc = snap.docs[0].data();
+    if (!safeEqualHex(secretDoc.tokenHash, tokenHash)) {
+      return res.status(401).json({ error: 'Relay token verification failed.' });
+    }
+    req.relayAgent = {
+      nodeId: secretDoc.nodeId,
+      ownerId: secretDoc.ownerId,
+    };
+    return next();
+  } catch (err) {
+    console.error('Relay agent auth error:', err);
+    return res.status(500).json({ error: 'Relay authentication failed.' });
   }
 }
 
@@ -186,7 +367,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.0.0',
+    version: '2.1.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -194,6 +375,8 @@ app.get('/api/health', (_req, res) => {
       'moe-lora-experiment-lab',
       'prompt-injection-shield',
       'hybrid-local-cloud-router',
+      'outbound-relay-7layer-harness',
+      'mobile-approval-gate',
     ],
   });
 });
@@ -212,13 +395,327 @@ app.get('/api/asi/moe-status', (_req, res) => {
   });
 });
 
+/* ================= Layer 6 Outbound Relay: User Control Endpoints ================= */
+app.post('/api/relay/nodes', requireAuth, async (req, res) => {
+  try {
+    const rawName = sanitizeInput((req.body && req.body.name) || 'My Home PC').clean.slice(0, 80);
+    const name = rawName || 'My Home PC';
+    const createdAt = new Date().toISOString();
+
+    const nodeRef = db.collection('asi_relay_nodes').doc();
+    const nodeId = nodeRef.id;
+    const rawToken = `jrl_${crypto.randomBytes(24).toString('hex')}`;
+    const tokenHash = sha256Hex(rawToken);
+
+    const nodeDoc = {
+      ownerId: req.user.uid,
+      name,
+      platform: 'pending',
+      workspaceRoot: '(연결 대기 중)',
+      capabilities: Object.keys(TOOL_RISK),
+      status: 'pairing',
+      lastSeenAt: '',
+      createdAt,
+    };
+
+    const batch = db.batch();
+    batch.set(nodeRef, nodeDoc);
+    batch.set(db.collection('asi_relay_secrets').doc(nodeId), {
+      ownerId: req.user.uid,
+      nodeId,
+      tokenHash,
+      createdAt,
+    });
+    await batch.commit();
+
+    const hostUrl = `${req.protocol}://${req.get('host')}`;
+    const startCommand = `python3 asi_engine/jarvis_relay_agent.py --server "${hostUrl}" --token "${rawToken}" --workspace "."`;
+
+    return res.json({
+      ok: true,
+      id: nodeId,
+      ...nodeDoc,
+      relayToken: rawToken,
+      startCommand,
+    });
+  } catch (err) {
+    console.error('Create relay node error:', err);
+    return res.status(500).json({ error: '집 PC 릴레이 노드 발급 중 오류가 발생했습니다.' });
+  }
+});
+
+app.delete('/api/relay/nodes/:nodeId', requireAuth, async (req, res) => {
+  try {
+    const nodeId = String(req.params.nodeId || '').trim();
+    if (!nodeId) return res.status(400).json({ error: 'nodeId가 필요합니다.' });
+    const nodeRef = db.collection('asi_relay_nodes').doc(nodeId);
+    const snap = await nodeRef.get();
+    if (!snap.exists || snap.data().ownerId !== req.user.uid) {
+      return res.status(404).json({ error: '해당 릴레이 노드를 찾을 수 없습니다.' });
+    }
+    const batch = db.batch();
+    batch.delete(nodeRef);
+    batch.delete(db.collection('asi_relay_secrets').doc(nodeId));
+    await batch.commit();
+    return res.json({ ok: true, deletedId: nodeId });
+  } catch (err) {
+    console.error('Delete relay node error:', err);
+    return res.status(500).json({ error: '릴레이 노드 삭제 중 오류가 발생했습니다.' });
+  }
+});
+
+app.post('/api/relay/turns', requireAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const shield = sanitizeInput(body.prompt || '');
+    if (!shield.clean) {
+      return res.status(400).json({ error: '집 PC에 전달할 명령을 입력해 주세요.' });
+    }
+    if (shield.clean.length > 4000) {
+      return res.status(400).json({ error: '명령은 최대 4000자까지 지원합니다.' });
+    }
+
+    const uid = req.user.uid;
+    let nodeId = String(body.nodeId || '').trim();
+    let nodeData = null;
+
+    if (nodeId) {
+      const nSnap = await db.collection('asi_relay_nodes').doc(nodeId).get();
+      if (nSnap.exists && nSnap.data().ownerId === uid) {
+        nodeData = nSnap.data();
+      }
+    } else {
+      const nList = await db.collection('asi_relay_nodes').where('ownerId', '==', uid).limit(10).get();
+      if (!nList.empty) {
+        const sorted = nList.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.lastSeenAt || b.createdAt || '').localeCompare(String(a.lastSeenAt || a.createdAt || '')));
+        nodeId = sorted[0].id;
+        nodeData = sorted[0];
+      }
+    }
+
+    if (!nodeId || !nodeData) {
+      return res.status(400).json({
+        error: '연결된 집 PC 노드가 없습니다. 오른쪽 [집 PC] 탭에서 페어링 토큰을 먼저 발급해 주세요.',
+      });
+    }
+
+    const reqTraceId = String(body.traceId || '');
+    const traceId = /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(reqTraceId) ? reqTraceId : genId('JL');
+    const threadId = genId('TH');
+    const items = planHarnessTools(shield.clean);
+    const next = advanceTurnState(items);
+    const nowIso = new Date().toISOString();
+
+    const turnDoc = {
+      ownerId: uid,
+      threadId,
+      traceId,
+      nodeId,
+      nodeName: nodeData.name || 'My Home PC',
+      prompt: shield.clean,
+      status: next.status,
+      items,
+      pendingApproval: next.pendingApproval,
+      finalAnswer:
+        next.status === 'awaiting_approval'
+          ? `승인 대기 중: 집 PC(${nodeData.name})에서 [${next.pendingApproval.tool}] 실행 전 사용자 승인이 필요합니다.`
+          : `집 PC(${nodeData.name}) 아웃바운드 릴레이 큐에 등록했습니다 (${items.length}개 단계). 집 PC 에이전트가 작업을 수신하면 결과가 실시간 표시됩니다.`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const ref = await db.collection('asi_relay_turns').add(turnDoc);
+    return res.json({ ok: true, id: ref.id, ...turnDoc });
+  } catch (err) {
+    console.error('Create relay turn error:', err);
+    return res.status(500).json({ error: '원격 릴레이 턴 생성 중 오류가 발생했습니다.' });
+  }
+});
+
+app.post('/api/relay/turns/:turnId/approve', requireAuth, async (req, res) => {
+  try {
+    const turnId = String(req.params.turnId || '').trim();
+    const decision = String((req.body && req.body.decision) || 'approve').toLowerCase();
+    const turnRef = db.collection('asi_relay_turns').doc(turnId);
+    const snap = await turnRef.get();
+    if (!snap.exists || snap.data().ownerId !== req.user.uid) {
+      return res.status(404).json({ error: '해당 릴레이 턴을 찾을 수 없습니다.' });
+    }
+
+    const turn = snap.data();
+    if (turn.status !== 'awaiting_approval') {
+      return res.status(400).json({ error: `현재 상태(${turn.status})에서는 승인/거절할 수 없습니다.` });
+    }
+
+    const items = Array.isArray(turn.items) ? turn.items.map((x) => ({ ...x })) : [];
+    const targetItem = items.find((it) => it.status === 'awaiting_approval');
+    const nowIso = new Date().toISOString();
+
+    if (decision === 'reject') {
+      if (targetItem) {
+        targetItem.status = 'rejected';
+        targetItem.output = '사용자가 원격 승인 게이트에서 실행을 거절했습니다.';
+      }
+      const update = {
+        status: 'rejected',
+        items,
+        pendingApproval: null,
+        finalAnswer: `[승인 거절 · ${turn.traceId}] 사용자가 [${targetItem ? targetItem.tool : 'tool'}] 실행을 차단했습니다.`,
+        updatedAt: nowIso,
+      };
+      await turnRef.update(update);
+      return res.json({ ok: true, id: turnId, ...update });
+    }
+
+    if (targetItem) {
+      targetItem.status = 'approved';
+    }
+    const update = {
+      status: 'approved',
+      items,
+      pendingApproval: null,
+      finalAnswer: `승인 완료: 집 PC(${turn.nodeName})가 [${targetItem ? targetItem.tool : 'tool'}] 실행을 시작합니다.`,
+      updatedAt: nowIso,
+    };
+    await turnRef.update(update);
+    return res.json({ ok: true, id: turnId, ...update });
+  } catch (err) {
+    console.error('Approve relay turn error:', err);
+    return res.status(500).json({ error: '승인 처리 중 오류가 발생했습니다.' });
+  }
+});
+
+/* ================= Layer 6 Outbound Relay: Home PC Agent Endpoints ================= */
+app.post('/api/relay/agent/poll', requireRelayAgent, async (req, res) => {
+  try {
+    const { nodeId, ownerId } = req.relayAgent;
+    const body = req.body || {};
+    const nowIso = new Date().toISOString();
+
+    await db.collection('asi_relay_nodes').doc(nodeId).update({
+      status: 'online',
+      platform: String(body.platform || 'unknown').slice(0, 60),
+      workspaceRoot: String(body.workspaceRoot || '.').slice(0, 260),
+      capabilities: Array.isArray(body.capabilities) ? body.capabilities.slice(0, 16) : Object.keys(TOOL_RISK),
+      lastSeenAt: nowIso,
+    });
+
+    const turnsSnap = await db
+      .collection('asi_relay_turns')
+      .where('nodeId', '==', nodeId)
+      .limit(20)
+      .get();
+
+    const activeTurns = turnsSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((t) => t.ownerId === ownerId && (t.status === 'queued' || t.status === 'approved'))
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+    if (!activeTurns.length) {
+      return res.json({ ok: true, job: null, serverTime: nowIso });
+    }
+
+    const turn = activeTurns[0];
+    const items = Array.isArray(turn.items) ? turn.items.map((x) => ({ ...x })) : [];
+    const nextItem = items.find((it) => it.status === 'queued' || it.status === 'approved');
+    if (!nextItem) {
+      return res.json({ ok: true, job: null, serverTime: nowIso });
+    }
+
+    nextItem.status = 'running';
+    await db.collection('asi_relay_turns').doc(turn.id).update({
+      status: 'running',
+      items,
+      updatedAt: nowIso,
+    });
+
+    return res.json({
+      ok: true,
+      job: {
+        turnId: turn.id,
+        threadId: turn.threadId,
+        traceId: turn.traceId,
+        itemId: nextItem.id,
+        tool: nextItem.tool,
+        args: nextItem.args || {},
+      },
+      serverTime: nowIso,
+    });
+  } catch (err) {
+    console.error('Relay poll error:', err);
+    return res.status(500).json({ error: 'Relay poll error.' });
+  }
+});
+
+app.post('/api/relay/agent/result', requireRelayAgent, async (req, res) => {
+  try {
+    const { nodeId, ownerId } = req.relayAgent;
+    const body = req.body || {};
+    const turnId = String(body.turnId || '').trim();
+    const itemId = String(body.itemId || '').trim();
+    const ok = Boolean(body.ok);
+    const output = String(body.output || '').slice(0, 6000);
+    const durationMs = Math.max(0, Number(body.durationMs) || 0);
+
+    const turnRef = db.collection('asi_relay_turns').doc(turnId);
+    const snap = await turnRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Turn not found.' });
+
+    const turn = snap.data();
+    if (turn.nodeId !== nodeId || turn.ownerId !== ownerId) {
+      return res.status(403).json({ error: 'Turn does not belong to this relay node.' });
+    }
+
+    const items = Array.isArray(turn.items) ? turn.items.map((x) => ({ ...x })) : [];
+    const target = items.find((it) => it.id === itemId);
+    const nowIso = new Date().toISOString();
+    if (target) {
+      target.status = ok ? 'completed' : 'failed';
+      target.output = output;
+      target.durationMs = durationMs;
+      target.completedAt = nowIso;
+    }
+
+    let nextState = advanceTurnState(items);
+    if (!ok && nextState.status === 'completed') {
+      nextState.status = 'failed';
+    }
+
+    let finalAnswer = turn.finalAnswer || '';
+    if (nextState.status === 'awaiting_approval') {
+      finalAnswer = `1단계 완료 후 승인 대기 중: 다음 도구 [${nextState.pendingApproval.tool}] 실행 전 폰/웹에서 승인해 주세요.`;
+    } else if (nextState.status === 'completed' || nextState.status === 'failed') {
+      const summaryLines = [
+        `[집 PC 릴레이 실행 완료 · ${turn.nodeName} · ${turn.traceId}]`,
+        ...items.map((it) => `• [${it.status.toUpperCase()}] ${it.tool} (${it.durationMs || 0}ms):\n${String(it.output || '(출력 없음)').slice(0, 1200)}`),
+      ];
+      finalAnswer = summaryLines.join('\n\n').slice(0, 7800);
+    }
+
+    await turnRef.update({
+      status: nextState.status,
+      items,
+      pendingApproval: nextState.pendingApproval,
+      finalAnswer,
+      updatedAt: nowIso,
+    });
+
+    return res.json({ ok: true, status: nextState.status });
+  } catch (err) {
+    console.error('Relay result error:', err);
+    return res.status(500).json({ error: 'Relay result update failed.' });
+  }
+});
+
 /* ================= Authenticated Multi-Agent Orchestrator ================= */
 app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
   const startedAt = Date.now();
   try {
     const rawPrompt = String((req.body && req.body.prompt) || '');
     const reqTraceId = String((req.body && req.body.traceId) || '');
-    const traceId = /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(reqTraceId) ? reqTraceId : genTraceId();
+    const traceId = /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(reqTraceId) ? reqTraceId : genId('JL');
 
     const shield = sanitizeInput(rawPrompt);
     if (!shield.clean) {
@@ -231,7 +728,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     const uid = req.user.uid;
     const steps = [];
 
-    // Step 1: Shield Agent
     steps.push({
       agent: 'Shield Agent',
       role: 'Prompt-Injection 방어 & 무결성 검증',
@@ -241,7 +737,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       latencyMs: Math.max(1, Date.now() - startedAt),
     });
 
-    // Step 2: RAG & 3-Tier Memory Retrieval Agent
     const tRag = Date.now();
     const [memSnap, ontoSnap] = await Promise.all([
       db.collection('asi_memories').where('ownerId', '==', uid).limit(60).get(),
@@ -272,7 +767,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       latencyMs: Math.max(2, Date.now() - tRag),
     });
 
-    // Step 3: MoE Expert Router Agent
     const tMoe = Date.now();
     const moe = routeMoEDomain(shield.clean);
     steps.push({
@@ -282,7 +776,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       latencyMs: Math.max(1, Date.now() - tMoe),
     });
 
-    // Step 4: Reasoner / Optional Cloud LLM Synthesis Agent
     const tReason = Date.now();
     let finalAnswer = '';
     let usedExternalLlm = false;
@@ -354,22 +847,17 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       if (moe.primary === 'lora-moe-engineering') {
         lines.push(
           `• 현재 JARVIS LUNA 실데이터 MoE 기준 모델은 ${moeSnap.real_records || 8674}건 코퍼스, 검증 정확도 ${((moeSnap.tuning_validation_accuracy || 0.9466) * 100).toFixed(2)}% 상태입니다.`,
-          '• 요청하신 주제는 PyTorch LoRA 어댑터 + MoE 라우터 조합이 최적입니다. 오른쪽 [MoE·학습] 탭에서 rank/alpha/전문가 수를 지정해 실험을 등록하고, 생성된 CLI 명령(`python3 asi_engine/lora_moe_trainer.py`)을 로컬 GPU에서 바로 실행하세요.'
+          '• 오른쪽 [MoE·학습] 탭에서 실험을 등록하고, 집 PC 릴레이를 연결하면 원격으로도 테스트·학습 파이프라인을 관리할 수 있습니다.'
         );
       } else if (moe.primary === 'memory-ontology-ops') {
         lines.push(
           `• 개인 3계층 기억 ${memories.length}건과 온톨로지 ${ontology.length}건을 교차 점검했습니다.`,
-          '• 새로운 사실이나 규칙은 채팅창에 "기억해줘 ..." 또는 "규칙 기억 ..."으로 입력하면 무결성 해시와 함께 즉시 영구 동기화됩니다.'
-        );
-      } else if (moe.primary === 'shopify-commerce-image' || moe.primary === 'ai-image') {
-        lines.push(
-          `• 도메인 전문 게이트(${moe.primary})가 활성화되었습니다. 기존 JARVIS LUNA의 실데이터 코퍼스 라벨 분포(${JSON.stringify(moeSnap.source_labels || {})})를 기준으로 분석합니다.`,
-          '• 구체적인 타깃 지표나 비교 기준을 "기억해줘 ..."로 추가하면 다음 자율 루프부터 자동으로 RAG 근거에 반영됩니다.'
+          '• 새로운 사실이나 규칙은 채팅창에 "기억해줘 ..." 또는 "규칙 기억 ..."으로 입력하면 즉시 영구 동기화됩니다.'
         );
       } else {
         lines.push(
           `• 요청("${shield.clean.slice(0, 120)}")을 5단계 에이전트 파이프라인(Shield → RAG → MoE → Reasoner → Critic)으로 분해했습니다.`,
-          '• 더 깊은 생성형 추론이 필요하면 [설정] 탭에서 로컬 Ollama/vLLM 서버 또는 외부 HTTPS LLM 엔드포인트를 연결해 하이브리드 추론으로 즉시 확장할 수 있습니다.'
+          '• 집 PC 파일·테스트를 직접 실행하려면 상단 라우터에서 [집 PC 릴레이] 모드를 선택하세요.'
         );
       }
 
@@ -383,12 +871,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
         activeTasks.forEach((t) => lines.push(`• [${t.status}] ${t.title} — 담당: ${t.owner}`));
       }
 
-      lines.push(
-        '',
-        '4) 다음 권장 액션',
-        '• /기억 으로 최신 3계층 기억 스냅샷 확인 · /감사 로 7개 보안/회귀 게이트 점검'
-      );
-
       finalAnswer = lines.join('\n');
     }
 
@@ -401,7 +883,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       latencyMs: Math.max(2, Date.now() - tReason),
     });
 
-    // Step 5: Critic & Trust Gate Agent
     const gate = shield.flagged ? 2 : usedExternalLlm || ragMatches.length > 0 ? 0 : 1;
     steps.push({
       agent: 'Critic & Gate Agent',
@@ -429,7 +910,6 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     };
 
     const ref = await db.collection('asi_agent_runs').add(runDoc);
-
     return res.json({
       ok: true,
       id: ref.id,
@@ -460,7 +940,6 @@ app.post('/api/asi/training-runs', requireAuth, async (req, res) => {
       return res.status(400).json({ error: '실험 이름과 베이스 모델을 입력해 주세요.' });
     }
 
-    // Approximate trainable parameters for LoRA on attention/MLP + MoE gate
     const hiddenDim = 1536;
     const layers = 24;
     const loraParams = layers * 4 * (2 * hiddenDim * loraRank) + experts * hiddenDim * 64;
@@ -497,11 +976,12 @@ app.post('/api/asi/training-runs', requireAuth, async (req, res) => {
 app.get('/api/asi/export', requireAuth, async (req, res) => {
   try {
     const uid = req.user.uid;
-    const [memSnap, ontoSnap, runSnap, trainSnap] = await Promise.all([
+    const [memSnap, ontoSnap, runSnap, trainSnap, relaySnap] = await Promise.all([
       db.collection('asi_memories').where('ownerId', '==', uid).limit(200).get(),
       db.collection('asi_ontology').where('ownerId', '==', uid).limit(100).get(),
       db.collection('asi_agent_runs').where('ownerId', '==', uid).limit(50).get(),
       db.collection('asi_training_runs').where('ownerId', '==', uid).limit(50).get(),
+      db.collection('asi_relay_turns').where('ownerId', '==', uid).limit(50).get(),
     ]);
 
     const memories = memSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -511,12 +991,13 @@ app.get('/api/asi/export', requireAuth, async (req, res) => {
     }
 
     return res.json({
-      schema: 'jarvis-luna-asi-v2-backup',
+      schema: 'jarvis-luna-asi-v2.1-backup',
       exported_at: new Date().toISOString(),
       memory: grouped,
       ontology: ontoSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
       agent_runs: runSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
       training_runs: trainSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      relay_turns: relaySnap.docs.map((d) => ({ id: d.id, ...d.data() })),
     });
   } catch (err) {
     console.error('Export error:', err);

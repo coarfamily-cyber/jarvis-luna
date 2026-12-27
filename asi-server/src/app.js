@@ -107,6 +107,7 @@ const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: 
 const ROUTE_TEXT = {
   rules: '규칙즉시',
   agents: '멀티에이전트',
+  relay: '집PC릴레이',
   local: '로컬LLM',
   api: '외부API',
 };
@@ -123,7 +124,7 @@ let sessionPreviewMessages = [
     text:
       'JARVIS LUNA Personal ASI 워크스페이스가 준비되었습니다.\n' +
       '• 로그인 없이도 /도움말, /상태, /감사 명령을 즉시 체험할 수 있습니다.\n' +
-      '• 기억 저장("기억해줘 ..."), 멀티 에이전트 자율 추론, MoE/LoRA 실험 등록 시 Google 로그인으로 개인 계정에 영구 동기화됩니다.',
+      '• 오른쪽 [집 PC] 탭에서 페어링 토큰을 발급하면, 포트포워딩 없이 밖에서 폰으로 집 PC를 원격 제어하고 위험 작업은 승인 후 실행할 수 있습니다.',
     gate: 0,
     memTier: 'semantic',
     route: 'rules',
@@ -133,6 +134,10 @@ let sessionPreviewMessages = [
 ];
 let agentRuns = [];
 let trainingRuns = [];
+let relayNodes = [];
+let relayTurns = [];
+let selectedRelayNodeId = '';
+let lastPairingCommand = '';
 let shieldLogs = [];
 let ragQuery = '';
 let moeSnapshot = null;
@@ -219,6 +224,9 @@ function subscribeUserCollections(user) {
     persistedMessages = [];
     agentRuns = [];
     trainingRuns = [];
+    relayNodes = [];
+    relayTurns = [];
+    selectedRelayNodeId = '';
     renderAll();
     return;
   }
@@ -287,6 +295,35 @@ function subscribeUserCollections(user) {
         renderTrainingRunsPane();
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'asi_training_runs')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_relay_nodes'), where('ownerId', '==', uid)),
+      (snap) => {
+        relayNodes = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.lastSeenAt || b.createdAt || '').localeCompare(String(a.lastSeenAt || a.createdAt || '')));
+        if (!selectedRelayNodeId && relayNodes.length) {
+          selectedRelayNodeId = relayNodes[0].id;
+        }
+        renderRelayPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_relay_nodes')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_relay_turns'), where('ownerId', '==', uid)),
+      (snap) => {
+        relayTurns = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        renderRelayPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_relay_turns')
     )
   );
 }
@@ -388,7 +425,7 @@ async function saveChatMessage(msg) {
     text: String(msg.text || '').slice(0, 8000),
     gate: Number.isInteger(msg.gate) && msg.gate >= 0 && msg.gate <= 2 ? msg.gate : 0,
     memTier: ['episodic', 'semantic', 'procedural'].includes(msg.memTier) ? msg.memTier : 'episodic',
-    route: ['rules', 'agents', 'local', 'api'].includes(msg.route) ? msg.route : 'rules',
+    route: ['rules', 'agents', 'relay', 'local', 'api'].includes(msg.route) ? msg.route : 'rules',
     traceId: /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(msg.traceId) ? msg.traceId : genTraceId(),
     createdAt: msg.createdAt || new Date().toISOString(),
   };
@@ -722,6 +759,55 @@ async function runMultiAgentOrchestrator(cleanText, traceId) {
   }
 }
 
+async function runHomePcRelayTurn(cleanText, traceId) {
+  const user = await ensureSignedIn();
+  if (!user) {
+    return {
+      text: '집 PC 원격 릴레이 명령을 보내려면 Google 로그인을 먼저 완료해 주세요.',
+      gate: 1,
+      memTier: 'procedural',
+      route: 'relay',
+    };
+  }
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/relay/turns', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify({
+        prompt: cleanText,
+        traceId,
+        nodeId: selectedRelayNodeId || '',
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    switchTab('relay');
+    return {
+      text:
+        `[집 PC 릴레이 전송 완료 · ${data.threadId}]\n` +
+        `• 대상 노드: ${data.nodeName}\n` +
+        `• 상태: ${data.status}\n` +
+        `• ${data.finalAnswer}\n` +
+        '• 오른쪽 [집 PC] 탭에서 실시간 실행 단계와 승인 요청을 확인하세요.',
+      gate: data.status === 'awaiting_approval' ? 1 : 0,
+      memTier: 'procedural',
+      route: 'relay',
+    };
+  } catch (err) {
+    switchTab('relay');
+    return {
+      text: '집 PC 릴레이 전송 실패: ' + (err && err.message ? err.message : String(err)),
+      gate: 2,
+      memTier: 'procedural',
+      route: 'relay',
+    };
+  }
+}
+
 async function routeMessage(cleanText, traceId) {
   if (cleanText.startsWith('/') || currentMode === 'rules') {
     return handleRuleCommand(cleanText, traceId);
@@ -729,6 +815,10 @@ async function routeMessage(cleanText, traceId) {
 
   if (currentMode === 'agents') {
     return runMultiAgentOrchestrator(cleanText, traceId);
+  }
+
+  if (currentMode === 'relay') {
+    return runHomePcRelayTurn(cleanText, traceId);
   }
 
   if (currentMode === 'local') {
@@ -1105,8 +1195,201 @@ function renderShieldLogs() {
   });
 }
 
+function isNodeOnline(node) {
+  if (!node || !node.lastSeenAt) return false;
+  const diffMs = Date.now() - new Date(node.lastSeenAt).getTime();
+  return Number.isFinite(diffMs) && diffMs >= 0 && diffMs < 35000;
+}
+
+async function approveRelayTurn(turnId, decision) {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch(`/api/relay/turns/${encodeURIComponent(turnId)}/approve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify({ decision }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    toast(decision === 'approve' ? '승인 완료! 집 PC가 실행을 시작합니다.' : '원격 실행을 거절했습니다.');
+  } catch (err) {
+    toast('승인 처리 오류: ' + (err && err.message ? err.message : String(err)));
+  }
+}
+
+async function deleteRelayNode(nodeId) {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch(`/api/relay/nodes/${encodeURIComponent(nodeId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + idToken },
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    if (selectedRelayNodeId === nodeId) selectedRelayNodeId = '';
+    toast('집 PC 릴레이 노드를 해제했습니다.');
+  } catch (err) {
+    toast('노드 해제 실패: ' + (err && err.message ? err.message : String(err)));
+  }
+}
+
+function renderRelayPane() {
+  const onlineCount = relayNodes.filter(isNodeOnline).length;
+  const pendingCount = relayTurns.filter((t) => t.status === 'awaiting_approval').length;
+  const statNodes = document.getElementById('stat-relay-nodes');
+  const statApprovals = document.getElementById('stat-relay-approvals');
+  if (statNodes) statNodes.textContent = `${onlineCount}/${relayNodes.length}대`;
+  if (statApprovals) statApprovals.textContent = `${pendingCount}건`;
+
+  const nodesBox = document.getElementById('relay-nodes-list');
+  if (nodesBox) {
+    nodesBox.replaceChildren();
+    if (!relayNodes.length) {
+      nodesBox.appendChild(
+        el(
+          'div',
+          'asi-empty',
+          currentUser
+            ? '등록된 집 PC가 없습니다. 위에서 페어링 토큰을 발급하고 집 PC 터미널에서 실행해 주세요.'
+            : 'Google 로그인 후 집 PC 아웃바운드 릴레이 노드를 페어링할 수 있습니다.'
+        )
+      );
+    } else {
+      relayNodes.forEach((node) => {
+        const online = isNodeOnline(node);
+        const card = el('div', 'asi-item');
+        card.style.marginBottom = '6px';
+        if (selectedRelayNodeId === node.id) {
+          card.style.borderColor = 'rgba(88,166,255,0.65)';
+        }
+        const top = el('div', 'asi-row');
+        top.style.justifyContent = 'space-between';
+        top.appendChild(el('span', null, node.name || 'Home PC'));
+        top.appendChild(
+          el(
+            'span',
+            'asi-chip ' + (online ? 'gate-0' : node.status === 'pairing' ? 'gate-1' : 'trace'),
+            online ? 'ONLINE' : node.status === 'pairing' ? 'PAIRING' : 'OFFLINE'
+          )
+        );
+        card.appendChild(top);
+        card.appendChild(el('div', 'asi-empty', `${node.platform || 'pending'} · ${node.workspaceRoot || '(대기 중)'}`));
+
+        const meta = el('div', 'asi-item-meta');
+        meta.appendChild(el('span', null, node.lastSeenAt ? `최근 하트비트: ${nowTime(node.lastSeenAt)}` : '연결 대기'));
+        const actions = el('div', 'asi-row');
+        const selBtn = el('button', 'asi-mini-btn', selectedRelayNodeId === node.id ? '선택됨' : '선택');
+        selBtn.type = 'button';
+        selBtn.style.padding = '1px 6px';
+        selBtn.style.fontSize = '10px';
+        selBtn.addEventListener('click', () => {
+          selectedRelayNodeId = node.id;
+          renderRelayPane();
+        });
+        const delBtn = el('button', 'asi-mini-btn danger', '해제');
+        delBtn.type = 'button';
+        delBtn.style.padding = '1px 6px';
+        delBtn.style.fontSize = '10px';
+        delBtn.addEventListener('click', () => deleteRelayNode(node.id));
+        actions.appendChild(selBtn);
+        actions.appendChild(delBtn);
+        meta.appendChild(actions);
+        card.appendChild(meta);
+        nodesBox.appendChild(card);
+      });
+    }
+  }
+
+  const turnsCount = document.getElementById('relay-turn-count');
+  if (turnsCount) turnsCount.textContent = `${relayTurns.length}건`;
+  const turnsBox = document.getElementById('relay-turns-list');
+  if (turnsBox) {
+    turnsBox.replaceChildren();
+    if (!relayTurns.length) {
+      turnsBox.appendChild(
+        el(
+          'div',
+          'asi-empty',
+          currentUser
+            ? '아직 집 PC 릴레이 실행 기록이 없습니다. 상단 [집 PC 릴레이] 모드로 명령을 보내보세요.'
+            : 'Google 로그인 후 원격 실행 Thread · Turn · Item과 승인 요청이 실시간 표시됩니다.'
+        )
+      );
+      return;
+    }
+
+    relayTurns.slice(0, 10).forEach((turn) => {
+      const card = el('div', 'asi-item');
+      card.style.marginBottom = '8px';
+      const top = el('div', 'asi-row');
+      top.style.justifyContent = 'space-between';
+      top.appendChild(el('span', 'asi-chip route', `${turn.nodeName || 'PC'} · ${turn.threadId || ''}`));
+      const stCls =
+        turn.status === 'completed'
+          ? 'gate-0'
+          : turn.status === 'awaiting_approval' || turn.status === 'running'
+          ? 'gate-1'
+          : turn.status === 'rejected' || turn.status === 'failed'
+          ? 'gate-2'
+          : 'trace';
+      top.appendChild(el('span', 'asi-chip ' + stCls, turn.status));
+      card.appendChild(top);
+
+      const promptEl = el('div', null, turn.prompt || '');
+      promptEl.style.marginTop = '5px';
+      promptEl.style.fontWeight = '600';
+      card.appendChild(promptEl);
+
+      if (Array.isArray(turn.items)) {
+        turn.items.forEach((it) => {
+          const step = el('div', 'asi-step-row');
+          step.appendChild(el('strong', null, `[${it.status}] ${it.tool}: `));
+          step.appendChild(document.createTextNode(it.reason || ''));
+          if (it.output) {
+            const outPre = el('div', 'asi-code', String(it.output).slice(0, 500));
+            outPre.style.marginTop = '4px';
+            step.appendChild(outPre);
+          }
+          card.appendChild(step);
+        });
+      }
+
+      if (turn.status === 'awaiting_approval' && turn.pendingApproval) {
+        const appr = el('div', 'asi-approval-card');
+        appr.appendChild(el('div', 'asi-approval-title', `승인 요청: ${turn.pendingApproval.tool}`));
+        appr.appendChild(el('div', 'asi-empty', turn.pendingApproval.reason || '집 PC에서 위험 도구를 실행하기 전 승인이 필요합니다.'));
+        const btnRow = el('div', 'asi-row');
+        const okBtn = el('button', 'asi-mini-btn approve', '✅ 승인 후 집 PC 실행');
+        okBtn.type = 'button';
+        okBtn.addEventListener('click', () => approveRelayTurn(turn.id, 'approve'));
+        const noBtn = el('button', 'asi-mini-btn danger', '❌ 거절');
+        noBtn.type = 'button';
+        noBtn.addEventListener('click', () => approveRelayTurn(turn.id, 'reject'));
+        btnRow.appendChild(okBtn);
+        btnRow.appendChild(noBtn);
+        appr.appendChild(btnRow);
+        card.appendChild(appr);
+      }
+
+      const meta = el('div', 'asi-item-meta');
+      meta.appendChild(el('span', null, turn.traceId || ''));
+      meta.appendChild(el('span', null, nowTime(turn.updatedAt || turn.createdAt)));
+      card.appendChild(meta);
+      turnsBox.appendChild(card);
+    });
+  }
+}
+
 function renderAll() {
   renderMessages();
+  renderRelayPane();
   renderMemoryPane();
   renderAgentRunsPane();
   renderTrainingRunsPane();
@@ -1123,6 +1406,7 @@ function updateModeButtons() {
   const hints = {
     rules: '모드: 규칙 즉시 (<5ms, API 키 없이 즉시 동작)',
     agents: '모드: 멀티 에이전트 자율 루프 (Shield → RAG → MoE → Reasoner → Critic)',
+    relay: '모드: 집 PC 아웃바운드 릴레이 (포트포워딩 없음 · 위험 작업 모바일 승인 후 실행)',
     local: `모드: 로컬 오픈소스 LLM (${sessionConfig.localModel || 'qwen2.5:7b'})`,
     api: `모드: 외부 API (${sessionConfig.apiKey ? '세션 키 활성' : '설정 탭에서 입력'})`,
   };
@@ -1458,5 +1742,47 @@ fetch('/api/asi/moe-status')
   })
   .catch(() => {});
 
+// Relay pairing bindings
+document.getElementById('btn-create-relay-node').addEventListener('click', async () => {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  const nameInput = document.getElementById('relay-node-name');
+  const nodeName = (nameInput && nameInput.value.trim()) || 'My Home PC';
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/relay/nodes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify({ name: nodeName }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    selectedRelayNodeId = data.id;
+    lastPairingCommand = data.startCommand || '';
+    const box = document.getElementById('relay-pairing-box');
+    const cmdEl = document.getElementById('relay-pairing-cmd');
+    if (cmdEl) cmdEl.textContent = lastPairingCommand;
+    if (box) box.style.display = 'flex';
+    toast('페어링 토큰이 발급되었습니다. 아래 명령을 집 PC에서 실행하세요.');
+  } catch (err) {
+    toast('페어링 발급 실패: ' + (err && err.message ? err.message : String(err)));
+  }
+});
+
+document.getElementById('btn-copy-relay-cmd').addEventListener('click', () => {
+  if (!lastPairingCommand) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastPairingCommand).then(() => toast('집 PC 실행 명령어를 복사했습니다.'));
+  }
+});
+
+setInterval(() => {
+  if (relayNodes.length) renderRelayPane();
+}, 10000);
+
 updateModeButtons();
 renderAll();
+

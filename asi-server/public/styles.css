@@ -247,16 +247,26 @@ body::before{
   overflow:hidden;
 }
 .asi-tabs{
-  display:grid;grid-template-columns:repeat(6,1fr);
+  display:grid;grid-template-columns:repeat(7,1fr);
   border-bottom:1px solid var(--border-soft);background:rgba(0,0,0,0.22);
 }
 .asi-tab{
-  font:inherit;font-size:11px;font-weight:500;color:var(--muted);
+  font:inherit;font-size:10.5px;font-weight:500;color:var(--muted);
   background:transparent;border:0;border-bottom:2px solid transparent;
-  padding:11px 4px;cursor:pointer;white-space:nowrap;text-align:center;
+  padding:11px 2px;cursor:pointer;white-space:nowrap;text-align:center;
 }
 .asi-tab:hover{color:#fff;}
 .asi-tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--blue);}
+.asi-approval-card{
+  background:rgba(210,153,34,0.12);border:1px solid rgba(210,153,34,0.55);
+  border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;
+  margin-top:6px;
+}
+.asi-approval-title{font-size:11.5px;font-weight:700;color:#f2cc60;}
+.asi-mini-btn.approve{
+  background:rgba(63,185,80,0.20);border-color:rgba(63,185,80,0.65);color:#7ee787;font-weight:600;
+}
+.asi-mini-btn.approve:hover{background:rgba(63,185,80,0.34);color:#fff;}
 .asi-side-body{
   flex:1;min-height:0;overflow-y:auto;padding:13px;
   display:flex;flex-direction:column;gap:11px;

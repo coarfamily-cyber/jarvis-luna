@@ -33,7 +33,8 @@
           <span class="asi-router-label">라우터</span>
           <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="true">규칙 즉시</button>
           <button type="button" class="asi-mode-btn" data-mode="agents" aria-pressed="false">멀티 에이전트</button>
-          <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 LLM(127.0.0.1)</button>
+          <button type="button" class="asi-mode-btn" data-mode="relay" aria-pressed="false">집 PC 릴레이</button>
+          <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 LLM</button>
           <button type="button" class="asi-mode-btn" data-mode="api" aria-pressed="false">외부 API</button>
         </div>
         <div class="asi-tool-actions">
@@ -50,9 +51,9 @@
         <button type="button" class="asi-qbtn" data-cmd="/상태">/상태</button>
         <button type="button" class="asi-qbtn" data-cmd="/기억">/기억</button>
         <button type="button" class="asi-qbtn" data-cmd="/감사">/감사</button>
-        <button type="button" class="asi-qbtn" data-cmd="프로젝트 현황 알려줘">프로젝트 현황</button>
-        <button type="button" class="asi-qbtn" data-cmd="기억해줘 다음 주간 리뷰는 금요일 오후 2시">기억 저장 예시</button>
-        <button type="button" class="asi-qbtn" data-mode-run="agents" data-cmd="내 개인 기억과 MoE 학습 상태를 바탕으로 이번 주 ASI 고도화 전략을 세워줘">멀티 에이전트 실행</button>
+        <button type="button" class="asi-qbtn" data-cmd="기억해줘 다음 주간 리뷰는 금요일 오후 2시">기억 저장</button>
+        <button type="button" class="asi-qbtn" data-mode-run="agents" data-cmd="내 개인 기억과 MoE 학습 상태를 바탕으로 이번 주 ASI 고도화 전략을 세워줘">멀티 에이전트</button>
+        <button type="button" class="asi-qbtn" data-mode-run="relay" data-cmd="집 PC 워크스페이스 git 상태 확인하고 단위 테스트 돌려줘">집 PC 원격 테스트</button>
       </div>
 
       <form class="asi-composer" id="asi-form">
@@ -67,18 +68,52 @@
       </form>
     </section>
 
-    <aside class="asi-side asi-glass" id="asi-side-panel" aria-label="기억, 에이전트, MoE 학습, 온톨로지, 감사, 설정 패널">
+    <aside class="asi-side asi-glass" id="asi-side-panel" aria-label="집 PC 릴레이, 기억, 에이전트, MoE 학습, 온톨로지, 감사, 설정 패널">
       <div class="asi-tabs" role="tablist">
-        <button type="button" class="asi-tab" role="tab" data-tab="memory" aria-selected="true">기억</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="relay" aria-selected="true">집 PC</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="memory" aria-selected="false">기억</button>
         <button type="button" class="asi-tab" role="tab" data-tab="agents" aria-selected="false">에이전트</button>
-        <button type="button" class="asi-tab" role="tab" data-tab="moe" aria-selected="false">MoE·학습</button>
-        <button type="button" class="asi-tab" role="tab" data-tab="ontology" aria-selected="false">온톨로지</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="moe" aria-selected="false">MoE</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="ontology" aria-selected="false">온톨</button>
         <button type="button" class="asi-tab" role="tab" data-tab="audit" aria-selected="false">감사</button>
         <button type="button" class="asi-tab" role="tab" data-tab="settings" aria-selected="false">설정</button>
       </div>
       <div class="asi-side-body">
+        <!-- Home PC Outbound Relay Pane (7-Layer Personal Pickle) -->
+        <div class="asi-pane active" id="pane-relay" role="tabpanel">
+          <div class="asi-kv-grid">
+            <div class="asi-kv"><div class="k">연결된 집 PC</div><div class="v green" id="stat-relay-nodes">0대</div></div>
+            <div class="asi-kv"><div class="k">승인 대기</div><div class="v amber" id="stat-relay-approvals">0건</div></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title">
+              <span>집 PC 아웃바운드 릴레이 페어링</span>
+              <span class="asi-chip route">포트포워딩 불필요</span>
+            </div>
+            <div class="asi-empty">공유기 뒤 집 PC/맥이 먼저 서버로 아웃바운드 연결을 엽니다. 위험 도구(테스트·파일 쓰기)는 이 화면에서 승인해야만 실행됩니다.</div>
+            <div class="asi-field">
+              <label for="relay-node-name">집 PC / 맥 이름</label>
+              <input type="text" id="relay-node-name" maxlength="80" value="My Home PC" />
+            </div>
+            <button type="button" class="asi-mini-btn primary" id="btn-create-relay-node">새 페어링 토큰 발급</button>
+            <div id="relay-pairing-box" style="display:none;flex-direction:column;gap:6px;margin-top:4px;">
+              <div class="asi-empty" style="color:#f2cc60;">아래 명령을 집 PC 터미널에서 실행하세요 (토큰은 지금 1회만 표시됩니다):</div>
+              <div class="asi-code" id="relay-pairing-cmd"></div>
+              <button type="button" class="asi-mini-btn" id="btn-copy-relay-cmd" style="align-self:flex-start;">실행 명령 복사</button>
+            </div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>페어링된 실행 노드</span></div>
+            <div id="relay-nodes-list"></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>Thread · Turn · Item &amp; 원격 승인</span><span id="relay-turn-count" style="font-size:10.5px;color:#8b949e;">0건</span></div>
+            <div id="relay-turns-list"></div>
+          </div>
+        </div>
+
         <!-- Memory & RAG Pane -->
-        <div class="asi-pane active" id="pane-memory" role="tabpanel">
+        <div class="asi-pane" id="pane-memory" role="tabpanel">
           <div class="asi-kv-grid">
             <div class="asi-kv"><div class="k">에피소드</div><div class="v blue" id="stat-episodic">0</div></div>
             <div class="asi-kv"><div class="k">시맨틱</div><div class="v purple" id="stat-semantic">0</div></div>
