@@ -837,6 +837,7 @@ body::before{
   const ASI_GITHUB_REPO = 'coarfamily-cyber/jarvis-luna';
   const ASI_GITHUB_ISSUE_NEW_URL = 'https://github.com/' + ASI_GITHUB_REPO + '/issues/new';
   const ASI_ISSUE_URL_MAX_LEN = 7000;
+  const ASI_ISSUE_AUTO_LABEL = 'jarvis-auto';
 
   function truncateText(raw, maxLen){
     const s = String(raw == null ? '' : raw);
@@ -848,7 +849,7 @@ body::before{
     try{
       const t = truncateText(String(title || '').replace(/\s+/g, ' ').trim() || 'JARVIS LUNA 요청', 120);
       let b = String(body || '');
-      const prefix = ASI_GITHUB_ISSUE_NEW_URL + '?title=' + encodeURIComponent(t) + '&body=';
+      const prefix = ASI_GITHUB_ISSUE_NEW_URL + '?title=' + encodeURIComponent(t) + '&labels=' + encodeURIComponent(ASI_ISSUE_AUTO_LABEL) + '&body=';
       let url = prefix + encodeURIComponent(b);
       let guard = 0;
       while(url.length > ASI_ISSUE_URL_MAX_LEN && guard < 60){
@@ -1371,6 +1372,7 @@ body::before{
     }
     lines.push('• 아래 버튼 한 번으로 GitHub 이슈 등록 · 작업 지시서 복사 · 클라우드 허브 이동이 바로 됩니다.');
     lines.push('• 보안상 브라우저 파일에는 GitHub 토큰·유료 API 키를 넣지 않아요. 버튼 한 번으로 실제 GitHub 이슈 등록·클라우드 허브 대화로 바로 이어집니다.');
+    lines.push('• 이슈를 제출하면 GitHub Actions가 자동으로 카탈로그(data/registered-tools.json)에 등록하고 PR·결과 댓글을 남깁니다(피클 거칠 필요 없음!).');
     const actions = [];
     if(payload.issueUrl) actions.push({ kind: 'github', label: '🐙 GitHub 이슈로 바로 등록', href: payload.issueUrl });
     actions.push({ kind: 'copy', label: '📋 작업 지시서 복사', text: payload.instruction });
@@ -1445,7 +1447,7 @@ body::before{
           '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장',
           '• YouTube 링크(youtu.be / watch?v= / shorts/ / live/ / embed/) — 제목·채널·썸네일 실시간 조회(무료 oEmbed) + 에피소드 기억 자동 저장',
           '• GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 설명·스타 수·주 언어·최근 업데이트 실시간 조회(무료 공개 API) + 기억 자동 저장',
-          '• "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어간 요청 — 코드 작업 카드 + 🐙 GitHub 이슈로 바로 등록 / 📋 작업 지시서 복사 / ⚡ ASI 클라우드 허브 열기 버튼',
+          '• "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어간 요청 — 코드 작업 카드 + 🐙 GitHub 이슈로 바로 등록(라벨 jarvis-auto → GitHub Actions가 카탈로그(data/registered-tools.json) 자동 등록·PR·결과 댓글) / 📋 작업 지시서 복사 / ⚡ ASI 클라우드 허브 열기 버튼',
           '• 일반 문장·질문 — 의도 분류(인사/감사/상태/아이디어/질문) 자연어 폴백 + ⚡ 클라우드 허브에서 자유 대화 / 📝 기억에 저장 버튼',
           '• "규칙바꿔"·"기능열어"·"모두되게" — 열려 있는 무료 실시간 조회 기능 안내'
         ].join('\n'),
@@ -1584,7 +1586,7 @@ body::before{
           '3) 즉시 명령 — /도움말 · /상태 · /기억 · /감사 · /초기화, "기억해줘 <내용>", "규칙 기억 <내용>"',
           '4) /연결 — 로컬 서버(127.0.0.1) 연결 상태 점검',
           '5) 자유 말하기 폴백 — 일반 문장·질문에는 의도 분류 자연어 응답 + ⚡ 클라우드 허브에서 자유 대화 / 📝 기억에 저장 버튼이 붙습니다.',
-          '6) 코드 수정·등록 — "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어가면 원클릭 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다.',
+          '6) 코드 수정·등록 — "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어가면 원클릭 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다. 이슈를 제출하면 GitHub Actions가 자동으로 카탈로그(data/registered-tools.json)에 등록하고 PR·결과 댓글을 남깁니다(피클 거칠 필요 없음!).',
           '솔직한 한계: 브라우저 보안(CORS) 때문에 영상 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다. 자막·요약 대화는 아래 ⚡ ASI 클라우드 허브 또는 로컬 서버/API 연동을 사용하세요.'
         ].join('\n'),
         links: [{ label: '⚡ ASI 클라우드 허브', href: ASI_CLOUD_HUB_URL }],
@@ -2051,7 +2053,7 @@ body::before{
     chatHistory.push({
       role: 'assistant',
       time: nowTime(),
-      text: 'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다.\nAPI 키 없이도 /도움말, /상태, /기억, /감사 즉시 명령과 "기억해줘 ..." 저장 기능이 바로 동작합니다.\n• 일반 문장·질문은 의도 분류 자연어 응답 + ⚡ 클라우드 허브 / 📝 기억에 저장 버튼\n• "등록해줘 ..."처럼 코드 수정·등록을 말하면 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다.',
+      text: 'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다.\nAPI 키 없이도 /도움말, /상태, /기억, /감사 즉시 명령과 "기억해줘 ..." 저장 기능이 바로 동작합니다.\n• 일반 문장·질문은 의도 분류 자연어 응답 + ⚡ 클라우드 허브 / 📝 기억에 저장 버튼\n• "등록해줘 ..."처럼 코드 수정·등록을 말하면 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다(이슈를 제출하면 GitHub Actions가 자동으로 카탈로그(data/registered-tools.json)에 등록하고 PR·결과 댓글을 남깁니다 — 피클 거칠 필요 없음!).',
       meta: { gate: 0, memTier: 'semantic', route: 'rules', traceId: genTraceId() }
     });
     safeSet(KEYS.history, chatHistory);
