@@ -184,6 +184,17 @@ body::before{
 .asi-link-btn:hover{border-color:var(--purple);color:#fff;background:rgba(163,113,247,0.22);}
 .asi-link-btn.yt{color:#ff7b72;border-color:rgba(248,81,73,0.45);background:rgba(248,81,73,0.10);}
 .asi-link-btn.yt:hover{border-color:var(--red);color:#fff;}
+.asi-link-btn.gh{color:#7ee787;border-color:rgba(63,185,80,0.48);background:rgba(63,185,80,0.12);}
+.asi-link-btn.gh:hover{border-color:var(--green);color:#fff;background:rgba(63,185,80,0.22);}
+.asi-link-btn.copy{color:#79c0ff;border-color:rgba(88,166,255,0.48);background:rgba(88,166,255,0.12);}
+.asi-link-btn.copy:hover{border-color:var(--blue);color:#fff;background:rgba(88,166,255,0.22);}
+.asi-link-btn.hub{color:#e3b341;border-color:rgba(210,153,34,0.48);background:rgba(210,153,34,0.12);}
+.asi-link-btn.hub:hover{border-color:var(--amber);color:#fff;background:rgba(210,153,34,0.22);}
+.asi-link-btn.save{color:#d2a8ff;border-color:rgba(163,113,247,0.48);background:rgba(163,113,247,0.12);}
+.asi-link-btn.save:hover{border-color:var(--purple);color:#fff;background:rgba(163,113,247,0.22);}
+.asi-link-btn{cursor:pointer;}
+.asi-link-btn:disabled{opacity:0.65;cursor:default;}
+.asi-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .asi-live-thumb{
   display:block;max-width:min(100%,320px);width:100%;height:auto;border-radius:10px;
   border:1px solid var(--border-soft);background:#000;
@@ -822,6 +833,94 @@ body::before{
     return s.length > cap ? (s.slice(0, cap - 1) + '…') : s;
   }
 
+  /* ================= Code Work Request → One-Click GitHub Issue (no token in browser) ================= */
+  const ASI_GITHUB_REPO = 'coarfamily-cyber/jarvis-luna';
+  const ASI_GITHUB_ISSUE_NEW_URL = 'https://github.com/' + ASI_GITHUB_REPO + '/issues/new';
+  const ASI_ISSUE_URL_MAX_LEN = 7000;
+
+  function truncateText(raw, maxLen){
+    const s = String(raw == null ? '' : raw);
+    const cap = Math.max(1, maxLen || 120);
+    return s.length > cap ? (s.slice(0, cap - 1) + '…') : s;
+  }
+
+  function buildIssueUrl(title, body){
+    try{
+      const t = truncateText(String(title || '').replace(/\s+/g, ' ').trim() || 'JARVIS LUNA 요청', 120);
+      let b = String(body || '');
+      const prefix = ASI_GITHUB_ISSUE_NEW_URL + '?title=' + encodeURIComponent(t) + '&body=';
+      let url = prefix + encodeURIComponent(b);
+      let guard = 0;
+      while(url.length > ASI_ISSUE_URL_MAX_LEN && guard < 60){
+        const over = url.length - ASI_ISSUE_URL_MAX_LEN;
+        const cut = Math.max(24, Math.ceil(over / 3) + 8);
+        if(b.length <= cut + 120) break;
+        b = b.slice(0, b.length - cut);
+        url = prefix + encodeURIComponent(b + '\n…(내용이 길어 안전 길이에서 잘랐습니다)');
+        guard += 1;
+      }
+      return safeUrl(url);
+    }catch(_){
+      return '';
+    }
+  }
+
+  function detectCodeWork(text){
+    const t = String(text || '');
+    const re = /(만들어|만들|고쳐|고치|등록|수정|추가|적용|버그|패치|이슈|배포|개선|업데이트|구현|PR)/gi;
+    const keywords = [];
+    let m;
+    while((m = re.exec(t)) !== null){
+      const kw = m[0];
+      if(/^pr$/i.test(kw)){
+        const before = t.charAt(m.index - 1);
+        const after = t.charAt(m.index + kw.length);
+        if(/[A-Za-z0-9]/.test(before) || /[A-Za-z0-9]/.test(after)) continue;
+      }
+      const label = /^pr$/i.test(kw) ? 'PR' : kw;
+      if(keywords.indexOf(label) === -1) keywords.push(label);
+      if(m.index === re.lastIndex) re.lastIndex += 1;
+    }
+    return { isCodeWork: keywords.length > 0, keywords: keywords };
+  }
+
+  function isWantsFeaturesText(text){
+    return /(규칙\s*(?:을\s*)?(?:바꿔|바궈|변경|열어|풀어|업데이트|업그레이드)|모두\s*되게|다\s*되게|기능\s*(?:열어|켜|풀어|추가|해제|보여)|제한\s*(?:풀어|해제|없애)|다\s*열어|전부\s*열어|전체\s*열어)/i.test(String(text || ''));
+  }
+
+  function findDuplicateMemory(tier, text){
+    const tr = tier || 'episodic';
+    const clean = String(text || '').trim();
+    if(!Array.isArray(memoryStore[tr])) return false;
+    const h = simpleHash(tr + ':' + clean);
+    return memoryStore[tr].some(function(it){ return it && (it.hash === h || String(it.text || '').trim() === clean); });
+  }
+
+  function copyTextToClipboard(text){
+    const s = String(text || '');
+    if(!s) return Promise.resolve(false);
+    function legacy(){
+      try{
+        const ta = document.createElement('textarea');
+        ta.value = s;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = !!(document.execCommand && document.execCommand('copy'));
+        ta.remove();
+        return ok;
+      }catch(_){ return false; }
+    }
+    if(navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+      return navigator.clipboard.writeText(s).then(function(){ return true; }).catch(function(){ return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+
   function extractGitHubRepo(url){
     const m = String(url).match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:[\/?#]|$)/i);
     if(!m) return null;
@@ -900,6 +999,8 @@ body::before{
 
   async function resolveLiveLink(msg, live){
     if(!msg || !live) return;
+    let resolvedTitle = '';
+    let resolvedChannel = '';
     if(live.kind === 'youtube'){
       const id = String(live.videoId || '');
       if(!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
@@ -910,6 +1011,8 @@ body::before{
         const info = await fetchYouTubeOEmbed(canonical);
         const title = info.title;
         const channel = info.channel;
+        resolvedTitle = title;
+        resolvedChannel = channel;
         const memText = '[YouTube] ' + title + ' — ' + channel + ' (' + canonical + ')';
         let savedNote;
         if(hasMemoryWithUrl(canonical, id)){
@@ -928,7 +1031,7 @@ body::before{
           '⚠ 한계: 브라우저 보안(CORS) 때문에 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다. 자막·요약 대화는 아래 ⚡ ASI 클라우드 허브 또는 로컬 서버/API 연동을 사용하세요.'
         ].join('\n');
         msg.thumb = { src: 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg', alt: title + ' 썸네일' };
-        msg.links = [ytLink, hubLink];
+        msg.links = live.codeWork ? [ytLink] : [ytLink, hubLink];
         if(msg.meta) msg.meta.gate = 0;
       }catch(err){
         const reason = cleanExternalText((err && err.message) || '알 수 없는 오류', 80);
@@ -939,7 +1042,7 @@ body::before{
           '⚠ 실시간 조회 실패 (' + reason + '). 일시적인 네트워크·CORS·응답 제한일 수 있습니다. 아래 링크로 직접 열어 확인하세요.',
           '• 솔직한 한계: 브라우저 보안(CORS) 때문에 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다.'
         ].join('\n');
-        msg.links = [ytLink, hubLink];
+        msg.links = live.codeWork ? [ytLink] : [ytLink, hubLink];
         if(msg.meta) msg.meta.gate = 1;
       }
     }else if(live.kind === 'github'){
@@ -976,7 +1079,7 @@ body::before{
           '• 링크: ' + repoUrl,
           savedNote
         ].join('\n');
-        msg.links = [repoLink, hubLink];
+        msg.links = live.codeWork ? [repoLink] : [repoLink, hubLink];
         if(msg.meta) msg.meta.gate = 0;
       }catch(err){
         const reason = cleanExternalText((err && err.message) || '알 수 없는 오류', 80);
@@ -987,11 +1090,30 @@ body::before{
           '⚠ 실시간 조회 실패 (' + reason + '). 비공개·존재하지 않는 저장소이거나 공개 API 시간당 호출 한도(IP당 60회)일 수 있습니다.',
           '• 아래 링크로 직접 열어 확인하세요.'
         ].join('\n');
-        msg.links = [repoLink, hubLink];
+        msg.links = live.codeWork ? [repoLink] : [repoLink, hubLink];
         if(msg.meta) msg.meta.gate = 1;
       }
     }else{
       return;
+    }
+    if(live.codeWork && live.requestText){
+      const ctx = collectRecentContext(live.requestText);
+      if(live.kind === 'youtube'){
+        const ytId = String(live.videoId || '');
+        ctx.youtube = {
+          id: ytId,
+          url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(ytId),
+          title: resolvedTitle || ((ctx.youtube && ctx.youtube.title) || ''),
+          channel: resolvedChannel || ((ctx.youtube && ctx.youtube.channel) || '')
+        };
+      }else if(live.kind === 'github'){
+        const ghOwner = String(live.owner || '');
+        const ghRepo = String(live.repo || '');
+        ctx.github = { fullName: ghOwner + '/' + ghRepo, url: 'https://github.com/' + encodeURIComponent(ghOwner) + '/' + encodeURIComponent(ghRepo) };
+      }
+      const cw = buildCodeWorkReply(live.requestText, live.traceId, { context: ctx });
+      msg.text = String(msg.text || '') + '\n\n' + cw.text;
+      msg.actions = cw.actions;
     }
     msg.time = nowTime();
     safeSet(KEYS.history, chatHistory);
@@ -1056,6 +1178,255 @@ body::before{
     return { text: lines.join('\n'), gate: 2, memTier: 'procedural', route: 'local' };
   }
 
+  /* ================= Free Talk Fallback + Code Work Card ================= */
+  const CTRL_BOILERPLATE_PREFIXES = [
+    'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다',
+    '사용자 승인으로 대화 내역을 초기화했습니다',
+    '사용 가능한 즉시 명령',
+    '[JARVIS LUNA Personal ASI V1 상태]',
+    '최근 기억 요약',
+    'selfAudit() 결과',
+    '대화 초기화는 비가역 작업입니다',
+    '잠재적 프롬프트 인젝션 패턴'
+  ];
+
+  function collectRecentContext(currentText){
+    const ctx = { youtube: null, github: null, recent: [] };
+    const cur = String(currentText || '').trim();
+    const history = chatHistory.slice();
+    if(history.length && history[history.length - 1] && history[history.length - 1].role === 'user' && String(history[history.length - 1].text || '').trim() === cur){
+      history.pop();
+    }
+    for(let i = history.length - 1; i >= 0; i--){
+      const m = history[i] || {};
+      const txt = String(m.text || '');
+      if(m.role === 'assistant'){
+        if(!ctx.youtube){
+          const idM = txt.match(/•\s*영상 ID:\s*([A-Za-z0-9_-]{11})/);
+          if(idM && txt.indexOf('YouTube') !== -1){
+            const titleM = txt.match(/•\s*제목:\s*(.+)/);
+            const chM = txt.match(/•\s*채널:\s*(.+)/);
+            ctx.youtube = {
+              id: idM[1],
+              url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(idM[1]),
+              title: titleM ? titleM[1].trim() : '',
+              channel: chM ? chM[1].trim() : ''
+            };
+          }
+        }
+        if(!ctx.github && txt.indexOf('GitHub 저장소 실시간 조회 완료') !== -1){
+          const fullM = txt.match(/•\s*저장소:\s*([A-Za-z0-9-]+\/[A-Za-z0-9._-]+)/);
+          if(fullM){
+            const parts = fullM[1].split('/');
+            ctx.github = { fullName: fullM[1], url: 'https://github.com/' + encodeURIComponent(parts[0]) + '/' + encodeURIComponent(parts[1]) };
+          }
+        }
+      }else if(m.role === 'user'){
+        if(!ctx.youtube){
+          const yt = extractYouTubeId(txt);
+          if(yt) ctx.youtube = { id: yt, url: 'https://www.youtube.com/watch?v=' + encodeURIComponent(yt), title: '', channel: '' };
+        }
+        if(!ctx.github){
+          const urlM = txt.match(/https?:\/\/[^\s<>"']+/i);
+          if(urlM){
+            const gh = extractGitHubRepo(urlM[0].replace(/[),.;!?]+$/, ''));
+            if(gh) ctx.github = { fullName: gh.owner + '/' + gh.repo, url: 'https://github.com/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) };
+          }
+        }
+      }
+    }
+    if(!ctx.youtube || !ctx.youtube.title){
+      for(let i = 0; i < memoryStore.episodic.length; i++){
+        const mt = String(memoryStore.episodic[i].text || '');
+        const mm = mt.match(/^\[YouTube\]\s*(.*?)\s+—\s+.*?\((https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11})\)/);
+        if(mm){
+          const id = extractYouTubeId(mm[2]) || '';
+          if(!ctx.youtube) ctx.youtube = { id: id, url: mm[2], title: mm[1].trim(), channel: '' };
+          else if(!ctx.youtube.title) ctx.youtube.title = mm[1].trim();
+          break;
+        }
+      }
+    }
+    const turns = history.filter(function(m){
+      if(!m || (m.role !== 'user' && m.role !== 'assistant')) return false;
+      const txt = String(m.text || '').trim();
+      if(!txt) return false;
+      if(m.role === 'user' && txt.charAt(0) === '/') return false;
+      if(m.role === 'assistant'){
+        for(let i = 0; i < CTRL_BOILERPLATE_PREFIXES.length; i++){
+          if(txt.indexOf(CTRL_BOILERPLATE_PREFIXES[i]) === 0) return false;
+        }
+      }
+      return true;
+    }).slice(-4);
+    ctx.recent = turns.map(function(m){
+      return { role: m.role === 'user' ? '민서' : 'JARVIS LUNA', text: truncateText(String(m.text || '').replace(/\s+/g, ' ').trim(), 160) };
+    });
+    return ctx;
+  }
+
+  function buildCodeWorkPayload(requestText, traceId, overrideCtx){
+    const ctx = overrideCtx || collectRecentContext(requestText);
+    const req = String(requestText || '').trim();
+    const contextLines = [];
+    if(ctx.youtube){
+      contextLines.push('• YouTube: ' + (ctx.youtube.title ? ('"' + truncateText(ctx.youtube.title, 140) + '" ') : '') + ctx.youtube.url);
+      if(ctx.youtube.channel) contextLines.push('  - 채널: ' + ctx.youtube.channel);
+    }
+    if(ctx.github){
+      contextLines.push('• GitHub 저장소: ' + ctx.github.fullName + ' — ' + ctx.github.url);
+    }
+    if(!contextLines.length) contextLines.push('• 참조 링크: 없음 (직전 대화 기준)');
+
+    const shortReq = truncateText(req.replace(/\s+/g, ' ').trim(), 56);
+    const ytBit = (ctx.youtube && ctx.youtube.title) ? ('[YouTube·' + truncateText(ctx.youtube.title, 30) + '] ') : '';
+    const title = truncateText(ytBit + '요청: ' + shortReq, 120);
+
+    const header = [
+      '## 사용자 요청',
+      truncateText(req, 400) || '(내용 없음)',
+      '',
+      '## 직전 맥락 (유튜브 링크·제목 / 최근 대화)',
+      contextLines.join('\n')
+    ].join('\n');
+
+    const footer = [
+      '',
+      '## 작업 지시 (JARVIS LUNA Personal ASI → 실행 담당)',
+      '- 위 요청을 `' + ASI_GITHUB_REPO + '` (`main`)에 실제 코드 수정·등록으로 반영해 주세요.',
+      '- 기존 기능 100% 보존, `/감사` 7/7 PASS 유지.',
+      '- 보안: 브라우저 HTML에 GitHub 토큰·유료 API 키 하드코딩 금지, 결제·유료 API 추가 금지.',
+      '- 작업 후 변경 파일·검증 결과를 이 이슈에 댓글로 남겨 주세요.',
+      '',
+      '---',
+      '자동 생성: JARVIS LUNA Personal ASI V1 · 규칙 즉시 모드 · trace ' + (traceId || '')
+    ].join('\n');
+
+    function composeBody(turns){
+      const convoLines = turns.length
+        ? turns.map(function(r){ return '  - ' + r.role + ': ' + r.text; })
+        : ['  - (직전 대화 없음)'];
+      return header + '\n\n최근 대화:\n' + convoLines.join('\n') + '\n' + footer;
+    }
+
+    let turns = ctx.recent.slice();
+    let body = composeBody(turns);
+    let issueUrl = buildIssueUrl(title, body);
+    let guard = 0;
+    while(issueUrl && issueUrl.length > ASI_ISSUE_URL_MAX_LEN && turns.length > 0 && guard < 20){
+      turns = turns.slice(1);
+      body = composeBody(turns);
+      issueUrl = buildIssueUrl(title, body);
+      guard += 1;
+    }
+    if(issueUrl && issueUrl.length > ASI_ISSUE_URL_MAX_LEN && ctx.recent.length){
+      turns = ctx.recent.map(function(r){ return { role: r.role, text: truncateText(r.text, 60) }; });
+      body = composeBody(turns);
+      issueUrl = buildIssueUrl(title, body);
+      while(issueUrl && issueUrl.length > ASI_ISSUE_URL_MAX_LEN && turns.length > 0 && guard < 40){
+        turns = turns.slice(1);
+        body = composeBody(turns);
+        issueUrl = buildIssueUrl(title, body);
+        guard += 1;
+      }
+    }
+
+    const convoFull = ctx.recent.length
+      ? ctx.recent.map(function(r){ return '  - ' + r.role + ': ' + r.text; })
+      : ['  - (직전 대화 없음)'];
+    const instruction = [
+      '[JARVIS LUNA 작업 지시서 · ' + (traceId || genTraceId()) + ']',
+      '',
+      '1) 사용자 요청',
+      '   ' + (req || '(내용 없음)'),
+      '',
+      '2) 직전 맥락 (유튜브 링크·제목)',
+      contextLines.join('\n'),
+      '',
+      '3) 최근 대화',
+      convoFull.join('\n'),
+      '',
+      '4) 실행 지시',
+      '   - 저장소: ' + ASI_GITHUB_REPO + ' (main) — 위 요청을 실제 코드 수정·등록·배포까지 진행',
+      '   - 보안: 브라우저 HTML에 GitHub 토큰/API 키 하드코딩 금지, 0원·무료 원칙 유지',
+      '   - 검증: 라이브 배포 후 SHA256 일치 · Playwright 확인 · /감사 7/7 PASS',
+      '   - 이슈 페이지: https://github.com/' + ASI_GITHUB_REPO + '/issues'
+    ].join('\n');
+
+    return { title: title, body: body, issueUrl: issueUrl, instruction: instruction, context: ctx };
+  }
+
+  function buildCodeWorkReply(requestText, traceId, opts){
+    const det = detectCodeWork(requestText);
+    const payload = buildCodeWorkPayload(requestText, traceId, opts && opts.context ? opts.context : null);
+    const lines = [];
+    lines.push('🛠️ 코드 수정·등록 요청으로 읽었어요 (키워드: ' + (det.keywords.join(', ') || '요청') + ').');
+    lines.push('• 의도 분류: 코드 수정·등록');
+    lines.push('• 요청: ' + truncateText(String(requestText || '').replace(/\s+/g, ' ').trim(), 160));
+    if(payload.context.youtube){
+      lines.push('• 직전 유튜브: ' + (payload.context.youtube.title ? ('"' + payload.context.youtube.title + '" ') : '') + payload.context.youtube.url);
+    }
+    if(payload.context.github){
+      lines.push('• 직전 GitHub: ' + payload.context.github.fullName + ' — ' + payload.context.github.url);
+    }
+    lines.push('• 아래 버튼 한 번으로 GitHub 이슈 등록 · 작업 지시서 복사 · 클라우드 허브 이동이 바로 됩니다.');
+    lines.push('• 보안상 브라우저 파일에는 GitHub 토큰·유료 API 키를 넣지 않아요. 버튼 한 번으로 실제 GitHub 이슈 등록·클라우드 허브 대화로 바로 이어집니다.');
+    const actions = [];
+    if(payload.issueUrl) actions.push({ kind: 'github', label: '🐙 GitHub 이슈로 바로 등록', href: payload.issueUrl });
+    actions.push({ kind: 'copy', label: '📋 작업 지시서 복사', text: payload.instruction });
+    actions.push({ kind: 'hub', label: '⚡ ASI 클라우드 허브 열기', href: ASI_CLOUD_HUB_URL });
+    return { text: lines.join('\n'), gate: 1, memTier: 'procedural', route: 'rules', actions: actions };
+  }
+
+  function detectNaturalIntent(text){
+    const t = String(text || '').trim();
+    if(/^(?:안녕|하이|헬로|반가워|반갑|좋은\s*(?:아침|점심|저녁)|hi|hello|hey)(?:[\s!.,~]|$)/i.test(t) || t.indexOf('안녕') !== -1) return { key: 'greeting', label: '인사' };
+    if(/(고마워|고맙|감사|땡큐|thank|thx|수고했|수고해)/i.test(t)) return { key: 'thanks', label: '감사' };
+    if(/(상태|현황|어때|어떠|잘\s*(?:되고|돌아)|진행\s*(?:중|상황)|점검|브리핑|뭐\s*하고\s*있)/i.test(t)) return { key: 'status', label: '상태 확인' };
+    if(/(아이디어|추천|뭐\s*하면|뭐\s*할까|뭐할까|어떤\s*걸|기획|제안|생각\s*있|어떻게\s*하면\s*좋)/i.test(t)) return { key: 'idea', label: '아이디어·추천' };
+    if(/[?？]\s*$/.test(t) || /(뭐|무엇|어떻게|왜|언제|어디|누가|누구|인가요|나요|을까|ㄹ까|있나|할까|일까)/i.test(t)) return { key: 'question', label: '질문' };
+    return { key: 'chat', label: '자유 대화' };
+  }
+
+  function composeNaturalReply(cleanText, traceId){
+    const t = String(cleanText || '').trim();
+    const intent = detectNaturalIntent(t);
+    const quoted = truncateText(t.replace(/\s+/g, ' '), 80);
+    const lines = [];
+    if(intent.key === 'greeting'){
+      lines.push('안녕하세요! JARVIS LUNA입니다. 😊');
+      lines.push('지금은 서버·키 없이 바로 응답하는 [규칙 즉시] 모드예요. 편하게 말 걸어 주시면 의도를 나눠서 받아 적을게요.');
+      lines.push('• 의도 분류: 인사');
+    } else if(intent.key === 'thanks'){
+      lines.push('천만에요! 도움이 됐다니 기뻐요. 🙌');
+      lines.push('• 의도 분류: 감사');
+    } else if(intent.key === 'status'){
+      lines.push('지금 상태를 요약하면 — 라우터는 [' + ROUTE_TEXT[currentMode] + '], 대화 기록 ' + chatHistory.length + '건, 기억은 에피소드 ' + memoryStore.episodic.length + ' · 시맨틱 ' + memoryStore.semantic.length + ' · 절차 ' + memoryStore.procedural.length + '건이에요.');
+      lines.push('• 의도 분류: 상태 확인 — 자세한 건 "/상태", 저장된 기억은 "/기억"으로 볼 수 있어요.');
+    } else if(intent.key === 'idea'){
+      lines.push('"' + quoted + '" — 아이디어·추천을 물어보신 걸로 읽었어요. 💡');
+      lines.push('바로 해볼 수 있는 것: ① 할 일을 "기억해줘 ..."로 저장해 두고 "/기억"으로 꺼내보기, ② 관심 있는 YouTube·GitHub 링크를 붙여넣어 제목·설명 바로 확인하기, ③ 만들고 싶은 기능이 있으면 "등록해줘 ..."라고 말해 GitHub 이슈·작업 지시서 카드 만들기.');
+      lines.push('• 의도 분류: 아이디어·질문');
+      lines.push('• 참고: 이 모드는 규칙 기반 무료 모드예요. 깊은 자유 대화는 아래 ⚡ 클라우드 허브에서 이어갈 수 있어요.');
+    } else if(intent.key === 'question'){
+      lines.push('"' + quoted + '" — 질문으로 읽었어요. ❓');
+      lines.push('규칙 즉시 모드는 서버·키 없이 바로 답하는 무료 모드라, 깊은 답변은 아래 ⚡ 클라우드 허브의 자유 대화(또는 로컬 LLM 연결)에서 이어가는 걸 추천해요. 지금 바로 되는 건 YouTube·GitHub 링크 실시간 조회, 기억 저장, "/상태"·"/감사" 점검이에요.');
+      lines.push('• 의도 분류: 질문');
+    } else {
+      lines.push('"' + quoted + '" — 잘 받았어요. 🤝');
+      lines.push('규칙 즉시 모드라서 이 문장을 의도별로 나눠 받아 적었어요. 이어서 자유롭게 대화하려면 아래 ⚡ 클라우드 허브에서, 이 내용을 남겨 두려면 📝 기억에 저장을 눌러 주세요.');
+      lines.push('• 의도 분류: 자유 대화');
+    }
+    return {
+      text: lines.join('\n'),
+      actions: [
+        { kind: 'hub', label: '⚡ 클라우드 허브에서 자유 대화', href: ASI_CLOUD_HUB_URL },
+        { kind: 'save', label: '📝 기억에 저장', text: t }
+      ],
+      gate: 1, memTier: 'episodic', route: 'rules'
+    };
+  }
+
   function handleRuleCommand(cleanText, traceId){
     const t = cleanText.trim();
     const lower = t.toLowerCase();
@@ -1074,6 +1445,8 @@ body::before{
           '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장',
           '• YouTube 링크(youtu.be / watch?v= / shorts/ / live/ / embed/) — 제목·채널·썸네일 실시간 조회(무료 oEmbed) + 에피소드 기억 자동 저장',
           '• GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 설명·스타 수·주 언어·최근 업데이트 실시간 조회(무료 공개 API) + 기억 자동 저장',
+          '• "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어간 요청 — 코드 작업 카드 + 🐙 GitHub 이슈로 바로 등록 / 📋 작업 지시서 복사 / ⚡ ASI 클라우드 허브 열기 버튼',
+          '• 일반 문장·질문 — 의도 분류(인사/감사/상태/아이디어/질문) 자연어 폴백 + ⚡ 클라우드 허브에서 자유 대화 / 📝 기억에 저장 버튼',
           '• "규칙바꿔"·"기능열어"·"모두되게" — 열려 있는 무료 실시간 조회 기능 안내'
         ].join('\n'),
         gate: 0, memTier: 'procedural', route: 'rules'
@@ -1159,7 +1532,7 @@ body::before{
           '• 링크: ' + canonical,
           '무료 공개 oEmbed API(YouTube → noembed 폴백, 최대 4초)로 제목·채널·썸네일을 가져오는 중입니다.'
         ];
-        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'youtube', videoId: ytId } };
+        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'youtube', videoId: ytId, requestText: t, traceId: traceId, codeWork: detectCodeWork(t).isCodeWork } };
       }
       const gh = extractGitHubRepo(link);
       if(gh){
@@ -1170,16 +1543,23 @@ body::before{
           '• 링크: ' + repoUrl,
           '무료 공개 GitHub API(최대 4초)로 설명·스타 수·주 언어·최근 업데이트를 가져오는 중입니다.'
         ];
-        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'github', owner: gh.owner, repo: gh.repo } };
+        return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules', live: { kind: 'github', owner: gh.owner, repo: gh.repo, requestText: t, traceId: traceId, codeWork: detectCodeWork(t).isCodeWork } };
       }
       const lines = [
         '링크를 인식했습니다.',
         '• 링크: ' + link,
         '무료 실시간 조회는 YouTube 링크(youtu.be·watch?v=·shorts/·live/·embed/)와 GitHub 공개 저장소 링크(github.com/{owner}/{repo})에서 동작합니다. 이 링크는 해당 형식이 아니어서 제목·내용을 자동 조회하지 않았습니다.',
         '• 기억에 저장: "기억해줘 ' + link + '" 입력',
+        '• 의도 분류: 링크 (이 형식은 자동 조회 대상이 아닙니다)',
         '• 내용 요약·대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.'
       ];
       return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules' };
+    }
+
+    // 코드 수정·등록 요청 → 원클릭 GitHub 이슈·작업 지시서 카드 (브라우저에 토큰 없이 안전하게)
+    const codeDet = detectCodeWork(t);
+    if(codeDet.isCodeWork && !isWantsFeaturesText(t)){
+      return buildCodeWorkReply(t, traceId);
     }
 
     if(t.indexOf('프로젝트') !== -1 || t.indexOf('현황') !== -1 || t.indexOf('온톨로지') !== -1){
@@ -1191,13 +1571,10 @@ body::before{
     }
 
     if(t.indexOf('안녕') !== -1 || lower === 'hi' || lower === 'hello'){
-      return {
-        text: '안녕하세요. JARVIS LUNA Personal ASI V1입니다. API 키 없이도 /도움말, /상태, /기억, /감사 같은 즉시 명령과 기억 저장("기억해줘 ...")이 동작합니다.',
-        gate: 0, memTier: 'episodic', route: 'rules'
-      };
+      return composeNaturalReply(t, traceId);
     }
 
-    const wantsFeatures = /(규칙\s*(?:을\s*)?(?:바꿔|바궈|변경|열어|풀어|업데이트|업그레이드)|모두\s*되게|다\s*되게|기능\s*(?:열어|켜|풀어|추가|해제|보여)|제한\s*(?:풀어|해제|없애)|다\s*열어|전부\s*열어|전체\s*열어)/i.test(t);
+    const wantsFeatures = isWantsFeaturesText(t);
     if(wantsFeatures){
       return {
         text: [
@@ -1206,6 +1583,8 @@ body::before{
           '2) GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 저장소 설명·스타 수·주 언어·최근 업데이트를 실시간 조회하고 기억에 자동 저장합니다.',
           '3) 즉시 명령 — /도움말 · /상태 · /기억 · /감사 · /초기화, "기억해줘 <내용>", "규칙 기억 <내용>"',
           '4) /연결 — 로컬 서버(127.0.0.1) 연결 상태 점검',
+          '5) 자유 말하기 폴백 — 일반 문장·질문에는 의도 분류 자연어 응답 + ⚡ 클라우드 허브에서 자유 대화 / 📝 기억에 저장 버튼이 붙습니다.',
+          '6) 코드 수정·등록 — "등록·수정·추가·만들어·적용·버그·고쳐·패치·PR·이슈"가 들어가면 원클릭 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다.',
           '솔직한 한계: 브라우저 보안(CORS) 때문에 영상 자막·음성 전문은 이 정적 페이지 단독으로 읽을 수 없습니다. 자막·요약 대화는 아래 ⚡ ASI 클라우드 허브 또는 로컬 서버/API 연동을 사용하세요.'
         ].join('\n'),
         links: [{ label: '⚡ ASI 클라우드 허브', href: ASI_CLOUD_HUB_URL }],
@@ -1213,10 +1592,7 @@ body::before{
       };
     }
 
-    return {
-      text: '규칙 즉시 모드에서 "' + t + '"에 대한 고정 명령을 찾지 못했습니다.\n• 기억으로 저장하려면 "기억해줘 ' + t + '"라고 입력하세요.\n• 자유 대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요.',
-      gate: 1, memTier: 'episodic', route: 'rules'
-    };
+    return composeNaturalReply(t, traceId);
   }
 
   function fallbackToRuleMode(cleanText, traceId, notice){
@@ -1356,6 +1732,63 @@ body::before{
         linksRow.appendChild(a);
       });
       if(linksRow.children.length) wrap.appendChild(linksRow);
+    }
+
+    if(Array.isArray(msg.actions) && msg.actions.length){
+      const actionsRow = el('div', 'asi-live-links asi-actions');
+      msg.actions.forEach(function(act){
+        if(!act || !act.kind) return;
+        const kindClass = act.kind === 'github' ? 'gh' : (act.kind === 'hub' ? 'hub' : (act.kind === 'copy' ? 'copy' : (act.kind === 'save' ? 'save' : '')));
+        if(act.kind === 'github' || act.kind === 'hub'){
+          const href = safeUrl(act.href);
+          if(!href) return;
+          const a = document.createElement('a');
+          a.className = 'asi-link-btn' + (kindClass ? (' ' + kindClass) : '');
+          a.href = href;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = String(act.label || href);
+          actionsRow.appendChild(a);
+          return;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'asi-link-btn' + (kindClass ? (' ' + kindClass) : '');
+        btn.textContent = String(act.label || (act.kind === 'copy' ? '복사' : '저장'));
+        if(act.kind === 'copy'){
+          btn.addEventListener('click', function(){
+            copyTextToClipboard(act.text || '').then(function(ok){
+              if(ok){
+                btn.textContent = '✅ 작업 지시서 복사됨';
+                toast('작업 지시서를 클립보드에 복사했습니다. 피클·클로드·Cursor에 붙여넣어 바로 실행하세요.');
+              }else{
+                toast('클립보드 복사가 차단됐어요. 아래 요청 내용을 길게 눌러 직접 복사해 주세요.');
+              }
+            });
+          });
+        }else if(act.kind === 'save'){
+          btn.addEventListener('click', function(){
+            const textToSave = sanitizeInput(act.text || '').clean;
+            if(!textToSave){ toast('저장할 내용이 없습니다.'); return; }
+            if(findDuplicateMemory('episodic', textToSave)){
+              btn.textContent = '✅ 이미 기억에 있어요';
+              btn.disabled = true;
+              toast('이미 같은 내용이 에피소드 기억에 있어요.');
+              return;
+            }
+            const saved = addMemory('episodic', textToSave);
+            if(saved){
+              btn.textContent = '✅ 기억에 저장됨';
+              btn.disabled = true;
+              toast('에피소드 기억에 저장했습니다 (#' + saved.hash + ')');
+            }else{
+              toast('저장하지 못했습니다.');
+            }
+          });
+        }
+        actionsRow.appendChild(btn);
+      });
+      if(actionsRow.children.length) wrap.appendChild(actionsRow);
     }
 
     if(msg.meta){
@@ -1601,6 +2034,7 @@ body::before{
       }
     };
     if(Array.isArray(reply.links)) assistantMsg.links = reply.links;
+    if(Array.isArray(reply.actions)) assistantMsg.actions = reply.actions;
     if(reply.thumb) assistantMsg.thumb = reply.thumb;
     chatHistory.push(assistantMsg);
     if(chatHistory.length > 120) chatHistory = chatHistory.slice(chatHistory.length - 120);
@@ -1617,7 +2051,7 @@ body::before{
     chatHistory.push({
       role: 'assistant',
       time: nowTime(),
-      text: 'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다.\nAPI 키 없이도 /도움말, /상태, /기억, /감사 즉시 명령과 "기억해줘 ..." 저장 기능이 바로 동작합니다.',
+      text: 'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다.\nAPI 키 없이도 /도움말, /상태, /기억, /감사 즉시 명령과 "기억해줘 ..." 저장 기능이 바로 동작합니다.\n• 일반 문장·질문은 의도 분류 자연어 응답 + ⚡ 클라우드 허브 / 📝 기억에 저장 버튼\n• "등록해줘 ..."처럼 코드 수정·등록을 말하면 🐙 GitHub 이슈 등록 / 📋 작업 지시서 복사 카드가 열립니다.',
       meta: { gate: 0, memTier: 'semantic', route: 'rules', traceId: genTraceId() }
     });
     safeSet(KEYS.history, chatHistory);
