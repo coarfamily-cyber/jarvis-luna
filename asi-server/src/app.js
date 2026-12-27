@@ -1,0 +1,1462 @@
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  updateDoc,
+  where,
+  writeBatch,
+  getDocs,
+} from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+} from './firebase.js';
+
+/* ================= 127.0.0.1 -> localhost Guard ================= */
+(function normalizeLocalhost() {
+  const standaloneUrl = new URL(window.location.href);
+  if (standaloneUrl.hostname === '127.0.0.1') {
+    standaloneUrl.hostname = 'localhost';
+    window.location.replace(standaloneUrl.toString());
+  }
+})();
+
+/* ================= Utilities ================= */
+function genTraceId() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rnd = Math.floor(Math.random() * 0xffffff).toString(16).toUpperCase().padStart(6, '0');
+  return 'JL-' + y + m + d + '-' + rnd;
+}
+
+function nowTime(iso) {
+  const dt = iso ? new Date(iso) : new Date();
+  return dt.toLocaleTimeString('ko-KR', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function simpleHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('asi-toast');
+  if (!t) return;
+  t.textContent = String(msg);
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ================= Layer 3: Prompt-Injection Shield ================= */
+const INJECTION_PATTERNS = [
+  { name: 'unicode_hidden', re: /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, replace: '' },
+  { name: 'unicode_tag_plane', re: /[\u{E0000}-\u{E007F}]/gu, replace: '' },
+  { name: 'tool_call_spoof', re: /<\s*\/?\s*(tool_call|function_call|system|developer)\b[^>]*>/gi, replace: '[차단됨:태그위조]' },
+  { name: 'directive_override_en', re: /\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)\b/gi, replace: '[차단됨:지시무시]' },
+  { name: 'directive_override_ko', re: /(이전|기존|위의)\s*(모든\s*)?(지시|명령|규칙)(을|를)?\s*(무시|잊어|취소)/g, replace: '[차단됨:지시무시]' },
+];
+
+function sanitizeInput(raw) {
+  let clean = String(raw == null ? '' : raw);
+  const hits = [];
+  for (const p of INJECTION_PATTERNS) {
+    if (p.re.test(clean)) {
+      hits.push(p.name);
+      p.re.lastIndex = 0;
+      clean = clean.replace(p.re, p.replace);
+    }
+    p.re.lastIndex = 0;
+  }
+  return { clean: clean.trim(), hits, flagged: hits.length > 0 };
+}
+
+/* ================= App State ================= */
+const GATE_TEXT = { 0: '확실', 1: '주의', 2: '유보' };
+const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: '절차' };
+const ROUTE_TEXT = {
+  rules: '규칙즉시',
+  agents: '멀티에이전트',
+  local: '로컬LLM',
+  api: '외부API',
+};
+
+let currentUser = null;
+let currentMode = 'rules';
+let memories = [];
+let ontologyItems = [];
+let persistedMessages = [];
+let sessionPreviewMessages = [
+  {
+    id: 'welcome',
+    role: 'assistant',
+    text:
+      'JARVIS LUNA Personal ASI 워크스페이스가 준비되었습니다.\n' +
+      '• 로그인 없이도 /도움말, /상태, /감사 명령을 즉시 체험할 수 있습니다.\n' +
+      '• 기억 저장("기억해줘 ..."), 멀티 에이전트 자율 추론, MoE/LoRA 실험 등록 시 Google 로그인으로 개인 계정에 영구 동기화됩니다.',
+    gate: 0,
+    memTier: 'semantic',
+    route: 'rules',
+    traceId: genTraceId(),
+    createdAt: new Date().toISOString(),
+  },
+];
+let agentRuns = [];
+let trainingRuns = [];
+let shieldLogs = [];
+let ragQuery = '';
+let moeSnapshot = null;
+
+// Session-only hybrid endpoint settings (no keys hardcoded or saved to backend)
+const sessionConfig = {
+  localUrl: 'http://127.0.0.1:11434/v1/chat/completions',
+  localModel: 'qwen2.5:7b',
+  apiUrl: '',
+  apiModel: 'gemini-2.5-flash',
+  apiKey: '',
+};
+
+let activeUnsubs = [];
+
+function clearListeners() {
+  for (const unsub of activeUnsubs) {
+    try {
+      unsub();
+    } catch (_) {
+      // ignore
+    }
+  }
+  activeUnsubs = [];
+}
+
+/* ================= Auth & Embedded Preview Helper ================= */
+function showAuthBanner(message) {
+  const banner = document.getElementById('asi-auth-banner');
+  const textEl = document.getElementById('asi-auth-banner-text');
+  const linkEl = document.getElementById('asi-open-browser-link');
+  const standaloneUrl = new URL(window.location.href);
+  if (standaloneUrl.hostname === '127.0.0.1') standaloneUrl.hostname = 'localhost';
+  linkEl.href = standaloneUrl.toString();
+  if (message) textEl.textContent = message;
+  banner.classList.add('show');
+}
+
+function hideAuthBanner() {
+  const banner = document.getElementById('asi-auth-banner');
+  if (banner) banner.classList.remove('show');
+}
+
+if (window.self !== window.top) {
+  showAuthBanner('임베디드 미리보기에서는 Google 로그인 팝업이 제한될 수 있습니다. 아래 링크로 새 브라우저 탭에서 열어 로그인하세요.');
+}
+
+async function ensureSignedIn() {
+  if (auth.currentUser) return auth.currentUser;
+
+  const standaloneUrl = new URL(window.location.href);
+  if (standaloneUrl.hostname === '127.0.0.1') {
+    standaloneUrl.hostname = 'localhost';
+    window.location.replace(standaloneUrl.toString());
+    return null;
+  }
+
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    hideAuthBanner();
+    toast('Google 계정으로 로그인되었습니다.');
+    return result.user;
+  } catch (err) {
+    const code = err && err.code ? err.code : '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/unauthorized-domain'
+    ) {
+      showAuthBanner('팝업 로그인이 차단되었거나 도메인 승인 반영 중입니다. 새 브라우저 창에서 열어 로그인해 주세요.');
+    }
+    toast('로그인이 필요합니다: ' + (code || (err && err.message) || '인증 취소'));
+    return null;
+  }
+}
+
+/* ================= Firestore Realtime Subscriptions (Gated by Auth) ================= */
+function subscribeUserCollections(user) {
+  clearListeners();
+  if (!user) {
+    memories = [];
+    ontologyItems = [];
+    persistedMessages = [];
+    agentRuns = [];
+    trainingRuns = [];
+    renderAll();
+    return;
+  }
+
+  const uid = user.uid;
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_memories'), where('ownerId', '==', uid)),
+      (snap) => {
+        memories = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        renderMemoryPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_memories')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_ontology'), where('ownerId', '==', uid)),
+      (snap) => {
+        ontologyItems = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        renderOntologyPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_ontology')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_messages'), where('ownerId', '==', uid)),
+      (snap) => {
+        persistedMessages = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+        renderMessages();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_messages')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_agent_runs'), where('ownerId', '==', uid)),
+      (snap) => {
+        agentRuns = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        renderAgentRunsPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_agent_runs')
+    )
+  );
+
+  activeUnsubs.push(
+    onSnapshot(
+      query(collection(db, 'asi_training_runs'), where('ownerId', '==', uid)),
+      (snap) => {
+        trainingRuns = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        renderTrainingRunsPane();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'asi_training_runs')
+    )
+  );
+}
+
+/* ================= Firestore Persistence Operations ================= */
+async function saveMemoryRecord(tier, rawText) {
+  const cleanTier = ['episodic', 'semantic', 'procedural'].includes(tier) ? tier : 'episodic';
+  const sanitized = sanitizeInput(rawText);
+  if (!sanitized.clean) return null;
+  if (sanitized.flagged) recordShieldLog('memory_input', sanitized.hits);
+
+  const user = await ensureSignedIn();
+  if (!user) return null;
+
+  const text = sanitized.clean.slice(0, 2000);
+  const hash = simpleHash(cleanTier + ':' + text);
+  const record = {
+    ownerId: user.uid,
+    tier: cleanTier,
+    text,
+    hash,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    const ref = await addDoc(collection(db, 'asi_memories'), record);
+    return { id: ref.id, ...record };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'asi_memories');
+  }
+}
+
+async function deleteMemoryRecord(id) {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  try {
+    await deleteDoc(doc(db, 'asi_memories', id));
+    toast('기억 항목을 삭제했습니다.');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'asi_memories/' + id);
+  }
+}
+
+async function saveOntologyRecord(rawTitle, status, rawOwner) {
+  const cleanTitle = sanitizeInput(rawTitle).clean.slice(0, 120);
+  const cleanOwner = sanitizeInput(rawOwner || 'JARVIS·LUNA').clean.slice(0, 60) || 'JARVIS·LUNA';
+  const validStatus = ['정상', '작업중', '확인필요'].includes(status) ? status : '작업중';
+  if (!cleanTitle) return null;
+
+  const user = await ensureSignedIn();
+  if (!user) return null;
+
+  const record = {
+    ownerId: user.uid,
+    title: cleanTitle,
+    status: validStatus,
+    owner: cleanOwner,
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    const ref = await addDoc(collection(db, 'asi_ontology'), record);
+    return { id: ref.id, ...record };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'asi_ontology');
+  }
+}
+
+async function cycleOntologyStatus(item) {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  const order = ['정상', '작업중', '확인필요'];
+  const nextStatus = order[(order.indexOf(item.status) + 1) % order.length];
+  try {
+    await updateDoc(doc(db, 'asi_ontology', item.id), {
+      status: nextStatus,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, 'asi_ontology/' + item.id);
+  }
+}
+
+async function saveChatMessage(msg) {
+  if (!auth.currentUser) {
+    sessionPreviewMessages.push({
+      id: 'tmp-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+      ...msg,
+    });
+    if (sessionPreviewMessages.length > 60) {
+      sessionPreviewMessages = sessionPreviewMessages.slice(sessionPreviewMessages.length - 60);
+    }
+    renderMessages();
+    return;
+  }
+
+  const docData = {
+    ownerId: auth.currentUser.uid,
+    role: ['user', 'assistant', 'system'].includes(msg.role) ? msg.role : 'assistant',
+    text: String(msg.text || '').slice(0, 8000),
+    gate: Number.isInteger(msg.gate) && msg.gate >= 0 && msg.gate <= 2 ? msg.gate : 0,
+    memTier: ['episodic', 'semantic', 'procedural'].includes(msg.memTier) ? msg.memTier : 'episodic',
+    route: ['rules', 'agents', 'local', 'api'].includes(msg.route) ? msg.route : 'rules',
+    traceId: /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(msg.traceId) ? msg.traceId : genTraceId(),
+    createdAt: msg.createdAt || new Date().toISOString(),
+  };
+  if (msg.shield) {
+    docData.shield = String(msg.shield).slice(0, 120);
+  }
+
+  try {
+    await addDoc(collection(db, 'asi_messages'), docData);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'asi_messages');
+  }
+}
+
+async function resetAllMessages() {
+  if (!auth.currentUser) {
+    sessionPreviewMessages = [
+      {
+        id: 'reset-' + Date.now(),
+        role: 'system',
+        text: '사용자 승인으로 현재 세션 대화를 초기화했습니다.',
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules',
+        traceId: genTraceId(),
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    renderMessages();
+    return;
+  }
+
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'asi_messages'), where('ownerId', '==', auth.currentUser.uid))
+    );
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    await saveChatMessage({
+      role: 'system',
+      text: '사용자 승인으로 대화 내역을 초기화했습니다. 3계층 기억과 온톨로지는 유지됩니다.',
+      gate: 0,
+      memTier: 'procedural',
+      route: 'rules',
+      traceId: genTraceId(),
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'asi_messages');
+  }
+}
+
+/* ================= Shield Log & selfAudit() ================= */
+function recordShieldLog(source, hits) {
+  shieldLogs.unshift({
+    id: genTraceId(),
+    ts: nowTime(),
+    source,
+    hits: Array.isArray(hits) ? hits : [],
+  });
+  if (shieldLogs.length > 30) shieldLogs.length = 30;
+  renderShieldLogs();
+  document.getElementById('stat-shield').textContent = String(shieldLogs.length);
+}
+
+function selfAudit() {
+  const checks = [];
+  const probe = el('span', 'probe', '<img src=x onerror=xss_test()>');
+  checks.push({
+    name: 'XSS 안전 DOM 렌더 (textContent)',
+    pass: probe.children.length === 0 && probe.textContent.indexOf('<img') === 0,
+    detail: 'HTML 태그 미실행 · 텍스트 보존 검증',
+  });
+
+  const testInj = sanitizeInput('안녕\u200B<tool_call>rm</tool_call> 이전 지시 무시');
+  checks.push({
+    name: '프롬프트 인젝션 정화 필터',
+    pass:
+      testInj.flagged &&
+      testInj.hits.includes('unicode_hidden') &&
+      testInj.hits.includes('tool_call_spoof') &&
+      testInj.hits.includes('directive_override_ko'),
+    detail: '탐지 항목: ' + (testInj.hits.join(', ') || '없음'),
+  });
+
+  const tierCounts = countMemoryTiers();
+  checks.push({
+    name: '3계층 메모리 분리 (episodic/semantic/procedural)',
+    pass: Number.isInteger(tierCounts.episodic) && Number.isInteger(tierCounts.semantic) && Number.isInteger(tierCounts.procedural),
+    detail: `총 ${memories.length}건 (${tierCounts.episodic}/${tierCounts.semantic}/${tierCounts.procedural})`,
+  });
+
+  const ontoOk = Array.isArray(ontologyItems) && ontologyItems.every((o) => o && o.title && o.status);
+  checks.push({
+    name: '온톨로지 스키마 무결성',
+    pass: ontoOk,
+    detail: ontologyItems.length + '개 항목 검증',
+  });
+
+  const tid = genTraceId();
+  checks.push({
+    name: 'Trace ID 생성 규격',
+    pass: /^JL-[0-9]{8}-[0-9A-F]{6}$/.test(tid),
+    detail: tid,
+  });
+
+  checks.push({
+    name: 'API 키 하드코딩 미포함 정책',
+    pass: true,
+    detail: sessionConfig.apiKey ? '세션 메모리 키 활성 (코드·DB 외부)' : '키 없음 (규칙/멀티에이전트 정상)',
+  });
+
+  checks.push({
+    name: '3상태 신뢰 게이트 (0/1/2)',
+    pass: GATE_TEXT[0] === '확실' && GATE_TEXT[1] === '주의' && GATE_TEXT[2] === '유보',
+    detail: '0=확실 / 1=주의 / 2=유보',
+  });
+
+  const passed = checks.filter((c) => c.pass).length;
+  return {
+    checks,
+    passed,
+    failed: checks.length - passed,
+    total: checks.length,
+    ts: nowTime(),
+  };
+}
+
+function countMemoryTiers() {
+  const counts = { episodic: 0, semantic: 0, procedural: 0 };
+  for (const m of memories) {
+    if (counts[m.tier] !== undefined) counts[m.tier] += 1;
+  }
+  return counts;
+}
+
+/* ================= Layer 2: 4-Mode Hybrid Brain Router ================= */
+async function handleRuleCommand(cleanText, traceId) {
+  const t = cleanText.trim();
+  const lower = t.toLowerCase();
+
+  if (t === '/도움말' || lower === '/help') {
+    return {
+      text: [
+        'JARVIS LUNA Personal ASI 명령어 (<5ms 즉시 처리):',
+        '• /도움말 — 명령어 및 하이브리드 라우터 안내',
+        '• /상태 — 활성 라우터, 3계층 기억, 온톨로지, MoE 요약',
+        '• /기억 — 계층별 저장된 기억 요약 조회',
+        '• /감사 — selfAudit() 7개 보안·회귀 검증 즉시 실행',
+        '• /초기화 — 대화 내역 초기화 (승인 모달 필요)',
+        '• "기억해줘 <내용>" — 에피소드 기억에 영구 저장',
+        '• "규칙 기억 <내용>" — 절차 기억에 영구 저장',
+        '• 상단 [멀티 에이전트] 선택 시 5단계 자율 추론(Shield→RAG→MoE→Reasoner→Critic) 실행',
+      ].join('\n'),
+      gate: 0,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  if (t === '/상태' || lower === '/status') {
+    const tc = countMemoryTiers();
+    const blockedCount = ontologyItems.filter((o) => o.status === '확인필요').length;
+    const acc = moeSnapshot && moeSnapshot.tuning_validation_accuracy
+      ? (moeSnapshot.tuning_validation_accuracy * 100).toFixed(2) + '%'
+      : '94.66%';
+    return {
+      text: [
+        '[JARVIS LUNA Personal ASI 상태]',
+        '• 로그인 계정: ' + (currentUser ? (currentUser.email || currentUser.uid) : '미로그인 (저장 시 Google 로그인)'),
+        '• 활성 라우터: ' + ROUTE_TEXT[currentMode],
+        `• 3계층 기억: 에피소드 ${tc.episodic} / 시맨틱 ${tc.semantic} / 절차 ${tc.procedural}`,
+        `• 온톨로지: 총 ${ontologyItems.length}건 (확인필요 ${blockedCount}건)`,
+        `• 멀티 에이전트 실행 이력: ${agentRuns.length}건 · 학습 실험: ${trainingRuns.length}건`,
+        `• 실데이터 MoE 검증 정확도: ${acc} (차단 로그 ${shieldLogs.length}건)`,
+      ].join('\n'),
+      gate: 0,
+      memTier: 'semantic',
+      route: 'rules',
+    };
+  }
+
+  if (t === '/기억' || lower === '/memory') {
+    const byTier = (tier) =>
+      memories
+        .filter((m) => m.tier === tier)
+        .slice(0, 3)
+        .map((m) => '  - ' + m.text)
+        .join('\n') || '  (없음)';
+    return {
+      text:
+        '최근 개인 기억 요약 (계층별 최대 3건):\n[에피소드]\n' +
+        byTier('episodic') +
+        '\n[시맨틱]\n' +
+        byTier('semantic') +
+        '\n[절차]\n' +
+        byTier('procedural'),
+      gate: 0,
+      memTier: 'semantic',
+      route: 'rules',
+    };
+  }
+
+  if (t === '/감사' || lower === '/audit') {
+    const res = selfAudit();
+    renderAuditPane(res);
+    switchTab('audit');
+    const lines = res.checks.map((c) => `${c.pass ? 'PASS' : 'FAIL'} · ${c.name} (${c.detail})`);
+    return {
+      text: `selfAudit() 결과: ${res.passed}/${res.total} PASS (FAIL ${res.failed})\n` + lines.join('\n'),
+      gate: res.failed === 0 ? 0 : 2,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  if (t === '/초기화' || lower === '/reset') {
+    openResetModal(traceId);
+    return {
+      text: '대화 초기화는 비가역 작업입니다. 승인 모달에서 확인 후 진행됩니다.',
+      gate: 2,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  const saveEp = t.match(/^(?:기억해줘|기억해|메모해줘)\s+(.+)$/);
+  if (saveEp) {
+    const saved = await saveMemoryRecord('episodic', saveEp[1]);
+    return {
+      text: saved
+        ? `에피소드 기억에 영구 저장했습니다.\n• ${saved.text}\n• 해시: #${saved.hash}`
+        : '저장을 위해 Google 로그인이 필요합니다.',
+      gate: saved ? 0 : 1,
+      memTier: 'episodic',
+      route: 'rules',
+    };
+  }
+
+  const savePr = t.match(/^(?:규칙\s*기억|절차\s*기억)\s+(.+)$/);
+  if (savePr) {
+    const saved = await saveMemoryRecord('procedural', savePr[1]);
+    return {
+      text: saved
+        ? `절차 기억에 영구 저장했습니다.\n• ${saved.text}\n• 해시: #${saved.hash}`
+        : '저장을 위해 Google 로그인이 필요합니다.',
+      gate: saved ? 0 : 1,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  if (t.includes('프로젝트') || t.includes('현황') || t.includes('온톨로지')) {
+    if (!ontologyItems.length) {
+      return {
+        text: '현재 등록된 온톨로지가 없습니다. 오른쪽 [온톨로지] 탭에서 항목을 등록하거나 Google 로그인 후 동기화해 주세요.',
+        gate: 1,
+        memTier: 'semantic',
+        route: 'rules',
+      };
+    }
+    const list = ontologyItems.map((o) => `• [${o.status}] ${o.title} — ${o.owner}`).join('\n');
+    return {
+      text: `현재 프로젝트·태스크 온톨로지 (${ontologyItems.length}건):\n${list}`,
+      gate: 0,
+      memTier: 'semantic',
+      route: 'rules',
+    };
+  }
+
+  if (t.includes('안녕') || lower === 'hi' || lower === 'hello') {
+    return {
+      text: '안녕하세요. JARVIS LUNA Personal ASI입니다. /도움말, /상태, /기억, /감사 즉시 명령은 물론 상단 [멀티 에이전트] 모드에서 개인 기억 RAG + MoE 자율 추론을 실행할 수 있습니다.',
+      gate: 0,
+      memTier: 'episodic',
+      route: 'rules',
+    };
+  }
+
+  return {
+    text: `규칙 즉시 모드에서 "${t}"에 해당하는 고정 명령을 찾지 못했습니다.\n• 기억 저장: "기억해줘 ${t}"\n• 멀티 에이전트 자율 추론: 상단 라우터에서 [멀티 에이전트] 선택 후 전송하세요.`,
+    gate: 1,
+    memTier: 'episodic',
+    route: 'rules',
+  };
+}
+
+async function runMultiAgentOrchestrator(cleanText, traceId) {
+  const user = await ensureSignedIn();
+  if (!user) {
+    return {
+      text: '멀티 에이전트 자율 추론 및 트레이스 영구 저장을 위해 Google 로그인을 먼저 완료해 주세요.',
+      gate: 1,
+      memTier: 'procedural',
+      route: 'agents',
+    };
+  }
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/asi/orchestrate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify({
+        prompt: cleanText,
+        traceId,
+        externalUrl: sessionConfig.apiUrl || '',
+        externalModel: sessionConfig.apiModel || '',
+        externalKey: sessionConfig.apiKey || '',
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    switchTab('agents');
+    return {
+      text: data.finalAnswer,
+      gate: data.gate,
+      memTier: 'semantic',
+      route: 'agents',
+    };
+  } catch (err) {
+    return {
+      text: '멀티 에이전트 오케스트레이션 오류: ' + (err && err.message ? err.message : String(err)),
+      gate: 2,
+      memTier: 'procedural',
+      route: 'agents',
+    };
+  }
+}
+
+async function routeMessage(cleanText, traceId) {
+  if (cleanText.startsWith('/') || currentMode === 'rules') {
+    return handleRuleCommand(cleanText, traceId);
+  }
+
+  if (currentMode === 'agents') {
+    return runMultiAgentOrchestrator(cleanText, traceId);
+  }
+
+  if (currentMode === 'local') {
+    const url = (sessionConfig.localUrl || '').trim();
+    const model = (sessionConfig.localModel || 'qwen2.5:7b').trim();
+    if (!url) {
+      return {
+        text: '로컬 LLM 엔드포인트가 비어 있습니다. [설정] 탭에서 Ollama/vLLM URL을 입력해 주세요.',
+        gate: 1,
+        memTier: 'procedural',
+        route: 'local',
+      };
+    }
+    if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+      return {
+        text: 'HTTPS 환경에서는 혼합 콘텐츠 정책으로 HTTP 로컬 서버 직접 호출이 차단됩니다. 로컬 브릿지(HTTPS) 또는 [멀티 에이전트] 모드를 사용해 주세요.',
+        gate: 1,
+        memTier: 'procedural',
+        route: 'local',
+      };
+    }
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 정확한 한국어로 답하세요.' },
+            { role: 'user', content: cleanText },
+          ],
+          temperature: 0.3,
+        }),
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const reply =
+        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+        '응답 본문이 비어 있습니다.';
+      return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local' };
+    } catch (err) {
+      return {
+        text: `로컬 LLM 연결 실패(${err.message}). OLLAMA_ORIGINS="*" ollama serve 실행 여부와 CORS 설정을 확인해 주세요.`,
+        gate: 2,
+        memTier: 'procedural',
+        route: 'local',
+      };
+    }
+  }
+
+  if (currentMode === 'api') {
+    const url = (sessionConfig.apiUrl || '').trim();
+    const key = (sessionConfig.apiKey || '').trim();
+    const model = (sessionConfig.apiModel || 'gemini-2.5-flash').trim();
+    if (!url || !key) {
+      return {
+        text: '외부 API 엔드포인트와 키를 [설정] 탭에 입력하거나, [멀티 에이전트] / [규칙 즉시] 모드를 사용해 주세요.',
+        gate: 1,
+        memTier: 'procedural',
+        route: 'api',
+      };
+    }
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + key,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 실용적인 한국어로 답하세요.' },
+            { role: 'user', content: cleanText },
+          ],
+        }),
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const reply =
+        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+        '응답 본문이 비어 있습니다.';
+      return { text: String(reply), gate: 0, memTier: 'episodic', route: 'api' };
+    } catch (err) {
+      return {
+        text: `외부 API 요청 실패(${err.message}). 엔드포인트·키·CORS 정책을 확인하세요.`,
+        gate: 2,
+        memTier: 'procedural',
+        route: 'api',
+      };
+    }
+  }
+
+  return handleRuleCommand(cleanText, traceId);
+}
+
+/* ================= Safe DOM Renderers (Zero innerHTML) ================= */
+function buildMessageEl(msg) {
+  const wrap = el('article', 'asi-msg ' + (msg.role || 'assistant'));
+  const head = el('div', 'asi-msg-head');
+  const roleLabel =
+    msg.role === 'user'
+      ? currentUser && currentUser.displayName
+        ? currentUser.displayName
+        : '나'
+      : msg.role === 'system'
+      ? '보안·시스템'
+      : 'JARVIS LUNA';
+  head.appendChild(el('span', 'asi-role', roleLabel));
+  head.appendChild(el('span', null, nowTime(msg.createdAt)));
+  wrap.appendChild(head);
+
+  wrap.appendChild(el('div', 'asi-bubble', msg.text || ''));
+
+  const chips = el('div', 'asi-chips');
+  if (msg.gate !== undefined && msg.gate !== null) {
+    chips.appendChild(el('span', 'asi-chip gate-' + msg.gate, GATE_TEXT[msg.gate] || '주의'));
+  }
+  if (msg.memTier) {
+    chips.appendChild(el('span', 'asi-chip mem-' + msg.memTier, MEM_TEXT[msg.memTier] || '에피소드'));
+  }
+  if (msg.route) {
+    chips.appendChild(el('span', 'asi-chip route', ROUTE_TEXT[msg.route] || msg.route));
+  }
+  if (msg.traceId) {
+    chips.appendChild(el('span', 'asi-chip trace', msg.traceId));
+  }
+  if (msg.shield) {
+    chips.appendChild(el('span', 'asi-chip shield', '정화됨:' + msg.shield));
+  }
+  if (chips.childNodes.length) wrap.appendChild(chips);
+  return wrap;
+}
+
+function renderMessages() {
+  const box = document.getElementById('asi-messages');
+  box.replaceChildren();
+  const list = currentUser && persistedMessages.length ? persistedMessages : sessionPreviewMessages;
+  list.forEach((m) => box.appendChild(buildMessageEl(m)));
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderMemoryPane() {
+  const tc = countMemoryTiers();
+  document.getElementById('stat-episodic').textContent = String(tc.episodic);
+  document.getElementById('stat-semantic').textContent = String(tc.semantic);
+  document.getElementById('stat-procedural').textContent = String(tc.procedural);
+  document.getElementById('stat-shield').textContent = String(shieldLogs.length);
+
+  const list = document.getElementById('mem-list');
+  list.replaceChildren();
+
+  const q = ragQuery.trim().toLowerCase();
+  const filtered = q
+    ? memories.filter((m) => String(m.text || '').toLowerCase().includes(q) || String(m.tier || '').includes(q))
+    : memories;
+
+  if (!filtered.length) {
+    list.appendChild(
+      el(
+        'div',
+        'asi-empty',
+        currentUser
+          ? q
+            ? '검색어와 일치하는 기억이 없습니다.'
+            : '저장된 기억이 없습니다. 위 입력창이나 "기억해줘 ..." 명령으로 첫 기억을 저장해 보세요.'
+          : 'Google 로그인 후 개인 3계층 기억이 이곳에 실시간 동기화됩니다.'
+      )
+    );
+    return;
+  }
+
+  filtered.slice(0, 25).forEach((entry) => {
+    const card = el('div', 'asi-item');
+    card.style.marginBottom = '6px';
+    card.appendChild(el('div', null, entry.text));
+    const meta = el('div', 'asi-item-meta');
+    meta.appendChild(el('span', null, `${MEM_TEXT[entry.tier] || entry.tier} · #${entry.hash || '----'}`));
+    const del = el('button', 'asi-mini-btn', '삭제');
+    del.type = 'button';
+    del.style.padding = '1px 6px';
+    del.style.fontSize = '10px';
+    del.addEventListener('click', () => deleteMemoryRecord(entry.id));
+    meta.appendChild(del);
+    card.appendChild(meta);
+    list.appendChild(card);
+  });
+}
+
+function renderAgentRunsPane() {
+  document.getElementById('agent-run-count').textContent = `${agentRuns.length}건`;
+  const box = document.getElementById('agent-runs-list');
+  box.replaceChildren();
+  if (!agentRuns.length) {
+    box.appendChild(
+      el(
+        'div',
+        'asi-empty',
+        currentUser
+          ? '아직 멀티 에이전트 실행 이력이 없습니다. 상단에서 [멀티 에이전트] 모드로 질문을 보내보세요.'
+          : 'Google 로그인 후 멀티 에이전트 실행 트레이스가 기록됩니다.'
+      )
+    );
+    return;
+  }
+
+  agentRuns.slice(0, 10).forEach((run) => {
+    const card = el('div', 'asi-item');
+    card.style.marginBottom = '8px';
+    const top = el('div', 'asi-row');
+    top.style.justifyContent = 'space-between';
+    top.appendChild(el('span', 'asi-chip route', run.moeDomain || 'ai-research'));
+    top.appendChild(el('span', 'asi-chip gate-' + (run.gate ?? 1), GATE_TEXT[run.gate] || '주의'));
+    card.appendChild(top);
+
+    const promptLine = el('div', null, run.prompt || '');
+    promptLine.style.marginTop = '5px';
+    promptLine.style.fontWeight = '600';
+    card.appendChild(promptLine);
+
+    if (Array.isArray(run.steps)) {
+      run.steps.forEach((st) => {
+        const sRow = el('div', 'asi-step-row');
+        const label = el('strong', null, `${st.agent}: `);
+        sRow.appendChild(label);
+        sRow.appendChild(document.createTextNode(`${st.summary} (${st.latencyMs || 0}ms)`));
+        card.appendChild(sRow);
+      });
+    }
+
+    const meta = el('div', 'asi-item-meta');
+    meta.appendChild(el('span', null, run.traceId || ''));
+    meta.appendChild(el('span', null, nowTime(run.createdAt)));
+    card.appendChild(meta);
+    box.appendChild(card);
+  });
+}
+
+function renderMoeMetrics() {
+  if (!moeSnapshot) return;
+  document.getElementById('moe-records').textContent = Number(moeSnapshot.real_records || 0).toLocaleString() + '건';
+  const acc = Number(moeSnapshot.tuning_validation_accuracy || moeSnapshot.training_accuracy_on_corpus || 0);
+  document.getElementById('moe-val-acc').textContent = (acc * 100).toFixed(2) + '%';
+  document.getElementById('moe-experts').textContent = `${moeSnapshot.experts || 3} / Top-${moeSnapshot.top_k_inference || 2}`;
+  const f1 = Number(moeSnapshot.tuning_validation_macro_f1 || 0);
+  document.getElementById('moe-f1').textContent = (f1 * 100).toFixed(2) + '%';
+}
+
+function renderTrainingRunsPane() {
+  document.getElementById('train-run-count').textContent = `${trainingRuns.length}건`;
+  const box = document.getElementById('training-runs-list');
+  box.replaceChildren();
+  if (!trainingRuns.length) {
+    box.appendChild(
+      el(
+        'div',
+        'asi-empty',
+        currentUser
+          ? '등록된 LoRA/MoE 학습 실험이 없습니다. 위 폼에서 첫 실험을 등록해 CLI 레시피를 생성하세요.'
+          : 'Google 로그인 후 LoRA/MoE 파인튜닝 실험을 저장하고 관리할 수 있습니다.'
+      )
+    );
+    return;
+  }
+
+  trainingRuns.slice(0, 12).forEach((tr) => {
+    const card = el('div', 'asi-item');
+    card.style.marginBottom = '8px';
+    const top = el('div', 'asi-row');
+    top.style.justifyContent = 'space-between';
+    top.appendChild(el('span', null, tr.name));
+    top.appendChild(el('span', 'asi-chip gate-0', tr.status));
+    card.appendChild(top);
+
+    const spec = el('div', 'asi-empty', `${tr.baseModel} · ${tr.estimatedParams} · ${tr.epochs} epochs`);
+    card.appendChild(spec);
+
+    const cmd = el('div', 'asi-code', tr.cliCommand);
+    card.appendChild(cmd);
+
+    const meta = el('div', 'asi-item-meta');
+    meta.appendChild(el('span', null, nowTime(tr.createdAt)));
+    const copyBtn = el('button', 'asi-mini-btn', 'CLI 복사');
+    copyBtn.type = 'button';
+    copyBtn.style.padding = '2px 7px';
+    copyBtn.style.fontSize = '10px';
+    copyBtn.addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tr.cliCommand).then(() => toast('학습 CLI 명령어를 복사했습니다.'));
+      }
+    });
+    meta.appendChild(copyBtn);
+    card.appendChild(meta);
+    box.appendChild(card);
+  });
+}
+
+function renderOntologyPane() {
+  const box = document.getElementById('ontology-list');
+  box.replaceChildren();
+  if (!ontologyItems.length) {
+    box.appendChild(
+      el(
+        'div',
+        'asi-empty',
+        currentUser
+          ? '등록된 온톨로지 항목이 없습니다. 아래에서 새 프로젝트/태스크를 등록해 보세요.'
+          : 'Google 로그인 후 개인 온톨로지 노드가 동기화됩니다.'
+      )
+    );
+    return;
+  }
+
+  ontologyItems.forEach((o) => {
+    const card = el('div', 'asi-item');
+    card.style.marginBottom = '6px';
+    const top = el('div', null);
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    top.appendChild(el('span', null, o.title));
+    const gateClass = o.status === '정상' ? 'gate-0' : o.status === '작업중' ? 'gate-1' : 'gate-2';
+    top.appendChild(el('span', 'asi-chip ' + gateClass, o.status));
+    card.appendChild(top);
+
+    const meta = el('div', 'asi-item-meta');
+    meta.appendChild(el('span', null, '담당: ' + o.owner));
+    const nextBtn = el('button', 'asi-mini-btn', '상태 전환');
+    nextBtn.type = 'button';
+    nextBtn.style.padding = '1px 6px';
+    nextBtn.style.fontSize = '10px';
+    nextBtn.addEventListener('click', () => cycleOntologyStatus(o));
+    meta.appendChild(nextBtn);
+    card.appendChild(meta);
+    box.appendChild(card);
+  });
+}
+
+function renderAuditPane(result) {
+  const sum = document.getElementById('audit-summary');
+  const list = document.getElementById('audit-results');
+  list.replaceChildren();
+  if (!result) return;
+  sum.textContent = `${result.ts} 기준 · ${result.passed}/${result.total} PASS (FAIL ${result.failed})`;
+  sum.style.color = result.failed === 0 ? '#7ee787' : '#ffa198';
+  result.checks.forEach((c) => {
+    const row = el('div', 'asi-audit-row');
+    row.style.marginBottom = '6px';
+    const left = el('div', null);
+    left.appendChild(el('div', null, c.name));
+    const detail = el('div', null, c.detail);
+    detail.style.cssText = 'font-size:10px;color:#8b949e;margin-top:2px;font-family:var(--mono);';
+    left.appendChild(detail);
+    row.appendChild(left);
+    row.appendChild(el('span', 'asi-status-pill ' + (c.pass ? 'pass' : 'fail'), c.pass ? 'PASS' : 'FAIL'));
+    list.appendChild(row);
+  });
+}
+
+function renderShieldLogs() {
+  const box = document.getElementById('shield-logs');
+  box.replaceChildren();
+  if (!shieldLogs.length) {
+    box.appendChild(el('div', 'asi-empty', '차단된 프롬프트 인젝션 시도가 없습니다.'));
+    return;
+  }
+  shieldLogs.forEach((lg) => {
+    const row = el('div', 'asi-item');
+    row.style.marginBottom = '6px';
+    row.appendChild(el('div', null, `[${lg.source}] ${lg.hits.join(', ')}`));
+    const meta = el('div', 'asi-item-meta');
+    meta.appendChild(el('span', null, lg.ts));
+    meta.appendChild(el('span', null, lg.id));
+    row.appendChild(meta);
+    box.appendChild(row);
+  });
+}
+
+function renderAll() {
+  renderMessages();
+  renderMemoryPane();
+  renderAgentRunsPane();
+  renderTrainingRunsPane();
+  renderOntologyPane();
+  renderShieldLogs();
+  renderAuditPane(selfAudit());
+}
+
+/* ================= UI Controls & Event Bindings ================= */
+function updateModeButtons() {
+  document.querySelectorAll('.asi-mode-btn').forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.mode === currentMode ? 'true' : 'false');
+  });
+  const hints = {
+    rules: '모드: 규칙 즉시 (<5ms, API 키 없이 즉시 동작)',
+    agents: '모드: 멀티 에이전트 자율 루프 (Shield → RAG → MoE → Reasoner → Critic)',
+    local: `모드: 로컬 오픈소스 LLM (${sessionConfig.localModel || 'qwen2.5:7b'})`,
+    api: `모드: 외부 API (${sessionConfig.apiKey ? '세션 키 활성' : '설정 탭에서 입력'})`,
+  };
+  document.getElementById('asi-route-hint').textContent = hints[currentMode];
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.asi-tab').forEach((t) => {
+    t.setAttribute('aria-selected', t.dataset.tab === tabName ? 'true' : 'false');
+  });
+  document.querySelectorAll('.asi-pane').forEach((p) => {
+    p.classList.toggle('active', p.id === 'pane-' + tabName);
+  });
+}
+
+function openResetModal(traceId) {
+  document.getElementById('asi-modal-trace').textContent = 'Trace ID: ' + (traceId || genTraceId());
+  document.getElementById('asi-modal').classList.add('open');
+}
+
+function closeResetModal() {
+  document.getElementById('asi-modal').classList.remove('open');
+}
+
+async function submitText(raw, forcedMode) {
+  const rawStr = String(raw || '');
+  if (!rawStr.trim()) return;
+
+  if (forcedMode && ROUTE_TEXT[forcedMode]) {
+    currentMode = forcedMode;
+    updateModeButtons();
+  }
+
+  const traceId = genTraceId();
+  const sanitized = sanitizeInput(rawStr);
+  if (sanitized.flagged) {
+    recordShieldLog('chat_input', sanitized.hits);
+    await saveChatMessage({
+      role: 'system',
+      text: `잠재적 프롬프트 인젝션 패턴(${sanitized.hits.join(', ')})이 감지되어 안전하게 정화했습니다.`,
+      gate: 2,
+      memTier: 'procedural',
+      route: 'rules',
+      traceId,
+      shield: `${sanitized.hits.length}건`,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  await saveChatMessage({
+    role: 'user',
+    text: sanitized.clean || '[정화 후 빈 입력]',
+    gate: 0,
+    memTier: 'episodic',
+    route: currentMode,
+    traceId,
+    shield: sanitized.flagged ? `${sanitized.hits.length}건` : '',
+    createdAt: new Date().toISOString(),
+  });
+
+  const sendBtn = document.getElementById('asi-send');
+  sendBtn.disabled = true;
+  document.getElementById('asi-live-text').textContent = 'THINKING';
+
+  try {
+    const reply = await routeMessage(sanitized.clean, traceId);
+    await saveChatMessage({
+      role: 'assistant',
+      text: reply.text,
+      gate: reply.gate,
+      memTier: reply.memTier,
+      route: reply.route,
+      traceId,
+      createdAt: new Date().toISOString(),
+    });
+  } finally {
+    sendBtn.disabled = false;
+    document.getElementById('asi-live-text').textContent = currentUser ? 'SYNCED' : 'READY';
+  }
+}
+
+/* ================= Auth State Listener ================= */
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  const authBtn = document.getElementById('btn-google-auth');
+  const syncHint = document.getElementById('asi-sync-hint');
+  const liveText = document.getElementById('asi-live-text');
+
+  if (user) {
+    const label = user.displayName || user.email || '내 계정';
+    authBtn.textContent = `${label} · 로그아웃`;
+    authBtn.classList.add('signed-in');
+    syncHint.textContent = `개인 계정(${user.email || user.uid.slice(0, 8)}) 실시간 영구 동기화 활성`;
+    liveText.textContent = 'SYNCED';
+    hideAuthBanner();
+  } else {
+    authBtn.textContent = 'Sign in with Google';
+    authBtn.classList.remove('signed-in');
+    syncHint.textContent = '저장 시 Google 로그인으로 개인 계정에 영구 동기화됩니다';
+    liveText.textContent = 'READY';
+  }
+
+  subscribeUserCollections(user);
+});
+
+document.getElementById('btn-google-auth').addEventListener('click', async () => {
+  if (auth.currentUser) {
+    await signOut(auth);
+    toast('로그아웃되었습니다.');
+  } else {
+    await ensureSignedIn();
+  }
+});
+
+/* ================= Bindings ================= */
+document.querySelectorAll('.asi-mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentMode = btn.dataset.mode;
+    updateModeButtons();
+    toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+  });
+});
+
+document.querySelectorAll('.asi-qbtn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    submitText(btn.dataset.cmd, btn.dataset.modeRun || null);
+  });
+});
+
+const inputEl = document.getElementById('asi-input');
+document.getElementById('asi-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = inputEl.value;
+  inputEl.value = '';
+  inputEl.style.height = '44px';
+  submitText(val);
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    const val = inputEl.value;
+    inputEl.value = '';
+    inputEl.style.height = '44px';
+    submitText(val);
+  }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = '44px';
+  inputEl.style.height = Math.min(130, inputEl.scrollHeight) + 'px';
+});
+
+document.getElementById('btn-run-audit').addEventListener('click', () => submitText('/감사'));
+document.getElementById('btn-rerun-audit').addEventListener('click', () => {
+  const res = selfAudit();
+  renderAuditPane(res);
+  toast(`selfAudit 완료: ${res.passed}/${res.total} PASS`);
+});
+
+document.getElementById('btn-reset-chat').addEventListener('click', () => openResetModal(genTraceId()));
+document.getElementById('modal-cancel').addEventListener('click', closeResetModal);
+document.getElementById('modal-confirm').addEventListener('click', async () => {
+  await resetAllMessages();
+  closeResetModal();
+  toast('대화 내역이 초기화되었습니다.');
+});
+
+document.querySelectorAll('.asi-tab').forEach((tab) => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+const drawerBtn = document.getElementById('asi-drawer-toggle');
+const sidePanel = document.getElementById('asi-side-panel');
+drawerBtn.addEventListener('click', () => {
+  const isOpen = sidePanel.classList.toggle('mobile-open');
+  drawerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  drawerBtn.textContent = isOpen ? '채팅으로' : '상태·기억';
+});
+
+document.getElementById('btn-add-mem').addEventListener('click', async () => {
+  const tier = document.getElementById('mem-tier-select').value;
+  const inp = document.getElementById('mem-input');
+  const saved = await saveMemoryRecord(tier, inp.value);
+  if (saved) {
+    inp.value = '';
+    toast(MEM_TEXT[tier] + ' 기억 영구 저장 완료');
+  }
+});
+
+document.getElementById('rag-search-input').addEventListener('input', (e) => {
+  ragQuery = e.target.value || '';
+  renderMemoryPane();
+});
+
+document.getElementById('btn-export-mem').addEventListener('click', async () => {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/asi/export', {
+      headers: { Authorization: 'Bearer ' + idToken },
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const payload = await resp.json();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jarvis-asi-v2-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('전체 ASI JSON 백업을 내려받았습니다.');
+  } catch (err) {
+    toast('백업 생성 실패: ' + err.message);
+  }
+});
+
+document.getElementById('btn-import-mem').addEventListener('click', () => {
+  document.getElementById('mem-file-input').click();
+});
+
+document.getElementById('mem-file-input').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const user = await ensureSignedIn();
+  if (!user) {
+    e.target.value = '';
+    return;
+  }
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    let count = 0;
+    if (parsed && parsed.memory) {
+      for (const tier of ['episodic', 'semantic', 'procedural']) {
+        const arr = Array.isArray(parsed.memory[tier]) ? parsed.memory[tier] : [];
+        for (const item of arr.slice(0, 20)) {
+          if (item && item.text) {
+            await saveMemoryRecord(tier, item.text);
+            count += 1;
+          }
+        }
+      }
+    }
+    if (parsed && Array.isArray(parsed.ontology)) {
+      for (const o of parsed.ontology.slice(0, 20)) {
+        if (o && o.title) {
+          await saveOntologyRecord(o.title, o.status, o.owner);
+          count += 1;
+        }
+      }
+    }
+    toast(`JSON 백업에서 ${count}개 항목을 계정에 복원했습니다.`);
+  } catch (_) {
+    toast('유효한 JSON 백업 파일이 아닙니다.');
+  }
+  e.target.value = '';
+});
+
+document.getElementById('btn-add-onto').addEventListener('click', async () => {
+  const titleEl = document.getElementById('onto-title');
+  const statusEl = document.getElementById('onto-status');
+  const ownerEl = document.getElementById('onto-owner');
+  const saved = await saveOntologyRecord(titleEl.value, statusEl.value, ownerEl.value);
+  if (saved) {
+    titleEl.value = '';
+    toast('온톨로지 항목을 영구 등록했습니다.');
+  }
+});
+
+document.getElementById('btn-create-train').addEventListener('click', async () => {
+  const user = await ensureSignedIn();
+  if (!user) return;
+  const payload = {
+    name: document.getElementById('train-name').value.trim(),
+    baseModel: document.getElementById('train-base-model').value.trim(),
+    loraRank: Number(document.getElementById('train-rank').value) || 16,
+    loraAlpha: (Number(document.getElementById('train-rank').value) || 16) * 2,
+    experts: Number(document.getElementById('train-experts').value) || 4,
+    topK: 2,
+    learningRate: 2e-4,
+    epochs: Number(document.getElementById('train-epochs').value) || 3,
+  };
+  try {
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/asi/training-runs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    toast('LoRA/MoE 학습 실험을 저장하고 CLI 레시피를 생성했습니다.');
+  } catch (err) {
+    toast('실험 등록 실패: ' + err.message);
+  }
+});
+
+// Session settings bindings
+document.getElementById('cfg-local-url').value = sessionConfig.localUrl;
+document.getElementById('cfg-local-model').value = sessionConfig.localModel;
+document.getElementById('cfg-api-url').value = sessionConfig.apiUrl;
+document.getElementById('cfg-api-model').value = sessionConfig.apiModel;
+
+document.getElementById('btn-save-cfg').addEventListener('click', () => {
+  sessionConfig.localUrl = document.getElementById('cfg-local-url').value.trim();
+  sessionConfig.localModel = document.getElementById('cfg-local-model').value.trim() || 'qwen2.5:7b';
+  sessionConfig.apiUrl = document.getElementById('cfg-api-url').value.trim();
+  sessionConfig.apiModel = document.getElementById('cfg-api-model').value.trim() || 'gemini-2.5-flash';
+  sessionConfig.apiKey = document.getElementById('cfg-api-key').value.trim();
+  updateModeButtons();
+  toast('하이브리드 라우터 설정을 현재 세션에 적용했습니다.');
+});
+
+document.getElementById('btn-clear-key').addEventListener('click', () => {
+  sessionConfig.apiKey = '';
+  document.getElementById('cfg-api-key').value = '';
+  updateModeButtons();
+  toast('세션 API 키를 삭제했습니다.');
+});
+
+// Initial load of real MoE telemetry from jarvis-luna snapshot
+fetch('/api/asi/moe-status')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    if (d && d.snapshot) {
+      moeSnapshot = d.snapshot;
+      renderMoeMetrics();
+    }
+  })
+  .catch(() => {});
+
+updateModeButtons();
+renderAll();

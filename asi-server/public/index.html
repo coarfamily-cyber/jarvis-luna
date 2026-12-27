@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>JARVIS LUNA · Personal ASI 채팅 &amp; 에이전트 허브</title>
+  <meta name="description" content="3계층 개인 기억·RAG, 멀티 에이전트 자율 추론 루프, MoE/LoRA 학습 실험, 하이브리드 로컬·클라우드 LLM 라우터를 통합한 개인 ASI 워크스페이스" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="asi-header">
+    <div class="asi-brand">
+      <span class="asi-logo">JARVIS LUNA</span>
+      <span class="asi-badge-v1">Personal ASI</span>
+      <a class="asi-earth-link" href="https://coarfamily-cyber.github.io/jarvis-luna/earthai/" target="_blank" rel="noopener noreferrer">🌍 Jarvis Earth</a>
+    </div>
+    <div class="asi-header-right">
+      <div class="asi-live" id="asi-live-status"><span class="asi-dot"></span><span id="asi-live-text">READY</span></div>
+      <button type="button" class="asi-auth-btn" id="btn-google-auth">Sign in with Google</button>
+      <button type="button" class="asi-drawer-btn" id="asi-drawer-toggle" aria-expanded="false" aria-controls="asi-side-panel">상태·기억</button>
+    </div>
+  </header>
+
+  <div class="asi-banner" id="asi-auth-banner" role="alert">
+    <span id="asi-auth-banner-text">임베디드 미리보기에서는 Google 로그인 팝업이 차단될 수 있습니다. 새 브라우저 창에서 열어 로그인해 주세요.</span>
+    <a id="asi-open-browser-link" href="#" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+  </div>
+
+  <main class="asi-shell">
+    <section class="asi-chat-card asi-glass" aria-label="Personal ASI 채팅 스페이스">
+      <div class="asi-toolbar">
+        <div class="asi-router-group" role="group" aria-label="두뇌 라우터 선택">
+          <span class="asi-router-label">라우터</span>
+          <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="true">규칙 즉시</button>
+          <button type="button" class="asi-mode-btn" data-mode="agents" aria-pressed="false">멀티 에이전트</button>
+          <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 LLM(127.0.0.1)</button>
+          <button type="button" class="asi-mode-btn" data-mode="api" aria-pressed="false">외부 API</button>
+        </div>
+        <div class="asi-tool-actions">
+          <button type="button" class="asi-mini-btn" id="btn-run-audit">/감사</button>
+          <button type="button" class="asi-mini-btn" id="btn-export-mem">백업 저장</button>
+          <button type="button" class="asi-mini-btn danger" id="btn-reset-chat">/초기화</button>
+        </div>
+      </div>
+
+      <div class="asi-messages" id="asi-messages" role="log" aria-live="polite" aria-label="대화 내역"></div>
+
+      <div class="asi-quick" aria-label="빠른 명령">
+        <button type="button" class="asi-qbtn" data-cmd="/도움말">/도움말</button>
+        <button type="button" class="asi-qbtn" data-cmd="/상태">/상태</button>
+        <button type="button" class="asi-qbtn" data-cmd="/기억">/기억</button>
+        <button type="button" class="asi-qbtn" data-cmd="/감사">/감사</button>
+        <button type="button" class="asi-qbtn" data-cmd="프로젝트 현황 알려줘">프로젝트 현황</button>
+        <button type="button" class="asi-qbtn" data-cmd="기억해줘 다음 주간 리뷰는 금요일 오후 2시">기억 저장 예시</button>
+        <button type="button" class="asi-qbtn" data-mode-run="agents" data-cmd="내 개인 기억과 MoE 학습 상태를 바탕으로 이번 주 ASI 고도화 전략을 세워줘">멀티 에이전트 실행</button>
+      </div>
+
+      <form class="asi-composer" id="asi-form">
+        <div class="asi-input-row">
+          <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지 또는 /명령어 입력 (Enter 전송 · Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
+          <button type="submit" class="asi-send" id="asi-send">전송</button>
+        </div>
+        <div class="asi-hint">
+          <span id="asi-route-hint">모드: 규칙 즉시 (&lt;5ms, 로그인·키 없이 즉시 동작)</span>
+          <span id="asi-sync-hint">저장 시 Google 로그인으로 개인 계정에 영구 동기화됩니다</span>
+        </div>
+      </form>
+    </section>
+
+    <aside class="asi-side asi-glass" id="asi-side-panel" aria-label="기억, 에이전트, MoE 학습, 온톨로지, 감사, 설정 패널">
+      <div class="asi-tabs" role="tablist">
+        <button type="button" class="asi-tab" role="tab" data-tab="memory" aria-selected="true">기억</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="agents" aria-selected="false">에이전트</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="moe" aria-selected="false">MoE·학습</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="ontology" aria-selected="false">온톨로지</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="audit" aria-selected="false">감사</button>
+        <button type="button" class="asi-tab" role="tab" data-tab="settings" aria-selected="false">설정</button>
+      </div>
+      <div class="asi-side-body">
+        <!-- Memory & RAG Pane -->
+        <div class="asi-pane active" id="pane-memory" role="tabpanel">
+          <div class="asi-kv-grid">
+            <div class="asi-kv"><div class="k">에피소드</div><div class="v blue" id="stat-episodic">0</div></div>
+            <div class="asi-kv"><div class="k">시맨틱</div><div class="v purple" id="stat-semantic">0</div></div>
+            <div class="asi-kv"><div class="k">절차</div><div class="v green" id="stat-procedural">0</div></div>
+            <div class="asi-kv"><div class="k">차단 로그</div><div class="v amber" id="stat-shield">0</div></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title">
+              <span>3계층 기억 추가</span>
+              <select id="mem-tier-select" aria-label="기억 계층" style="background:#0d1117;color:#e0e0e0;border:1px solid #30363d;border-radius:6px;font-size:11px;padding:3px 6px;">
+                <option value="episodic">에피소드</option>
+                <option value="semantic">시맨틱</option>
+                <option value="procedural">절차</option>
+              </select>
+            </div>
+            <div class="asi-field">
+              <input type="text" id="mem-input" maxlength="2000" placeholder="저장할 사실, 사건 또는 절차를 입력하세요" />
+            </div>
+            <div class="asi-row">
+              <button type="button" class="asi-mini-btn primary" id="btn-add-mem">영구 저장</button>
+              <button type="button" class="asi-mini-btn" id="btn-import-mem">JSON 가져오기</button>
+              <input type="file" id="mem-file-input" accept="application/json,.json" hidden />
+            </div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>개인 지식 RAG 검색</span></div>
+            <div class="asi-field">
+              <input type="text" id="rag-search-input" maxlength="200" placeholder="키워드로 3계층 기억 즉시 검색..." />
+            </div>
+            <div id="mem-list"></div>
+          </div>
+        </div>
+
+        <!-- Multi-Agent Runs Pane -->
+        <div class="asi-pane" id="pane-agents" role="tabpanel">
+          <div class="asi-box">
+            <div class="asi-box-title">
+              <span>5단계 자율 추론 파이프라인</span>
+              <span class="asi-chip route">Shield → RAG → MoE → Reasoner → Critic</span>
+            </div>
+            <div class="asi-empty">상단 라우터에서 [멀티 에이전트]를 선택하고 질문하면 5개 전문 에이전트가 개인 기억과 MoE 라우터를 교차 검증해 영구 트레이스로 기록합니다.</div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>최근 에이전트 실행 트레이스</span><span id="agent-run-count" style="font-size:10.5px;color:#8b949e;">0건</span></div>
+            <div id="agent-runs-list"></div>
+          </div>
+        </div>
+
+        <!-- MoE & LoRA Lab Pane -->
+        <div class="asi-pane" id="pane-moe" role="tabpanel">
+          <div class="asi-kv-grid">
+            <div class="asi-kv"><div class="k">실데이터 코퍼스</div><div class="v blue" id="moe-records">-</div></div>
+            <div class="asi-kv"><div class="k">검증 정확도</div><div class="v green" id="moe-val-acc">-</div></div>
+            <div class="asi-kv"><div class="k">전문가 / Top-K</div><div class="v purple" id="moe-experts">-</div></div>
+            <div class="asi-kv"><div class="k">Macro F1</div><div class="v amber" id="moe-f1">-</div></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>PyTorch LoRA + MoE 실험 등록</span></div>
+            <div class="asi-field">
+              <label for="train-name">실험명</label>
+              <input type="text" id="train-name" maxlength="120" value="JARVIS-Personal-ASI-LoRA-v1" />
+            </div>
+            <div class="asi-field">
+              <label for="train-base-model">베이스 모델 (HuggingFace / 로컬)</label>
+              <input type="text" id="train-base-model" maxlength="120" value="Qwen/Qwen2.5-1.5B-Instruct" />
+            </div>
+            <div class="asi-row">
+              <div class="asi-field" style="flex:1;">
+                <label for="train-rank">LoRA Rank (r)</label>
+                <input type="number" id="train-rank" min="2" max="128" value="16" />
+              </div>
+              <div class="asi-field" style="flex:1;">
+                <label for="train-experts">MoE 전문가 수</label>
+                <input type="number" id="train-experts" min="2" max="16" value="4" />
+              </div>
+              <div class="asi-field" style="flex:1;">
+                <label for="train-epochs">Epochs</label>
+                <input type="number" id="train-epochs" min="1" max="100" value="3" />
+              </div>
+            </div>
+            <button type="button" class="asi-mini-btn primary" id="btn-create-train">실험 저장 &amp; CLI 레시피 생성</button>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>등록된 학습 실험</span><span id="train-run-count" style="font-size:10.5px;color:#8b949e;">0건</span></div>
+            <div id="training-runs-list"></div>
+          </div>
+        </div>
+
+        <!-- Ontology Pane -->
+        <div class="asi-pane" id="pane-ontology" role="tabpanel">
+          <div class="asi-box">
+            <div class="asi-box-title"><span>프로젝트·태스크 온톨로지</span></div>
+            <div id="ontology-list"></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>온톨로지 항목 추가</span></div>
+            <div class="asi-field">
+              <label for="onto-title">프로젝트 / 작업명</label>
+              <input type="text" id="onto-title" maxlength="120" placeholder="예: 로컬 Ollama + LoRA 어댑터 연결" />
+            </div>
+            <div class="asi-row">
+              <div class="asi-field" style="flex:1;">
+                <label for="onto-status">상태</label>
+                <select id="onto-status">
+                  <option value="정상">정상</option>
+                  <option value="작업중">작업중</option>
+                  <option value="확인필요">확인필요</option>
+                </select>
+              </div>
+              <div class="asi-field" style="flex:1;">
+                <label for="onto-owner">담당</label>
+                <input type="text" id="onto-owner" maxlength="60" value="JARVIS·LUNA" />
+              </div>
+            </div>
+            <button type="button" class="asi-mini-btn primary" id="btn-add-onto" style="align-self:flex-start;">온톨로지 등록</button>
+          </div>
+        </div>
+
+        <!-- Audit Pane -->
+        <div class="asi-pane" id="pane-audit" role="tabpanel">
+          <div class="asi-box">
+            <div class="asi-box-title">
+              <span>selfAudit() 자가 검증</span>
+              <button type="button" class="asi-mini-btn" id="btn-rerun-audit">재실행</button>
+            </div>
+            <div id="audit-summary" style="font-size:11.5px;color:#8b949e;">실행 대기 중입니다.</div>
+            <div id="audit-results"></div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>보안 정화 로그 (Prompt-Injection Shield)</span></div>
+            <div id="shield-logs"></div>
+          </div>
+        </div>
+
+        <!-- Settings Pane -->
+        <div class="asi-pane" id="pane-settings" role="tabpanel">
+          <div class="asi-box">
+            <div class="asi-box-title"><span>로컬 오픈소스 LLM (Ollama / vLLM / llama.cpp)</span></div>
+            <div class="asi-field">
+              <label for="cfg-local-url">로컬 엔드포인트 URL</label>
+              <input type="text" id="cfg-local-url" placeholder="http://127.0.0.1:11434/v1/chat/completions" />
+            </div>
+            <div class="asi-field">
+              <label for="cfg-local-model">로컬 모델명</label>
+              <input type="text" id="cfg-local-model" placeholder="qwen2.5:7b" />
+            </div>
+            <div class="asi-code">OLLAMA_ORIGINS="*" ollama serve
+python3 asi_engine/asi_local_bridge.py --port 8787</div>
+          </div>
+          <div class="asi-box">
+            <div class="asi-box-title"><span>외부 API 연동 (세션 전용 · 코드 하드코딩 없음)</span></div>
+            <div class="asi-field">
+              <label for="cfg-api-url">HTTPS 엔드포인트</label>
+              <input type="text" id="cfg-api-url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" />
+            </div>
+            <div class="asi-field">
+              <label for="cfg-api-model">모델명</label>
+              <input type="text" id="cfg-api-model" placeholder="gemini-2.5-flash" />
+            </div>
+            <div class="asi-field">
+              <label for="cfg-api-key">API 키 (현재 브라우저 세션 메모리에만 보관)</label>
+              <input type="password" id="cfg-api-key" autocomplete="off" placeholder="비워두어도 규칙 즉시·멀티 에이전트 모드 동작" />
+            </div>
+            <div class="asi-row">
+              <button type="button" class="asi-mini-btn primary" id="btn-save-cfg">세션 적용</button>
+              <button type="button" class="asi-mini-btn danger" id="btn-clear-key">키 지우기</button>
+            </div>
+            <div class="asi-empty">보안 정책: API 키는 코드나 원격 저장소에 절대 기록되지 않으며, HTTPS 페이지에서는 로컬 HTTP 호출 시 브라우저 혼합 콘텐츠 정책으로 차단될 수 있으므로 로컬 브릿지 또는 HTTPS 터널을 권장합니다.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Confirmation Modal (Approval Gate) -->
+  <div class="asi-modal-backdrop" id="asi-modal" role="dialog" aria-modal="true" aria-labelledby="asi-modal-title">
+    <div class="asi-modal">
+      <h3 id="asi-modal-title">승인 필요 (비가역 작업)</h3>
+      <p id="asi-modal-desc">현재 화면 및 저장된 대화 내역을 초기화합니다. 3계층 기억과 온톨로지는 유지됩니다. 계속할까요?</p>
+      <div style="font-family:var(--mono);font-size:11px;color:#a371f7;" id="asi-modal-trace">Trace ID: -</div>
+      <div class="asi-modal-actions">
+        <button type="button" class="asi-mini-btn" id="modal-cancel">취소</button>
+        <button type="button" class="asi-mini-btn danger" id="modal-confirm">승인 후 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="asi-toast" id="asi-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./bundle.js"></script>
+</body>
+</html>

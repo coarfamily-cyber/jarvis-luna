@@ -12,6 +12,7 @@ on:
     branches: ["main"]
     paths:
       - "index.html"
+      - "jarvis-asi-chat.html"
       - "earthai/**"
       - "scripts/earth_autonomous_tick.py"
       - "tests/test_earth_autonomous.py"
@@ -20,6 +21,7 @@ on:
     branches: ["main"]
     paths:
       - "index.html"
+      - "jarvis-asi-chat.html"
       - "earthai/**"
       - "scripts/earth_autonomous_tick.py"
       - "tests/test_earth_autonomous.py"
@@ -242,6 +244,7 @@ jobs:
           rm -rf dist
           mkdir -p dist
           cp index.html dist/
+          if [ -f jarvis-asi-chat.html ]; then cp jarvis-asi-chat.html dist/; fi
           cp -r earthai dist/earthai
           touch dist/.nojekyll
           tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .

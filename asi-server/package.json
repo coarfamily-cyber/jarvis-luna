@@ -1,0 +1,23 @@
+{
+  "name": "jarvis-luna-asi-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "JARVIS LUNA Personal ASI server and interactive multi-agent workspace",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --minify --outfile=public/bundle.js",
+    "start": "node server.js",
+    "lint:rules": "eslint firestore.rules",
+    "check": "node --check server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "0.0.2",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.0.0",
+    "firebase": "^11.4.0"
+  }
+}

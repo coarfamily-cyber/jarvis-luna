@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Personal 3-tier ASI memory record (episodic, semantic, procedural) with FNV-1a integrity hash",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "tier": {
+          "type": "string",
+          "description": "Memory tier: episodic, semantic, or procedural",
+          "pattern": "^(episodic|semantic|procedural)$"
+        },
+        "text": {
+          "type": "string",
+          "description": "Sanitized memory content",
+          "maxLength": 2000
+        },
+        "hash": {
+          "type": "string",
+          "description": "FNV-1a 8-char hex integrity hash",
+          "pattern": "^[0-9a-fA-F]{8}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "tier", "text", "hash", "createdAt"]
+    },
+    "OntologyItem": {
+      "title": "OntologyItem",
+      "description": "Personal project/task ontology node",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Project or task title",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "description": "Status: 정상, 작업중, or 확인필요",
+          "pattern": "^(정상|작업중|확인필요)$"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Responsible agent or owner label",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "title", "status", "owner", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted Personal ASI conversation message with trust gate and Trace ID",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "description": "Message role: user, assistant, or system",
+          "pattern": "^(user|assistant|system)$"
+        },
+        "text": {
+          "type": "string",
+          "description": "Sanitized message text",
+          "maxLength": 8000
+        },
+        "gate": {
+          "type": "integer",
+          "description": "3-state trust gate: 0 (확실), 1 (주의), 2 (유보)"
+        },
+        "memTier": {
+          "type": "string",
+          "description": "Associated memory tier",
+          "pattern": "^(episodic|semantic|procedural)$"
+        },
+        "route": {
+          "type": "string",
+          "description": "Brain router mode used",
+          "pattern": "^(rules|agents|local|api)$"
+        },
+        "traceId": {
+          "type": "string",
+          "description": "Trace ID matching JL-YYYYMMDD-XXXXXX",
+          "pattern": "^JL-[0-9]{8}-[0-9A-F]{6}$"
+        },
+        "shield": {
+          "type": "string",
+          "description": "Optional prompt-injection shield summary",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "role", "text", "gate", "memTier", "route", "traceId", "createdAt"]
+    },
+    "AgentRun": {
+      "title": "AgentRun",
+      "description": "Server-persisted multi-agent autonomous reasoning run trace",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "traceId": {
+          "type": "string",
+          "description": "Trace ID matching JL-YYYYMMDD-XXXXXX",
+          "pattern": "^JL-[0-9]{8}-[0-9A-F]{6}$"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Sanitized user prompt",
+          "maxLength": 4000
+        },
+        "moeDomain": {
+          "type": "string",
+          "description": "Selected MoE expert domain",
+          "maxLength": 64
+        },
+        "gate": {
+          "type": "integer",
+          "description": "Final trust gate 0..2"
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered multi-agent reasoning steps"
+        },
+        "ragHits": {
+          "type": "array",
+          "description": "Retrieved personal memory snippets"
+        },
+        "finalAnswer": {
+          "type": "string",
+          "description": "Synthesized final response",
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "traceId", "prompt", "moeDomain", "gate", "steps", "ragHits", "finalAnswer", "createdAt"]
+    },
+    "TrainingRun": {
+      "title": "TrainingRun",
+      "description": "Server-persisted PyTorch LoRA / MoE training experiment configuration and CLI recipe",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Experiment name",
+          "maxLength": 120
+        },
+        "baseModel": {
+          "type": "string",
+          "description": "Base model identifier",
+          "maxLength": 120
+        },
+        "loraRank": {
+          "type": "integer",
+          "description": "LoRA rank r (2..128)"
+        },
+        "loraAlpha": {
+          "type": "integer",
+          "description": "LoRA alpha scaling (4..256)"
+        },
+        "experts": {
+          "type": "integer",
+          "description": "Number of MoE experts (2..16)"
+        },
+        "topK": {
+          "type": "integer",
+          "description": "Active top-k experts per token (1..8)"
+        },
+        "learningRate": {
+          "type": "number",
+          "description": "Optimizer learning rate"
+        },
+        "epochs": {
+          "type": "integer",
+          "description": "Training epochs (1..100)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Experiment status",
+          "pattern": "^(queued|completed|ready_for_local_gpu)$"
+        },
+        "cliCommand": {
+          "type": "string",
+          "description": "Generated Python CLI command for asi_engine/lora_moe_trainer.py",
+          "maxLength": 600
+        },
+        "estimatedParams": {
+          "type": "string",
+          "description": "Estimated trainable LoRA adapter parameter summary",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "name", "baseModel", "loraRank", "loraAlpha", "experts", "topK", "learningRate", "epochs", "status", "cliCommand", "estimatedParams", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/asi_memories/{memoryId}": {
+      "schema": "MemoryItem",
+      "description": "Per-user 3-tier personal ASI memory store"
+    },
+    "/asi_ontology/{itemId}": {
+      "schema": "OntologyItem",
+      "description": "Per-user project and task ontology items"
+    },
+    "/asi_messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Per-user persisted ASI chat messages"
+    },
+    "/asi_agent_runs/{runId}": {
+      "schema": "AgentRun",
+      "description": "Server-owned multi-agent orchestration traces readable by owner"
+    },
+    "/asi_training_runs/{runId}": {
+      "schema": "TrainingRun",
+      "description": "Server-owned LoRA/MoE fine-tuning experiments readable by owner"
+    }
+  }
+}
