@@ -112,6 +112,7 @@ class ASIEngineTests(unittest.TestCase):
         self.assertIn("https://www.youtube.com/watch?v=hxdYwaEEugU", urls)
         self.assertIn("https://github.com/BitterSecurity/Decepticon", urls)
         self.assertIn("https://www.youtube.com/watch?v=ShLLOv2xcfw", urls)
+        self.assertIn("https://www.youtube.com/watch?v=8DLqxh_l5Wc", urls)
 
     def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
         from asi_engine.weight_space_compiler import WeightSpaceCompiler
@@ -197,6 +198,14 @@ class ASIEngineTests(unittest.TestCase):
                 OutboundRelayClient.validate_server_url("https://evil.example.com")
             with self.assertRaises(ValueError):
                 OutboundRelayClient.validate_server_url("http://jarvis-luna-asi.cloud.run")
+
+    def test_defensive_patch_verification_loop_passes(self) -> None:
+        from asi_engine.patch_verifier import PatchVerificationEngine
+
+        res = PatchVerificationEngine(REPO_ROOT).run_loop()
+        self.assertTrue(res["passed"], msg=str(res))
+        self.assertEqual(res["high_or_critical_bugs"], 0, msg=str(res))
+        self.assertTrue(res["independent_gates"]["catalog_and_html_sync_pass"])
 
 
 if __name__ == "__main__":

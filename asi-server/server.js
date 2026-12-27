@@ -632,7 +632,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.7.0',
+    version: '2.8.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -651,6 +651,7 @@ app.get('/api/health', (_req, res) => {
       'weight-space-programming-compiler',
       'defensive-security-verification-harness',
       'agent-containment-killswitch',
+      'defensive-patch-verify-loop',
     ],
   });
 });
@@ -787,7 +788,7 @@ app.get('/api/asi/security-report', (_req, res) => {
 app.get('/api/asi/containment-status', (_req, res) => {
   return res.json({
     ok: true,
-    version: '2.7.0',
+    version: '2.8.0',
     referenceVideo: 'https://www.youtube.com/watch?v=ShLLOv2xcfw',
     controls: {
       egressAllowlistEnforced: true,
@@ -801,14 +802,37 @@ app.get('/api/asi/containment-status', (_req, res) => {
   });
 });
 
+app.get('/api/asi/patch-verify', (_req, res) => {
+  const secReport = buildLiveSecurityReport();
+  const wspCheck = forwardWspNetwork(DEFAULT_WSP_NET, '오픈스카이 워크플로우 실행');
+  const checks = [
+    { name: '방어 보안 하네스 (독립 게이트)', passed: secReport.criticalOrHighFailures === 0, detail: `${secReport.grade} (${secReport.score}/100)` },
+    { name: 'WSP 0-스텝 결정론 회귀', passed: wspCheck.matched && wspCheck.topLane === 'opensky-relay', detail: `${wspCheck.topLane} (${(wspCheck.confidence * 100).toFixed(1)}%)` },
+    { name: '위험 릴레이 도구 승인 잠금', passed: TOOL_RISK.run_tests === 'approval_required' && TOOL_RISK.opensky_run === 'approval_required', detail: 'approval_required 유지' },
+    { name: '출력 시크릿 누출 차단 회귀', passed: redactSecrets('sk-1234567890abcdefghijklmnop').redacted === 1, detail: '자동 마스킹 정상' },
+  ];
+  const passedCount = checks.filter((c) => c.passed).length;
+  return res.json({
+    ok: true,
+    schema: 'jarvis-luna-patch-verify-v2.8',
+    mode: 'defensive_detect_patch_verify',
+    referenceVideo: 'https://www.youtube.com/watch?v=8DLqxh_l5Wc',
+    passed: passedCount === checks.length,
+    passedCount,
+    total: checks.length,
+    checks,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/asi/evolution-status', (_req, res) => {
   const snap = loadMoeSnapshot();
   const secReport = buildLiveSecurityReport();
   const wspProbe = forwardWspNetwork(DEFAULT_WSP_NET, '오픈스카이 워크플로우 실행');
   res.json({
     ok: true,
-    version: '2.7.0',
-    engineTag: '2026.12.27-asi-v2.7',
+    version: '2.8.0',
+    engineTag: '2026.12.27-asi-v2.8',
     repository: 'coarfamily-cyber/jarvis-luna',
     dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html',
     cloudHubUrl: 'https://jarvis-luna-asi.cloud.run',
@@ -839,6 +863,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       wspCompilerReady: wspProbe.matched && wspProbe.topLane === 'opensky-relay',
       securityHarnessPass: secReport.criticalOrHighFailures === 0,
       containmentGuardReady: true,
+      patchVerifyLoopReady: true,
     },
     timestamp: new Date().toISOString(),
   });

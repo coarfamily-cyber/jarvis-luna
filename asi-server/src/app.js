@@ -652,17 +652,45 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.7 명령어 (<5ms 즉시 처리):',
+        'JARVIS LUNA Personal ASI v2.8 명령어 (<5ms 즉시 처리):',
+        '• /패치검증 — 방어형 버그 탐지 → 안전한 패치 제안 → 독립 회귀 검증 폐루프',
         '• /격리 — 자율 AI 에이전트 격리·외부통신 허용목록·폭주방지 예산·킬스위치 현황',
-        '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (Decepticon형 배포 전 자가점검)',
-        '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론·역컴파일',
-        '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
-        '• /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
+        '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (배포 전 자가점검)',
+        '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론',
+        '• /오픈스카이 · /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (t === '/패치검증' || lower === '/patchverify' || lower === '/bugfix') {
+    try {
+      const resp = await fetch('/api/asi/patch-verify');
+      const data = await resp.json();
+      const lines = (data.checks || []).map(
+        (c) => `  • ${c.passed ? 'PASS ✅' : 'FAIL ❌'} ${c.name} — ${c.detail}`
+      );
+      return {
+        text: [
+          `[방어형 버그 탐지·패치 검증 폐루프 v2.8 · ${data.passed ? 'PASS ✅' : 'CHECK ⚠️'} (${data.passedCount}/${data.total})]`,
+          '• 기준 영상: 퇴근길 테크 "GPT-6.2 사이버" (youtu.be/8DLqxh_l5Wc) — 순수 방어형 탐지·수정·독립검증 전용',
+          ...lines,
+          '• 로컬 AST 버그 스캔 + 독립 검증: python3 asi_engine/patch_verifier.py',
+        ].join('\n'),
+        gate: data.passed ? 0 : 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: '패치 검증 리포트 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/격리' || lower === '/containment' || lower === '/killswitch') {

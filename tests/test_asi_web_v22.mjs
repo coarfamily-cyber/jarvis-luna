@@ -104,7 +104,7 @@ sandbox.window = {
 vm.runInNewContext(scriptSrc, sandbox);
 const api = sandbox.window.jarvisAsiV22;
 assert.ok(api, 'window.jarvisAsiV22 must be exposed');
-assert.equal(api.version, '2026.12.27-asi-v2.7');
+assert.equal(api.version, '2026.12.27-asi-v2.8');
 
 const audit = api.selfAudit();
 assert.equal(audit.total, 12, 'selfAudit must run 12 checks');
@@ -169,6 +169,10 @@ assert.equal(ksStop.gate, 2);
 const ksRel = api.handleRuleCommand('/격리 해제', 'JL-20261227-ABCDEF');
 assert.equal(ksRel.gate, 0);
 
+const pvReply = api.handleRuleCommand('/패치검증', 'JL-20261227-ABCDEF');
+assert.equal(pvReply.gate, 0);
+assert.ok(pvReply.text.includes('8DLqxh_l5Wc'), '/패치검증 must reference 8DLqxh_l5Wc');
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
@@ -181,6 +185,7 @@ assert.ok(hubSrc.includes('/오픈스카이'), 'Cloud Hub app.js must wire /오�
 assert.ok(hubSrc.includes('/api/asi/wsp/infer'), 'Cloud Hub app.js must wire /api/asi/wsp/infer');
 assert.ok(hubSrc.includes('/api/asi/security-report'), 'Cloud Hub app.js must wire /api/asi/security-report');
 assert.ok(hubSrc.includes('/api/asi/containment-status'), 'Cloud Hub app.js must wire /api/asi/containment-status');
+assert.ok(hubSrc.includes('/api/asi/patch-verify'), 'Cloud Hub app.js must wire /api/asi/patch-verify');
 
 const serverSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'server.js'), 'utf8');
 assert.ok(serverSrc.includes("opensky_run: 'approval_required'"), 'Server must require approval for opensky_run');
@@ -188,6 +193,7 @@ assert.ok(serverSrc.includes("opensky_workflow: 'approval_required'"), 'Server m
 assert.ok(serverSrc.includes('/api/asi/wsp/infer'), 'Server must expose /api/asi/wsp/infer');
 assert.ok(serverSrc.includes('/api/asi/security-report'), 'Server must expose /api/asi/security-report');
 assert.ok(serverSrc.includes('/api/asi/containment-status'), 'Server must expose /api/asi/containment-status');
+assert.ok(serverSrc.includes('/api/asi/patch-verify'), 'Server must expose /api/asi/patch-verify');
 
 const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
 if (fs.existsSync(bundlePath)) {
@@ -198,6 +204,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(bundleSrc.includes('/api/asi/wsp/infer'), 'Compiled bundle.js must include /api/asi/wsp/infer');
   assert.ok(bundleSrc.includes('/api/asi/security-report'), 'Compiled bundle.js must include /api/asi/security-report');
   assert.ok(bundleSrc.includes('/api/asi/containment-status'), 'Compiled bundle.js must include /api/asi/containment-status');
+  assert.ok(bundleSrc.includes('/api/asi/patch-verify'), 'Compiled bundle.js must include /api/asi/patch-verify');
 }
 
-console.log(`ASI v2.7 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, Containment/KillSwitch, Security Harness A+, WSP, OpenSky, V35 Shield, RAG OK`);
+console.log(`ASI v2.8 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, PatchVerify, Containment, Security Harness A+, WSP, OpenSky, V35 Shield OK`);

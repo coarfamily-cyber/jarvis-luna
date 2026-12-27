@@ -62,6 +62,7 @@ class SandboxActuator:
         "opensky_run",
         "opensky_workflow",
         "security_audit",
+        "patch_verify",
     ]
 
     def __init__(
@@ -310,6 +311,12 @@ class SandboxActuator:
                 report = SecurityVerificationHarness(self.workspace_root).run_all()
                 ok_sec = report["critical_or_high_failures"] == 0
                 return ok_sec, format_report_text(report)[:MAX_OUTPUT_CHARS]
+
+            if tool == "patch_verify":
+                from asi_engine.patch_verifier import PatchVerificationEngine, format_patch_verify_text
+
+                res = PatchVerificationEngine(self.workspace_root).run_loop()
+                return bool(res["passed"]), format_patch_verify_text(res)[:MAX_OUTPUT_CHARS]
 
             return False, f"Unsupported sandbox tool: {tool}"
         except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:
