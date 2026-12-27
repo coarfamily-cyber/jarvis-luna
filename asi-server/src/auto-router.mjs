@@ -1,0 +1,82 @@
+/* JARVIS LUNA · Auto Intent Router (pure helpers · no DOM / no network)
+ *
+ * ✨ 자동 모드에서 채팅 입력의 의도를 판별해 실제 라우트(rules/relay/api/local/agents)를 고릅니다.
+ * 수동 모드(rules/agents/relay/local/api)를 명시적으로 고른 경우에는 이 판별을 사용하지 않습니다.
+ */
+
+export const AUTO_ROUTE_MODES = ['rules', 'relay', 'api', 'local', 'agents'];
+
+// 즉시 실행 규칙 명령(시스템 명령) 패턴: 슬래시 명령, 자연어 기억 저장
+const SYSTEM_MEMORY_SAVE_RE = /^(?:기억해줘|기억해|메모해줘|규칙\s*기억|절차\s*기억)(?:\s|$)/;
+
+export function isSystemRuleCommand(cleanText) {
+  const text = String(cleanText == null ? '' : cleanText).trim();
+  if (!text) return false;
+  if (text.startsWith('/')) return true;
+  if (SYSTEM_MEMORY_SAVE_RE.test(text)) return true;
+  return false;
+}
+
+export function hasExternalUrl(cleanText) {
+  const text = String(cleanText == null ? '' : cleanText);
+  return /https?:\/\/[^\s]+/i.test(text) || /\b(?:youtu\.be|youtube\.com|github\.com)\/[\w.#?=&%-]+/i.test(text);
+}
+
+// 집 PC 릴레이 작업 의도 (코드·파일·수정·적용·실행·git·경로·읽어·로컬 등)
+const RELAY_CLI_RE = /^(?:git|ls|cat|cd|pwd|npm|npx|yarn|pnpm|python3?|node|bash|sh|zsh|docker|kubectl|curl|wget|grep|rg|find|sed|awk|make|pytest|pip3?)\b/i;
+const RELAY_ACTION_RE = /(수정|고쳐|고치|적용|실행|돌려|읽어|읽어줘|읽어봐|열어|열어줘|만들어|삭제|지워|추가해|설치|배포|커밋|푸시|패치|빌드|테스트|리팩터|저장해|옮겨|복사|검사|디버그|보여줘|fix|apply|run|edit|modify|patch|build|test|read|open|install|deploy|commit|push|exec)/i;
+const RELAY_TARGET_RE = /(코드|파일|폴더|디렉터리|경로|스크립트|\.(?:js|mjs|cjs|ts|tsx|jsx|py|json|html|css|md|yml|yaml|sh|txt|log)\b|git\b|레포|repository|\brepo\b|저장소|브랜치|커밋|터미널|명령어|프로젝트|워크스페이스|workspace|로컬|집\s*pc|홈\s*pc|home\s*pc|서버|테스트|빌드|npm\b|python\b|node\b|bash\b|shell\b|diff\b|로그\b)/i;
+const RELAY_IMPERATIVE_RE = /(실행해|수정해|고쳐줘|적용해|읽어줘|열어줘|패치해|배포해|커밋해|푸시해|테스트해|빌드해|설치해)/;
+
+export function isRelayWorkIntent(cleanText) {
+  const text = String(cleanText == null ? '' : cleanText).trim();
+  if (!text) return false;
+  if (RELAY_CLI_RE.test(text)) return true;
+  if (RELAY_TARGET_RE.test(text) && RELAY_ACTION_RE.test(text)) return true;
+  if (RELAY_IMPERATIVE_RE.test(text)) return true;
+  return false;
+}
+
+/**
+ * 자동 의도 판별.
+ * ctx: {
+ *   relayOnline: boolean,        // 집 PC 릴레이 노드 중 실제 온라인(lastSeenAt < 35s) 존재
+ *   apiConfigured: boolean,      // 외부 API URL + 키 설정됨
+ *   localActivated: boolean,     // 사용자가 로컬 LLM을 명시적으로 활성화/성공한 적 있음
+ *   localUrl: string,            // 로컬 LLM URL
+ *   hasRulesUrlLookup: boolean,  // 규칙 즉시 모드가 YouTube/GitHub URL 실시간 조회를 직접 처리하는지
+ * }
+ */
+export function classifyAutoMode(cleanText, ctx = {}) {
+  const text = String(cleanText == null ? '' : cleanText).trim();
+  if (!text) return 'rules';
+
+  // 1) 슬래시 명령·기억 저장 같은 시스템 명령은 항상 규칙 즉시
+  if (isSystemRuleCommand(text)) return 'rules';
+
+  // 2) 집 PC 릴레이가 실제 온라인일 때만 작업 의도를 릴레이로 보냄
+  if (ctx.relayOnline && isRelayWorkIntent(text)) return 'relay';
+
+  // 3) URL 포함 입력: 규칙 즉시 URL 조회가 있으면 규칙으로, 없으면 외부 API(설정 시) 또는 다음 라우트로
+  const hasUrl = hasExternalUrl(text);
+  if (hasUrl && ctx.hasRulesUrlLookup) return 'rules';
+  if (ctx.apiConfigured) return 'api';
+
+  // 4) 로컬 LLM: 사용자가 명시적으로 활성화한 경우에만 자동 선택(미연결 에러 방지)
+  if (ctx.localActivated && String(ctx.localUrl || '').trim()) return 'local';
+
+  // 5) 그 외 자연어 질문·분석·대화·설계·요청 → 멀티 에이전트(없으면 호출부 기본값)
+  if (ctx.defaultMode) return ctx.defaultMode;
+  return 'agents';
+}
+
+/**
+ * 현재 선택한 라우터 모드가 자동일 때만 의도 판별을 적용하고,
+ * 수동 모드(rules/agents/relay/local/api)는 그대로 유지합니다.
+ */
+export function resolveRouteMode(currentMode, cleanText, ctx = {}) {
+  if (currentMode === 'auto') {
+    return { mode: classifyAutoMode(cleanText, ctx), autoRouted: true };
+  }
+  return { mode: currentMode, autoRouted: false };
+}

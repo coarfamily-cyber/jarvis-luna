@@ -22,6 +22,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase.js';
+import { resolveRouteMode } from './auto-router.mjs';
 
 /* ================= 127.0.0.1 -> localhost Guard ================= */
 (function normalizeLocalhost() {
@@ -160,6 +161,7 @@ function redactSecrets(text) {
 const GATE_TEXT = { 0: '확실', 1: '주의', 2: '유보' };
 const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: '절차' };
 const ROUTE_TEXT = {
+  auto: '자동',
   rules: '규칙즉시',
   agents: '멀티에이전트',
   relay: '집PC릴레이',
@@ -168,7 +170,9 @@ const ROUTE_TEXT = {
 };
 
 let currentUser = null;
-let currentMode = 'rules';
+let currentMode = 'auto';
+let lastAutoRoute = '';
+const autoRoutedTraces = new Set();
 let memories = [];
 let ontologyItems = [];
 let persistedMessages = [];
@@ -178,7 +182,7 @@ let sessionPreviewMessages = [
     role: 'assistant',
     text:
       'JARVIS LUNA Personal ASI 워크스페이스가 준비되었습니다.\n' +
-      '• 로그인 없이도 /도움말, /상태, /감사 명령을 즉시 체험할 수 있습니다.\n' +
+      '• ✨ 자동 모드가 기본입니다. /도움말·/상태·/감사 명령은 즉시 규칙으로, 집 PC 작업은 릴레이로, 일반 질문·대화는 멀티 에이전트로 자동 판별합니다.\n' +
       '• 오른쪽 [집 PC] 탭에서 페어링 토큰을 발급하면, 포트포워딩 없이 밖에서 폰으로 집 PC를 원격 제어하고 위험 작업은 승인 후 실행할 수 있습니다.',
     gate: 0,
     memTier: 'semantic',
@@ -205,6 +209,8 @@ const sessionConfig = {
   apiModel: 'gemini-2.5-flash',
   apiKey: '',
 };
+// 기본 localUrl은 미리 채워져 있을 뿐, 사용자가 [설정]에서 저장하거나 로컬 호출에 성공한 적이 있을 때만 자동 라우트에 사용
+let localLlmActivated = false;
 
 let activeUnsubs = [];
 
@@ -462,6 +468,7 @@ async function cycleOntologyStatus(item) {
 }
 
 async function saveChatMessage(msg) {
+  if (msg && msg.autoFrom === 'auto' && msg.traceId) autoRoutedTraces.add(msg.traceId);
   if (!auth.currentUser) {
     sessionPreviewMessages.push({
       id: 'tmp-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
@@ -659,6 +666,7 @@ async function handleRuleCommand(cleanText, traceId) {
         '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (배포 전 자가점검)',
         '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론',
         '• /오픈스카이 · /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
+        '• ✨ 자동 모드(기본): /명령·기억 저장은 규칙 즉시, 집 PC 작업은 릴레이(온라인 시), 자연어 질문·대화는 멀티 에이전트로 자동 라우팅',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
@@ -1175,111 +1183,174 @@ async function runHomePcRelayTurn(cleanText, traceId) {
   }
 }
 
-async function routeMessage(cleanText, traceId) {
-  if (cleanText.startsWith('/') || currentMode === 'rules') {
-    return handleRuleCommand(cleanText, traceId);
-  }
+function hasOnlineRelayNode() {
+  return relayNodes.some((n) => isNodeOnline(n));
+}
 
-  if (currentMode === 'agents') {
-    return runMultiAgentOrchestrator(cleanText, traceId);
-  }
+function pickOnlineRelayNodeId() {
+  const current = relayNodes.find((n) => n.id === selectedRelayNodeId);
+  if (current && isNodeOnline(current)) return current.id;
+  const online = relayNodes.find((n) => isNodeOnline(n));
+  return online ? online.id : '';
+}
 
-  if (currentMode === 'relay') {
-    return runHomePcRelayTurn(cleanText, traceId);
-  }
+function isLocalLlmAutoEligible() {
+  return localLlmActivated && !!(sessionConfig.localUrl || '').trim();
+}
 
-  if (currentMode === 'local') {
+// ✨ 자동 모드: 채팅 입력 의도를 판별해 실제 라우트(rules/relay/api/local/agents)를 고릅니다.
+function classifyAutoMode(cleanText) {
+  const apiConfigured = !!(sessionConfig.apiUrl || '').trim() && !!(sessionConfig.apiKey || '').trim();
+  const resolved = resolveRouteMode('auto', cleanText, {
+    relayOnline: hasOnlineRelayNode(),
+    apiConfigured,
+    localActivated: isLocalLlmAutoEligible(),
+    localUrl: (sessionConfig.localUrl || '').trim(),
+    hasRulesUrlLookup: false,
+  });
+  return resolved.mode;
+}
+
+async function routeMessage(cleanText, traceId, presetAutoMode) {
+  const autoRouted = currentMode === 'auto';
+  const resolved = autoRouted
+    ? { mode: presetAutoMode || classifyAutoMode(cleanText), autoRouted: true }
+    : resolveRouteMode(currentMode, cleanText, {});
+  const effectiveMode = resolved.mode;
+  let reply;
+
+  if (cleanText.startsWith('/') || effectiveMode === 'rules') {
+    reply = await handleRuleCommand(cleanText, traceId);
+  } else if (effectiveMode === 'agents') {
+    reply = await runMultiAgentOrchestrator(cleanText, traceId);
+  } else if (effectiveMode === 'relay') {
+    const onlineId = pickOnlineRelayNodeId();
+    if (onlineId) {
+      selectedRelayNodeId = onlineId;
+      reply = await runHomePcRelayTurn(cleanText, traceId);
+    } else if (autoRouted) {
+      // 자동 라우팅 중 오프라인으로 바뀐 경우 안전하게 멀티 에이전트로 폴백
+      reply = await runMultiAgentOrchestrator(cleanText, traceId);
+    } else {
+      reply = await runHomePcRelayTurn(cleanText, traceId);
+    }
+  } else if (effectiveMode === 'local') {
     const url = (sessionConfig.localUrl || '').trim();
     const model = (sessionConfig.localModel || 'qwen2.5:7b').trim();
     if (!url) {
-      return {
-        text: '로컬 LLM 엔드포인트가 비어 있습니다. [설정] 탭에서 Ollama/vLLM URL을 입력해 주세요.',
-        gate: 1,
-        memTier: 'procedural',
-        route: 'local',
-      };
+      if (autoRouted) {
+        reply = await runMultiAgentOrchestrator(cleanText, traceId);
+      } else {
+        reply = {
+          text: '로컬 LLM 엔드포인트가 비어 있습니다. [설정] 탭에서 Ollama/vLLM URL을 입력해 주세요.',
+          gate: 1,
+          memTier: 'procedural',
+          route: 'local',
+        };
+      }
+    } else if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+      if (autoRouted) {
+        const fallback = await runMultiAgentOrchestrator(cleanText, traceId);
+        fallback.text = '[로컬 LLM 연결 불가(HTTPS 혼합 콘텐츠) → 멀티 에이전트 자동 폴백]\n' + fallback.text;
+        reply = fallback;
+      } else {
+        reply = {
+          text: 'HTTPS 환경에서는 혼합 콘텐츠 정책으로 HTTP 로컬 서버 직접 호출이 차단됩니다. 로컬 브릿지(HTTPS) 또는 [멀티 에이전트] 모드를 사용해 주세요.',
+          gate: 1,
+          memTier: 'procedural',
+          route: 'local',
+        };
+      }
+    } else {
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 정확한 한국어로 답하세요.' },
+              { role: 'user', content: cleanText },
+            ],
+            temperature: 0.3,
+          }),
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const text =
+          (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+          '응답 본문이 비어 있습니다.';
+        localLlmActivated = true;
+        reply = { text: String(text), gate: 0, memTier: 'episodic', route: 'local' };
+      } catch (err) {
+        if (autoRouted) {
+          // 자동 선택된 로컬 LLM 연결 실패 → 멀티 에이전트로 안전 폴백(다음 자동 메시지에서도 로컬 재선택 방지)
+          localLlmActivated = false;
+          const fallback = await runMultiAgentOrchestrator(cleanText, traceId);
+          fallback.text = `[로컬 LLM 연결 실패 → 멀티 에이전트 자동 폴백: ${err.message}]\n` + fallback.text;
+          reply = fallback;
+        } else {
+          reply = {
+            text: `로컬 LLM 연결 실패(${err.message}). OLLAMA_ORIGINS="*" ollama serve 실행 여부와 CORS 설정을 확인해 주세요.`,
+            gate: 2,
+            memTier: 'procedural',
+            route: 'local',
+          };
+        }
+      }
     }
-    if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
-      return {
-        text: 'HTTPS 환경에서는 혼합 콘텐츠 정책으로 HTTP 로컬 서버 직접 호출이 차단됩니다. 로컬 브릿지(HTTPS) 또는 [멀티 에이전트] 모드를 사용해 주세요.',
-        gate: 1,
-        memTier: 'procedural',
-        route: 'local',
-      };
-    }
-    try {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 정확한 한국어로 답하세요.' },
-            { role: 'user', content: cleanText },
-          ],
-          temperature: 0.3,
-        }),
-      });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const data = await resp.json();
-      const reply =
-        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
-        '응답 본문이 비어 있습니다.';
-      return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local' };
-    } catch (err) {
-      return {
-        text: `로컬 LLM 연결 실패(${err.message}). OLLAMA_ORIGINS="*" ollama serve 실행 여부와 CORS 설정을 확인해 주세요.`,
-        gate: 2,
-        memTier: 'procedural',
-        route: 'local',
-      };
-    }
-  }
-
-  if (currentMode === 'api') {
+  } else if (effectiveMode === 'api') {
     const url = (sessionConfig.apiUrl || '').trim();
     const key = (sessionConfig.apiKey || '').trim();
     const model = (sessionConfig.apiModel || 'gemini-2.5-flash').trim();
     if (!url || !key) {
-      return {
+      reply = {
         text: '외부 API 엔드포인트와 키를 [설정] 탭에 입력하거나, [멀티 에이전트] / [규칙 즉시] 모드를 사용해 주세요.',
         gate: 1,
         memTier: 'procedural',
         route: 'api',
       };
+    } else {
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + key,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 실용적인 한국어로 답하세요.' },
+              { role: 'user', content: cleanText },
+            ],
+          }),
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const text =
+          (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+          '응답 본문이 비어 있습니다.';
+        reply = { text: String(text), gate: 0, memTier: 'episodic', route: 'api' };
+      } catch (err) {
+        reply = {
+          text: `외부 API 요청 실패(${err.message}). 엔드포인트·키·CORS 정책을 확인하세요.`,
+          gate: 2,
+          memTier: 'procedural',
+          route: 'api',
+        };
+      }
     }
-    try {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + key,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: '당신은 JARVIS LUNA Personal ASI 어시스턴트입니다. 간결하고 실용적인 한국어로 답하세요.' },
-            { role: 'user', content: cleanText },
-          ],
-        }),
-      });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const data = await resp.json();
-      const reply =
-        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
-        '응답 본문이 비어 있습니다.';
-      return { text: String(reply), gate: 0, memTier: 'episodic', route: 'api' };
-    } catch (err) {
-      return {
-        text: `외부 API 요청 실패(${err.message}). 엔드포인트·키·CORS 정책을 확인하세요.`,
-        gate: 2,
-        memTier: 'procedural',
-        route: 'api',
-      };
-    }
+  } else {
+    reply = await handleRuleCommand(cleanText, traceId);
   }
 
-  return handleRuleCommand(cleanText, traceId);
+  if (autoRouted) {
+    reply.autoFrom = 'auto';
+    lastAutoRoute = reply.route || effectiveMode;
+    updateModeButtons();
+  }
+  return reply;
 }
 
 /* ================= Safe DOM Renderers (Zero innerHTML) ================= */
@@ -1308,7 +1379,9 @@ function buildMessageEl(msg) {
     chips.appendChild(el('span', 'asi-chip mem-' + msg.memTier, MEM_TEXT[msg.memTier] || '에피소드'));
   }
   if (msg.route) {
-    chips.appendChild(el('span', 'asi-chip route', ROUTE_TEXT[msg.route] || msg.route));
+    const routeLabel = ROUTE_TEXT[msg.route] || msg.route;
+    const autoRouted = msg.autoFrom === 'auto' || (msg.traceId && autoRoutedTraces.has(msg.traceId));
+    chips.appendChild(el('span', 'asi-chip route', autoRouted ? '자동→' + routeLabel : routeLabel));
   }
   if (msg.traceId) {
     chips.appendChild(el('span', 'asi-chip trace', msg.traceId));
@@ -1785,13 +1858,16 @@ function updateModeButtons() {
     btn.setAttribute('aria-pressed', btn.dataset.mode === currentMode ? 'true' : 'false');
   });
   const hints = {
+    auto: lastAutoRoute
+      ? `모드: ✨ 자동 의도 라우팅 (방금 선택 → ${ROUTE_TEXT[lastAutoRoute] || lastAutoRoute})`
+      : '모드: ✨ 자동 의도 라우팅 (명령=규칙 · 작업=릴레이/API/로컬 · 대화=멀티에이전트)',
     rules: '모드: 규칙 즉시 (<5ms, API 키 없이 즉시 동작)',
     agents: '모드: 멀티 에이전트 자율 루프 (Shield → RAG → MoE → Reasoner → Critic)',
     relay: '모드: 집 PC 아웃바운드 릴레이 (포트포워딩 없음 · 위험 작업 모바일 승인 후 실행)',
     local: `모드: 로컬 오픈소스 LLM (${sessionConfig.localModel || 'qwen2.5:7b'})`,
     api: `모드: 외부 API (${sessionConfig.apiKey ? '세션 키 활성' : '설정 탭에서 입력'})`,
   };
-  document.getElementById('asi-route-hint').textContent = hints[currentMode];
+  document.getElementById('asi-route-hint').textContent = hints[currentMode] || hints.auto;
 }
 
 function switchTab(tabName) {
@@ -1837,12 +1913,15 @@ async function submitText(raw, forcedMode) {
     });
   }
 
+  const autoRouted = currentMode === 'auto';
+  const autoMode = autoRouted ? classifyAutoMode(sanitized.clean) : '';
+
   await saveChatMessage({
     role: 'user',
     text: sanitized.clean || '[정화 후 빈 입력]',
     gate: 0,
     memTier: 'episodic',
-    route: currentMode,
+    route: autoMode || currentMode,
     traceId,
     shield: sanitized.flagged ? `${sanitized.hits.length}건` : '',
     createdAt: new Date().toISOString(),
@@ -1853,7 +1932,7 @@ async function submitText(raw, forcedMode) {
   document.getElementById('asi-live-text').textContent = 'THINKING';
 
   try {
-    const reply = await routeMessage(sanitized.clean, traceId);
+    const reply = await routeMessage(sanitized.clean, traceId, autoMode || null);
     const guarded = redactSecrets(reply.text);
     if (guarded.redacted > 0) {
       recordShieldLog('output_leak_guard', [`redacted:${guarded.redacted}`]);
@@ -1864,6 +1943,7 @@ async function submitText(raw, forcedMode) {
       gate: guarded.redacted > 0 ? 2 : reply.gate,
       memTier: reply.memTier,
       route: reply.route,
+      autoFrom: reply.autoFrom || '',
       traceId,
       shield: guarded.redacted > 0 ? `시크릿차단:${guarded.redacted}` : '',
       createdAt: new Date().toISOString(),
@@ -1912,7 +1992,7 @@ document.querySelectorAll('.asi-mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     currentMode = btn.dataset.mode;
     updateModeButtons();
-    toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+    toast(currentMode === 'auto' ? '라우터 전환: ✨ 자동 (입력 의도를 자동 판별합니다)' : '라우터 전환: ' + ROUTE_TEXT[currentMode]);
   });
 });
 
@@ -2106,6 +2186,8 @@ document.getElementById('btn-save-cfg').addEventListener('click', () => {
   sessionConfig.apiUrl = document.getElementById('cfg-api-url').value.trim();
   sessionConfig.apiModel = document.getElementById('cfg-api-model').value.trim() || 'gemini-2.5-flash';
   sessionConfig.apiKey = document.getElementById('cfg-api-key').value.trim();
+  // [설정]에서 로컬 URL을 저장한 경우에만 자동 라우터가 로컬 LLM을 후보로 사용
+  localLlmActivated = !!(sessionConfig.localUrl || '').trim();
   updateModeButtons();
   toast('하이브리드 라우터 설정을 현재 세션에 적용했습니다.');
 });

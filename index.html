@@ -370,7 +370,8 @@ body::before{
     <div class="asi-toolbar">
       <div class="asi-router-group" role="group" aria-label="두뇌 라우터 선택">
         <span class="asi-router-label">라우터</span>
-        <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="true">규칙 즉시</button>
+        <button type="button" class="asi-mode-btn" data-mode="auto" aria-pressed="true">✨ 자동</button>
+        <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="false">규칙 즉시</button>
         <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 서버(127.0.0.1)</button>
         <button type="button" class="asi-mode-btn" data-mode="api" aria-pressed="false">API 연동(설정)</button>
       </div>
@@ -401,7 +402,7 @@ body::before{
         <button type="submit" class="asi-send" id="asi-send">전송</button>
       </div>
       <div class="asi-hint">
-        <span id="asi-route-hint">모드: 규칙 즉시 (&lt;5ms, API 키 불필요)</span>
+        <span id="asi-route-hint">모드: ✨ 자동 의도 라우팅 (명령·URL=규칙 · 설정 시 API·로컬 자동 선택)</span>
         <span>Blue-Team 침투탐지 · 패치검증 · 격리·킬스위치 · 보안 하네스 · WSP · OpenSky 활성</span>
       </div>
     </form>
@@ -769,8 +770,15 @@ body::before{
   let chatHistory = safeGet(KEYS.history, []);
   if(!Array.isArray(chatHistory)) chatHistory = [];
   let appConfig = safeGet(KEYS.config, { localUrl: '', localModel: 'qwen2.5:0.5b', apiUrl: '', apiModel: '', apiKey: '' });
-  let currentMode = safeGet(KEYS.mode, 'rules');
-  if(['rules','local','api'].indexOf(currentMode) === -1) currentMode = 'rules';
+  const MODE_AUTO_MIGRATION_KEY = 'jarvis_asi_v1_mode_auto_migrated';
+  let currentMode = safeGet(KEYS.mode, 'auto');
+  if(['auto','rules','local','api'].indexOf(currentMode) === -1) currentMode = 'auto';
+  if(!safeGet(MODE_AUTO_MIGRATION_KEY, false)){
+    // ✨ 자동 라우터 도입 1회성 마이그레이션: 기존에 저장된 수동 기본값(rules 등)을 자동으로 전환
+    currentMode = 'auto';
+    safeSet(KEYS.mode, currentMode);
+    safeSet(MODE_AUTO_MIGRATION_KEY, true);
+  }
   let traceChain = safeGet('jarvis_asi_v2_trace_chain', []);
   if(!Array.isArray(traceChain)) traceChain = [];
   let tombstones = safeGet('jarvis_asi_v2_tombstones', {});
@@ -781,6 +789,7 @@ body::before{
   // Auto safety fallback: never stay stuck on an api/local mode that has no configuration
   function isModeConfigured(mode){
     const cfg = appConfig || {};
+    if(mode === 'auto') return true;
     if(mode === 'local') return !!(cfg.localUrl || '').trim();
     if(mode === 'api') return !!(cfg.apiUrl || '').trim() && !!(cfg.apiKey || '').trim();
     return true;
@@ -1077,7 +1086,7 @@ body::before{
   /* ================= Layer 2: 3-Tier Brain Router ================= */
   const GATE_TEXT = { 0: '확실', 1: '주의', 2: '유보' };
   const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: '절차' };
-  const ROUTE_TEXT = { rules: '규칙즉시', local: '로컬LLM', api: 'API연동' };
+  const ROUTE_TEXT = { auto: '자동', rules: '규칙즉시', local: '로컬LLM', api: 'API연동' };
 
   function isLoopbackHttpUrl(url){
     try{
@@ -1094,6 +1103,37 @@ body::before{
     // Chrome Local Network Access: loopback 요청임을 명시해 혼합 콘텐츠 예외를 적용받는다 (미지원 브라우저는 무시)
     if(isLoopbackHttpUrl(url)) opts.targetAddressSpace = 'loopback';
     return opts;
+  }
+
+  /* ================= ✨ Auto Intent Router (default) ================= */
+  function isAutoRuleCommand(cleanText){
+    const t = String(cleanText || '').trim();
+    if(!t) return false;
+    if(t.charAt(0) === '/') return true;
+    if(/^(?:기억해줘|기억해|메모해줘|규칙\s*기억|절차\s*기억)(?:\s|$)/.test(t)) return true;
+    if(isLocalConnectQuery(t)) return true;
+    return false;
+  }
+
+  function isUrlLookupText(cleanText){
+    const t = String(cleanText || '');
+    return /https?:\/\/[^\s]+/i.test(t) || /\b(?:youtu\.be|youtube\.com|github\.com)\/[\w.#?=&%-]+/i.test(t);
+  }
+
+  // ✨ 자동 모드: 정적 페이지에서 가능한 라우트(rules/local/api)를 의도에 맞게 선택
+  //  - /명령·기억 저장·로컬 연결 점검·YouTube/GitHub URL → 규칙 즉시(실시간 URL 조회 포함)
+  //  - 외부 API(주소+키) 설정됨 → API 연동
+  //  - 로컬 서버 URL 설정됨 → 로컬 LLM
+  //  - 그 외 → 규칙 즉시(의도 분류 자유대화 + 3계층 RAG)
+  function classifyAutoMode(cleanText){
+    const t = String(cleanText == null ? '' : cleanText).trim();
+    if(!t) return 'rules';
+    if(isAutoRuleCommand(t)) return 'rules';
+    if(isUrlLookupText(t)) return 'rules';
+    const cfg = appConfig || {};
+    if((cfg.apiUrl || '').trim() && (cfg.apiKey || '').trim()) return 'api';
+    if((cfg.localUrl || '').trim()) return 'local';
+    return 'rules';
   }
 
   function extractYouTubeId(url){
@@ -2408,12 +2448,14 @@ body::before{
   }
 
   function fallbackToRuleMode(cleanText, traceId, notice){
-    if(currentMode !== 'rules'){
+    const keepAuto = currentMode === 'auto';
+    if(currentMode !== 'rules' && !keepAuto){
       currentMode = 'rules';
       safeSet(KEYS.mode, currentMode);
       updateModeButtons();
     }
     const result = handleRuleCommand(cleanText, traceId);
+    if(keepAuto) result.auto = true;
     if(notice){
       result.text = notice + '\n\n' + result.text;
     }
@@ -2423,21 +2465,34 @@ body::before{
   async function routeMessage(cleanText, traceId){
     // Local connectivity status question (e.g. "로컬연결되었지", "/연결"): answer from any router mode before dispatch
     if(isLocalConnectQuery(cleanText)){
-      return checkLocalConnection(traceId);
+      const conn = await checkLocalConnection(traceId);
+      if(currentMode === 'auto'){
+        if(!conn.route || conn.route === 'auto') conn.route = 'rules';
+        conn.auto = true;
+      }
+      return conn;
     }
+
+    const autoRouted = currentMode === 'auto';
+    const effectiveMode = autoRouted ? classifyAutoMode(cleanText) : currentMode;
 
     // Deterministic slash/instant commands always run in <5ms regardless of mode
-    if(cleanText.charAt(0) === '/' || currentMode === 'rules'){
-      return handleRuleCommand(cleanText, traceId);
+    if(cleanText.charAt(0) === '/' || effectiveMode === 'rules'){
+      const result = await handleRuleCommand(cleanText, traceId);
+      if(autoRouted) result.auto = true;
+      return result;
     }
 
-    if(currentMode === 'local'){
+    if(effectiveMode === 'local'){
       const url = (appConfig.localUrl || '').trim();
       const model = (appConfig.localModel || 'qwen2.5:0.5b').trim();
       if(!url){
         return fallbackToRuleMode(cleanText, traceId, '로컬 서버 URL 미설정이라 [규칙 즉시]로 처리했어요.');
       }
       if(window.location.protocol === 'https:' && /^http:\/\//i.test(url) && !isLoopbackHttpUrl(url)){
+        if(autoRouted){
+          return fallbackToRuleMode(cleanText, traceId, '로컬 서버가 HTTPS 혼합 콘텐츠 정책으로 연결 불가라 [규칙 즉시]로 처리했어요.');
+        }
         return {
           text: 'HTTPS 환경에서는 브라우저 혼합 콘텐츠 정책으로 외부 HTTP 로컬 서버에 직접 연결할 수 없습니다. 127.0.0.1/localhost 루프백 주소를 사용하거나 로컬 파일(file://)로 열거나 HTTPS 프록시를 사용해 주세요. [규칙 즉시] 모드는 바로 동작합니다.',
           gate: 1, memTier: 'procedural', route: 'local'
@@ -2459,8 +2514,11 @@ body::before{
         if(!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '응답 본문이 비어 있습니다.';
-        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local' };
+        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local', auto: autoRouted };
       }catch(err){
+        if(autoRouted){
+          return fallbackToRuleMode(cleanText, traceId, '로컬 서버 연결 실패(' + err.message + ') — 자동으로 [규칙 즉시]로 처리했어요.');
+        }
         return {
           text: '로컬 서버 연결 실패(' + err.message + '). 서버 실행 여부와 주소(127.0.0.1/localhost), CORS(Access-Control-Allow-Origin) 허용을 확인하세요. HTTPS 페이지에서 브라우저가 "로컬 네트워크 접근" 권한을 물으면 [허용]을 눌러야 합니다. 규칙 즉시 모드로 전환하거나 "/연결"로 상태를 점검할 수 있습니다.',
           gate: 2, memTier: 'procedural', route: 'local'
@@ -2468,7 +2526,7 @@ body::before{
       }
     }
 
-    if(currentMode === 'api'){
+    if(effectiveMode === 'api'){
       const url = (appConfig.apiUrl || '').trim();
       const key = (appConfig.apiKey || '').trim();
       const model = (appConfig.apiModel || '').trim();
@@ -2493,8 +2551,11 @@ body::before{
         if(!resp.ok) throw new Error('HTTP ' + resp.status);
         const data = await resp.json();
         const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '응답 본문이 비어 있습니다.';
-        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'api' };
+        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'api', auto: autoRouted };
       }catch(err){
+        if(autoRouted){
+          return fallbackToRuleMode(cleanText, traceId, 'API 요청 실패(' + err.message + ') — 자동으로 [규칙 즉시]로 처리했어요.');
+        }
         return {
           text: 'API 요청 실패(' + err.message + '). 엔드포인트·키·CORS 정책을 확인하세요.',
           gate: 2, memTier: 'procedural', route: 'api'
@@ -2502,7 +2563,9 @@ body::before{
       }
     }
 
-    return handleRuleCommand(cleanText, traceId);
+    const fallback = await handleRuleCommand(cleanText, traceId);
+    if(autoRouted) fallback.auto = true;
+    return fallback;
   }
 
   /* ================= Safe DOM Renderers (Zero innerHTML) ================= */
@@ -2612,7 +2675,8 @@ body::before{
         chips.appendChild(el('span', 'asi-chip mem-' + msg.meta.memTier, MEM_TEXT[msg.meta.memTier] || '에피소드'));
       }
       if(msg.meta.route){
-        chips.appendChild(el('span', 'asi-chip route', ROUTE_TEXT[msg.meta.route] || msg.meta.route));
+        const routeLabel = ROUTE_TEXT[msg.meta.route] || msg.meta.route;
+        chips.appendChild(el('span', 'asi-chip route', (msg.meta.auto === true ? '자동→' : '') + routeLabel));
       }
       if(msg.meta.traceId){
         chips.appendChild(el('span', 'asi-chip trace', msg.meta.traceId));
@@ -2783,6 +2847,7 @@ body::before{
       btn.setAttribute('aria-pressed', btn.dataset.mode === currentMode ? 'true' : 'false');
     });
     const hints = {
+      auto: '모드: ✨ 자동 의도 라우팅 (명령·URL=규칙 · 설정 시 API·로컬 자동 선택)',
       rules: '모드: 규칙 즉시 (<5ms, API 키 불필요)',
       local: '모드: 로컬 서버 (' + ((appConfig.localUrl || '').trim() ? (appConfig.localModel || 'qwen2.5:0.5b') : 'URL 미설정') + ')',
       api: '모드: API 연동 (' + ((appConfig.apiUrl || '').trim() && appConfig.apiKey ? '브라우저 키 등록됨' : '키·주소 미설정') + ')'
@@ -2843,18 +2908,20 @@ body::before{
     const crit = critiqueReply(sanitized.clean, reply, sanitized.flagged);
     const span = appendTraceSpan(traceId, 'chat:' + (reply.route || 'rules'), sanitized.clean.slice(0, 60));
 
+    const assistantMeta = {
+      gate: reply.gate,
+      memTier: reply.memTier,
+      route: reply.route,
+      traceId: traceId,
+      confidence: crit.confidence,
+      spanHash: span.spanHash
+    };
+    if(reply.auto) assistantMeta.auto = true;
     const assistantMsg = {
       role: 'assistant',
       time: nowTime(),
       text: crit.safeText,
-      meta: {
-        gate: reply.gate,
-        memTier: reply.memTier,
-        route: reply.route,
-        traceId: traceId,
-        confidence: crit.confidence,
-        spanHash: span.spanHash
-      }
+      meta: assistantMeta
     };
     if(Array.isArray(reply.links)) assistantMsg.links = reply.links;
     if(Array.isArray(reply.actions)) assistantMsg.actions = reply.actions;
@@ -2967,7 +3034,7 @@ body::before{
         }
         toast('라우터 전환: ' + ROUTE_TEXT[currentMode] + ' — ' + (needLocalUrl ? '로컬 서버 URL' : 'API 엔드포인트·키') + '가 비어 있어 [설정] 탭을 열었습니다.');
       } else {
-        toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+        toast(currentMode === 'auto' ? '라우터 전환: ✨ 자동 (의도에 맞춰 자동 선택)' : '라우터 전환: ' + ROUTE_TEXT[currentMode]);
       }
     });
   });
@@ -3226,6 +3293,9 @@ body::before{
   // Read-only programmatic verification interface
   window.jarvisAsiV22 = {
     version: ASI_ENGINE_VERSION,
+    classifyAutoMode: classifyAutoMode,
+    getCurrentMode: function(){ return currentMode; },
+    routeMessage: routeMessage,
     selfAudit: selfAudit,
     sanitizeInput: sanitizeInput,
     redactSecrets: redactSecrets,

@@ -31,7 +31,8 @@
       <div class="asi-toolbar">
         <div class="asi-router-group" role="group" aria-label="두뇌 라우터 선택">
           <span class="asi-router-label">라우터</span>
-          <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="true">규칙 즉시</button>
+          <button type="button" class="asi-mode-btn" data-mode="auto" aria-pressed="true">✨ 자동</button>
+          <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="false">규칙 즉시</button>
           <button type="button" class="asi-mode-btn" data-mode="agents" aria-pressed="false">멀티 에이전트</button>
           <button type="button" class="asi-mode-btn" data-mode="relay" aria-pressed="false">집 PC 릴레이</button>
           <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 LLM</button>
@@ -64,7 +65,7 @@
           <button type="submit" class="asi-send" id="asi-send">전송</button>
         </div>
         <div class="asi-hint">
-          <span id="asi-route-hint">모드: 규칙 즉시 (&lt;5ms, 로그인·키 없이 즉시 동작)</span>
+          <span id="asi-route-hint">모드: ✨ 자동 의도 라우팅 (명령=규칙 · 작업=릴레이/API/로컬 · 대화=멀티에이전트)</span>
           <span id="asi-sync-hint">저장 시 Google 로그인으로 개인 계정에 영구 동기화됩니다</span>
         </div>
       </form>
