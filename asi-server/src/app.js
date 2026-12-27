@@ -652,8 +652,9 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.3 명령어 (<5ms 즉시 처리):',
-        '• /진화 — 실시간 ASI v2.3 엔진·MoE·V35 쉴드 자가점검 상태 조회',
+        'JARVIS LUNA Personal ASI v2.4 명령어 (<5ms 즉시 처리):',
+        '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
+        '• /진화 — 실시간 ASI v2.4 엔진·MoE·V35 쉴드 자가점검 상태 조회',
         '• /목표 <내용> — 4단계 자율 목표 분해 + 서버 트레이스 영구 저장',
         '• /도움말 — 명령어 및 하이브리드 라우터 안내',
         '• /상태 — 활성 라우터, 3계층 기억, 온톨로지, MoE 요약',
@@ -661,7 +662,25 @@ async function handleRuleCommand(cleanText, traceId) {
         '• /감사 — selfAudit() 10개 보안·회귀 검증 즉시 실행',
         '• /초기화 — 대화 내역 초기화 (승인 모달 필요)',
         '• "기억해줘 <내용>" / "규칙 기억 <내용>" — 3계층 기억 영구 저장',
-        '• 상단 [멀티 에이전트] 선택 시 5단계 자율 추론(Shield→RAG→MoE→Reasoner→Critic) + FNV-1a 체인 실행',
+        '• 상단 [집 PC 릴레이]에서 "오픈스카이 ..." 입력 시 승인 게이트 후 데스크톱 자동화 실행 (Esc×2 비상정지)',
+      ].join('\n'),
+      gate: 0,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  if (t === '/오픈스카이' || lower === '/opensky' || t === '/스카이다이브') {
+    switchTab('relay');
+    return {
+      text: [
+        '[OpenSky · Skydive 오픈소스 데스크톱 브릿지 · ASI v2.4]',
+        '• 기준 영상: 원리팩토리 "스카이다이브가 탐나서 OpenSky를 통째로 뜯어고쳤습니다" (youtu.be/yWMqV04XtGE)',
+        '• 오픈소스 저장소: https://github.com/saadkamal/opensky (macOS·Windows·Linux 무료 · Ollama/Whisper 로컬 지원)',
+        '• 지금 바로 쓰는 방법:',
+        '  1) 입력창 왼쪽 🎤 버튼으로 한국어 음성 명령 입력 (비상정지: Esc 키 2회 연타)',
+        '  2) 상단 라우터를 [집 PC 릴레이]로 바꾸고 "오픈스카이 설치 상태 확인해줘" 또는 "오픈스카이로 브라우저 열고 ..." 전송',
+        '  3) 모든 마우스·키보드·워크플로우 실행(opensky_run / opensky_workflow)은 [집 PC] 탭 모바일 승인 후에만 shell=False로 실행됩니다.',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
@@ -1969,6 +1988,76 @@ document.getElementById('btn-copy-relay-cmd').addEventListener('click', () => {
 setInterval(() => {
   if (relayNodes.length) renderRelayPane();
 }, 10000);
+
+// OpenSky-style Voice Command (Web Speech API) + Esc x2 Emergency Stop
+let activeSpeechRec = null;
+let lastEscMs = 0;
+const voiceBtn = document.getElementById('btn-voice-cmd');
+if (voiceBtn) {
+  voiceBtn.addEventListener('click', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      toast('이 브라우저는 Web Speech 음성 인식을 지원하지 않습니다. 텍스트로 입력해 주세요.');
+      return;
+    }
+    if (activeSpeechRec) {
+      try {
+        activeSpeechRec.stop();
+      } catch (_) {}
+      activeSpeechRec = null;
+      voiceBtn.textContent = '🎤';
+      toast('음성 인식을 중지했습니다.');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'ko-KR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    activeSpeechRec = rec;
+    voiceBtn.textContent = '🔴';
+    toast('음성 듣는 중... (Esc 키 2회 연타 시 즉시 비상정지)');
+    rec.onresult = (ev) => {
+      const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+      if (spoken && inputEl) {
+        inputEl.value = spoken.trim();
+        inputEl.focus();
+        toast('음성 인식 완료: ' + spoken.trim().slice(0, 40));
+      }
+    };
+    rec.onerror = () => {
+      toast('음성 입력 권한 또는 마이크 상태를 확인해 주세요.');
+    };
+    rec.onend = () => {
+      activeSpeechRec = null;
+      voiceBtn.textContent = '🎤';
+    };
+    try {
+      rec.start();
+    } catch (_) {
+      activeSpeechRec = null;
+      voiceBtn.textContent = '🎤';
+    }
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const now = Date.now();
+  if (now - lastEscMs < 900) {
+    lastEscMs = 0;
+    if (activeSpeechRec) {
+      try {
+        activeSpeechRec.stop();
+      } catch (_) {}
+      activeSpeechRec = null;
+      if (voiceBtn) voiceBtn.textContent = '🎤';
+    }
+    closeResetModal();
+    toast('🛑 비상정지(Esc×2): 활성 음성·대화 대기를 즉시 중단했습니다.');
+  } else {
+    lastEscMs = now;
+  }
+});
 
 updateModeButtons();
 renderAll();

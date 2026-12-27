@@ -25,6 +25,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -40,6 +41,7 @@ SECRET_NAME_RE = re.compile(
     re.I,
 )
 SAFE_NOTE_RE = re.compile(r"^[a-zA-Z0-9._-]{1,80}\.md$")
+UNSAFE_DESKTOP_RE = re.compile(r"[\x00-\x1f\x7f]|&&|\|\||;|\$\(|`")
 MAX_OUTPUT_CHARS = 5000
 
 
@@ -54,6 +56,9 @@ class SandboxActuator:
         "run_tests",
         "write_note",
         "local_llm",
+        "opensky_status",
+        "opensky_run",
+        "opensky_workflow",
     ]
 
     def __init__(self, workspace_root: Path, local_router: Optional[HybridLLMRouter] = None) -> None:
@@ -187,6 +192,84 @@ class SandboxActuator:
                 prompt = str(params.get("prompt", "")).strip()
                 res = self.local_router.chat(prompt, mode="local")
                 return bool(res.get("ok")), str(res.get("reply") or res.get("error") or "")[:MAX_OUTPUT_CHARS]
+
+            if tool == "opensky_status":
+                opensky_bin = shutil.which("opensky")
+                ollama_bin = shutil.which("ollama")
+                whisper_bin = shutil.which("whisper")
+                lines = [
+                    "[OpenSky Desktop Bridge 상태]",
+                    f"• 플랫폼: {platform.system()} {platform.release()}",
+                    f"• opensky CLI: {opensky_bin or '미설치 (https://github.com/saadkamal/opensky)'}",
+                    f"• ollama 로컬 비전/LLM: {ollama_bin or '미설치 (https://ollama.com)'}",
+                    f"• whisper 오프라인 음성: {whisper_bin or '브라우저 Web Speech API 폴백 가능'}",
+                    "• 보안 정책: Ask always 승인 게이트 · shell=False 고정 argv · Esc×2 비상정지",
+                ]
+                return True, "\n".join(lines)[:MAX_OUTPUT_CHARS]
+
+            if tool == "opensky_run":
+                prompt = str(params.get("prompt", "")).strip()[:240]
+                if not prompt:
+                    return False, "OpenSky 실행 명령이 비어 있습니다."
+                if UNSAFE_DESKTOP_RE.search(prompt):
+                    return False, "Sandbox blocked: control characters or shell metacharacters are forbidden in opensky_run."
+                opensky_bin = shutil.which("opensky")
+                if not opensky_bin:
+                    return True, (
+                        "[OpenSky CLI 미설치 안내]\n"
+                        f"• 승인된 데스크톱 작업: {prompt}\n"
+                        "• 집 PC에 OpenSky를 설치하면 이 명령을 바로 실행할 수 있습니다:\n"
+                        "  1) https://github.com/saadkamal/opensky 설치 (macOS/Windows/Linux 무료 오픈소스)\n"
+                        "  2) 로컬 실행: opensky run \"" + prompt + "\""
+                    )[:MAX_OUTPUT_CHARS]
+                proc = subprocess.run(
+                    [opensky_bin, "run", prompt],
+                    cwd=str(self.workspace_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    shell=False,
+                )
+                combined = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+                return proc.returncode == 0, (combined or f"OpenSky 실행 완료: {prompt}")[-MAX_OUTPUT_CHARS:]
+
+            if tool == "opensky_workflow":
+                raw_steps = params.get("steps") or []
+                if not isinstance(raw_steps, list) or not raw_steps:
+                    return False, "실행할 워크플로우 단계가 비어 있습니다."
+                clean_steps: List[str] = []
+                for step in raw_steps[:6]:
+                    s = str(step or "").strip()[:200]
+                    if not s:
+                        continue
+                    if UNSAFE_DESKTOP_RE.search(s):
+                        return False, "Sandbox blocked: unsafe characters in opensky_workflow step."
+                    clean_steps.append(s)
+                if not clean_steps:
+                    return False, "유효한 워크플로우 단계가 없습니다."
+                opensky_bin = shutil.which("opensky")
+                if not opensky_bin:
+                    preview = "\n".join(f"  {i + 1}. {st}" for i, st in enumerate(clean_steps))
+                    return True, (
+                        f"[OpenSky 워크플로우 계획 ({len(clean_steps)}단계 · CLI 설치 대기)]\n"
+                        f"{preview}\n"
+                        "• https://github.com/saadkamal/opensky 설치 후 재실행하면 순차 자동화됩니다."
+                    )[:MAX_OUTPUT_CHARS]
+                logs: List[str] = []
+                for idx, st in enumerate(clean_steps, 1):
+                    proc = subprocess.run(
+                        [opensky_bin, "run", st],
+                        cwd=str(self.workspace_root),
+                        capture_output=True,
+                        text=True,
+                        timeout=25,
+                        shell=False,
+                    )
+                    out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[:400]
+                    logs.append(f"[{idx}/{len(clean_steps)}] {'OK' if proc.returncode == 0 else 'FAIL'} {st} -> {out or 'done'}")
+                    if proc.returncode != 0:
+                        return False, "\n".join(logs)[:MAX_OUTPUT_CHARS]
+                return True, "\n".join(logs)[:MAX_OUTPUT_CHARS]
 
             return False, f"Unsupported sandbox tool: {tool}"
         except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:

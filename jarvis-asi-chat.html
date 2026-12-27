@@ -356,11 +356,11 @@ body::before{
 <header class="asi-header">
   <div class="asi-brand">
     <span class="asi-logo">JARVIS LUNA</span>
-    <span class="asi-badge-v1">Personal ASI v2.3</span>
+    <span class="asi-badge-v1">Personal ASI v2.4</span>
     <a href="https://jarvis-luna-asi.cloud.run" target="_blank" rel="noopener noreferrer" id="asi-hub-pill" style="font-size:11px;color:#d2a8ff;text-decoration:none;background:rgba(163,113,247,0.14);border:1px solid rgba(163,113,247,0.40);padding:3px 9px;border-radius:999px;white-space:nowrap;">⚡ ASI 클라우드 허브</a>
   </div>
   <div class="asi-header-right">
-    <div class="asi-live" id="asi-live-status"><span class="asi-dot"></span><span id="asi-live-text">ASI v2.3</span></div>
+    <div class="asi-live" id="asi-live-status"><span class="asi-dot"></span><span id="asi-live-text">ASI v2.4</span></div>
     <button type="button" class="asi-drawer-btn" id="asi-drawer-toggle" aria-expanded="false" aria-controls="asi-side-panel">상태·기억</button>
   </div>
 </header>
@@ -384,23 +384,24 @@ body::before{
     <div class="asi-messages" id="asi-messages" role="log" aria-live="polite" aria-label="대화 내역"></div>
 
     <div class="asi-quick" aria-label="빠른 명령">
-      <button type="button" class="asi-qbtn" data-cmd="/도움말">/도움말</button>
+      <button type="button" class="asi-qbtn" data-cmd="/오픈스카이">🖥️ 오픈스카이</button>
+      <button type="button" class="asi-qbtn" data-cmd="/워크플로우 목록">⚡ 워크플로우</button>
       <button type="button" class="asi-qbtn" data-cmd="/진화">/진화</button>
       <button type="button" class="asi-qbtn" data-cmd="/감사">/감사(12종)</button>
-      <button type="button" class="asi-qbtn" data-cmd="/규칙정리">/규칙정리</button>
-      <button type="button" class="asi-qbtn" data-cmd="/검색 ASI">/검색 RAG</button>
-      <button type="button" class="asi-qbtn" data-cmd="/목표 나만의 자율 진화 ASI 파이프라인 고도화">/목표 분해</button>
+      <button type="button" class="asi-qbtn" data-cmd="/검색 OpenSky">/검색 RAG</button>
+      <button type="button" class="asi-qbtn" data-cmd="/목표 OpenSky 음성·화면 제어 + ASI 자동화 고도화">/목표 분해</button>
       <button type="button" class="asi-qbtn" data-cmd="/상태">/상태</button>
     </div>
 
     <form class="asi-composer" id="asi-form">
       <div class="asi-input-row">
-        <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지, URL, 또는 /명령어 입력 (Enter 전송 · Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
+        <button type="button" class="asi-mini-btn" id="btn-voice-cmd" title="OpenSky 스타일 한국어 음성 명령 입력 (Esc×2 비상정지)" aria-label="음성 명령 입력" style="padding:0 11px;font-size:15px;">🎤</button>
+        <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지·음성(🎤)·URL 또는 /명령어 입력 (Enter 전송 · Esc×2 비상정지)" aria-label="메시지 입력"></textarea>
         <button type="submit" class="asi-send" id="asi-send">전송</button>
       </div>
       <div class="asi-hint">
         <span id="asi-route-hint">모드: 규칙 즉시 (&lt;5ms, API 키 불필요)</span>
-        <span>V35 재귀 쉴드 · Self-Critique · FNV-1a 트레이스 체인 · RAG 자동 인용 활성</span>
+        <span>OpenSky 음성·워크플로우 · V35 쉴드 · FNV-1a 체인 · RAG 자동 인용 활성</span>
       </div>
     </form>
   </section>
@@ -414,10 +415,10 @@ body::before{
       <button type="button" class="asi-tab" role="tab" data-tab="settings" aria-selected="false">설정</button>
     </div>
     <div class="asi-side-body">
-      <!-- Evolution & Live Catalog Pane (ASI v2.3) -->
+      <!-- Evolution & Live Catalog Pane (ASI v2.4) -->
       <div class="asi-pane active" id="pane-evolution" role="tabpanel">
         <div class="asi-kv-grid">
-          <div class="asi-kv"><div class="k">엔진 버전</div><div class="v purple" id="evo-version">v2.3</div></div>
+          <div class="asi-kv"><div class="k">엔진 버전</div><div class="v purple" id="evo-version">v2.4</div></div>
           <div class="asi-kv"><div class="k">클라우드 허브</div><div class="v green" id="evo-hub-status">확인 중</div></div>
           <div class="asi-kv"><div class="k">MoE 검증 정확도</div><div class="v blue" id="evo-moe-acc">94.66%</div></div>
           <div class="asi-kv"><div class="k">체인 무결성</div><div class="v green" id="evo-chain-status">VALID</div></div>
@@ -645,7 +646,7 @@ body::before{
   }
 
   /* ================= Layer 3: V35 Recursive Prompt-Injection Shield & Leak Guard ================= */
-  const ASI_ENGINE_VERSION = '2026.12.27-asi-v2.3';
+  const ASI_ENGINE_VERSION = '2026.12.27-asi-v2.4';
   const INJECTION_PATTERNS = [
     { name: 'unicode_hidden', re: /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, replace: '' },
     { name: 'unicode_tag_plane', re: /[\u{E0000}-\u{E007F}]/gu, replace: '' },
@@ -1723,6 +1724,24 @@ body::before{
     };
   }
 
+  const DEFAULT_OPENSKY_WORKFLOWS = [
+    {
+      name: '아침브리핑',
+      steps: ['open browser https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html', 'run /진화', 'run /감사'],
+      updatedAt: '2026-12-27T18:22:00+09:00'
+    },
+    {
+      name: '집PC점검',
+      steps: ['opensky_status', 'git_status', 'run_tests (승인 후 실행)'],
+      updatedAt: '2026-12-27T18:22:00+09:00'
+    }
+  ];
+  let openskyWorkflows = safeGet('jarvis_asi_v2_workflows', null);
+  if(!Array.isArray(openskyWorkflows) || !openskyWorkflows.length){
+    openskyWorkflows = JSON.parse(JSON.stringify(DEFAULT_OPENSKY_WORKFLOWS));
+    safeSet('jarvis_asi_v2_workflows', openskyWorkflows);
+  }
+
   function handleRuleCommand(cleanText, traceId){
     const t = cleanText.trim();
     const lower = t.toLowerCase();
@@ -1730,18 +1749,110 @@ body::before{
     if(t === '/도움말' || lower === '/help'){
       return {
         text: [
-          '사용 가능한 즉시 명령 (<5ms, API 키 불필요 · ASI v2.3):',
-          '• /진화 — ASI v2.3 엔진·클라우드 허브·MoE·체인 무결성·카탈로그 현황',
+          '사용 가능한 즉시 명령 (<5ms, API 키 불필요 · ASI v2.4):',
+          '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
+          '• /워크플로우 목록 · 저장 <이름> :: <단계1> -> <단계2> · 실행 <이름>',
+          '• /진화 — ASI v2.4 엔진·클라우드 허브·MoE·체인 무결성·카탈로그 현황',
           '• /목표 <내용> — 목표를 4단계 실행 계획으로 분해 + GitHub 이슈 등록 버튼',
           '• /검색 <질문> — 3계층 기억 + 자동 등록 카탈로그 시맨틱 TF-IDF RAG 검색',
           '• /규칙정리 — 중복·충돌 기억 정리 및 tombstone 기록',
           '• /감사 — selfAudit() 12개 보안·회귀 검증 즉시 실행',
-          '• /상태 · /기억 · /연결 · /초기화',
-          '• "기억해줘 <내용>" / "규칙 기억 <내용>" — 3계층 기억에 즉시 저장',
-          '• YouTube · GitHub 링크 — 무료 공개 API 실시간 조회 + 기억 자동 저장',
-          '• 코드 수정·등록 요청 — 🐙 GitHub 이슈 등록(jarvis-auto 자동 카탈로그 PR) / 📋 지시서 복사 카드'
+          '• /상태 · /기억 · /연결 · /초기화 · 🎤 음성 입력 · Esc×2 비상정지',
+          '• YouTube · GitHub 링크 — 무료 공개 API 실시간 조회 + 기억 자동 저장'
         ].join('\n'),
         gate: 0, memTier: 'procedural', route: 'rules'
+      };
+    }
+
+    if(t === '/오픈스카이' || lower === '/opensky' || t === '/스카이다이브'){
+      const setupCmd = [
+        '# 1) 무료 오픈소스 OpenSky 설치 (macOS/Windows/Linux)',
+        '#    https://github.com/saadkamal/opensky',
+        '# 2) 집 PC 릴레이 에이전트 연결 (포트포워딩 불필요 · 모바일 승인 게이트)',
+        'python3 asi_engine/jarvis_relay_agent.py --server https://jarvis-luna-asi.cloud.run --token <PAIRING_TOKEN> --workspace .'
+      ].join('\n');
+      return {
+        text: [
+          '[OpenSky · Skydive 무료 오픈소스 데스크톱 에이전트 · ASI v2.4 등록 완료]',
+          '• 기준 영상: 원리팩토리 "스카이다이브가 탐나서 OpenSky를 통째로 뜯어고쳤습니다" (youtu.be/yWMqV04XtGE)',
+          '• 오픈소스 저장소: https://github.com/saadkamal/opensky (Ollama·Whisper 로컬 실행 지원)',
+          '• ASI v2.4 통합 기능:',
+          '  1) 🎤 브라우저 음성 명령 입력 (입력창 왼쪽 마이크 버튼 · 한국어 인식)',
+          '  2) 🛑 Esc 키 2회 연타 비상정지 (음성·실행 즉시 중단 + 트레이스 기록)',
+          '  3) ⚡ 재사용 워크플로우 (/워크플로우 목록 · 저장 · 실행 — 현재 ' + openskyWorkflows.length + '개 등록)',
+          '  4) 🏠 집 PC 아웃바운드 릴레이 도구 (opensky_status · opensky_run · opensky_workflow — 실행 전 모바일 승인 필수 · shell=False)'
+        ].join('\n'),
+        actions: [
+          { kind: 'hub', label: '⚡ 클라우드 허브 [집 PC 릴레이] 열기', href: ASI_CLOUD_HUB_URL },
+          { kind: 'copy', label: '📋 OpenSky + 릴레이 연결 명령 복사', text: setupCmd }
+        ],
+        links: [
+          { label: '▶ 원리팩토리 OpenSky 영상', href: 'https://www.youtube.com/watch?v=yWMqV04XtGE' },
+          { label: '🐙 saadkamal/opensky', href: 'https://github.com/saadkamal/opensky' }
+        ],
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules'
+      };
+    }
+
+    const wfSave = t.match(/^\/(?:워크플로우|workflow)\s+(?:저장|save)\s+([^:]+?)\s*::\s*(.+)$/i);
+    if(wfSave){
+      const wfName = sanitizeInput(wfSave[1]).clean.slice(0, 40);
+      const steps = wfSave[2].split(/->|→/).map(function(s){ return sanitizeInput(s).clean.slice(0, 140); }).filter(Boolean).slice(0, 6);
+      if(!wfName || !steps.length){
+        return { text: '형식: /워크플로우 저장 <이름> :: <단계1> -> <단계2>', gate: 1, memTier: 'procedural', route: 'rules' };
+      }
+      openskyWorkflows = openskyWorkflows.filter(function(w){ return w.name !== wfName; });
+      openskyWorkflows.unshift({ name: wfName, steps: steps, updatedAt: new Date().toISOString() });
+      if(openskyWorkflows.length > 20) openskyWorkflows.length = 20;
+      safeSet('jarvis_asi_v2_workflows', openskyWorkflows);
+      return {
+        text: '[OpenSky 워크플로우 저장 완료: ' + wfName + ']\n' + steps.map(function(s, i){ return (i + 1) + ') ' + s; }).join('\n') + '\n• 실행: /워크플로우 실행 ' + wfName,
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules'
+      };
+    }
+
+    const wfRun = t.match(/^\/(?:워크플로우|workflow)\s+(?:실행|run)\s+(.+)$/i);
+    if(wfRun){
+      const targetName = wfRun[1].trim();
+      const found = openskyWorkflows.find(function(w){ return w.name === targetName; });
+      if(!found){
+        return { text: '"' + targetName + '" 워크플로우를 찾지 못했습니다. /워크플로우 목록 으로 확인해 주세요.', gate: 1, memTier: 'procedural', route: 'rules' };
+      }
+      const relayCmd = '워크플로우 실행 ' + found.steps.join(' -> ');
+      return {
+        text: [
+          '[OpenSky 워크플로우 실행 준비 · ' + found.name + ']',
+          found.steps.map(function(s, i){ return (i + 1) + ') ' + s; }).join('\n'),
+          '• 보안 원칙: 마우스·키보드 제어는 클라우드 허브 [집 PC 릴레이]에서 모바일 승인 후에만 실행됩니다 (비상정지: Esc×2).'
+        ].join('\n'),
+        actions: [
+          { kind: 'copy', label: '📋 릴레이 실행 명령 복사', text: relayCmd },
+          { kind: 'hub', label: '⚡ 클라우드 허브에서 승인 실행', href: ASI_CLOUD_HUB_URL }
+        ],
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules'
+      };
+    }
+
+    if(/^\/(?:워크플로우|workflow)(?:\s+(?:목록|list))?$/i.test(t)){
+      const list = openskyWorkflows.map(function(w, i){
+        return (i + 1) + '. ' + w.name + ' (' + w.steps.length + '단계): ' + w.steps.join(' → ');
+      }).join('\n');
+      return {
+        text: [
+          '[OpenSky 재사용 워크플로우 목록 (' + openskyWorkflows.length + '건)]',
+          list,
+          '• 새 워크플로우 저장: /워크플로우 저장 이름 :: 단계1 -> 단계2',
+          '• 실행: /워크플로우 실행 이름'
+        ].join('\n'),
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules'
       };
     }
 
@@ -1751,11 +1862,12 @@ body::before{
       switchTab('evolution');
       return {
         text: [
-          '[JARVIS LUNA Personal ASI v2.3 자율 진화 리포트]',
+          '[JARVIS LUNA Personal ASI v2.4 자율 진화 리포트]',
           '• 엔진 태그: ' + ASI_ENGINE_VERSION,
           '• selfAudit(): ' + audit.passed + '/' + audit.total + ' PASS',
           '• FNV-1a 트레이스 체인: ' + (chain.valid ? 'VALID ✅' : 'BROKEN ⚠️') + ' (스팬 ' + chain.count + '건 · head=#' + chain.headHash + ')',
           '• 자동 등록 카탈로그: ' + catalogTools.length + '건 (data/registered-tools.json)',
+          '• OpenSky 워크플로우: ' + openskyWorkflows.length + '건 (🎤 음성 · Esc×2 비상정지 활성)',
           '• 클라우드 허브: ' + (cloudEvolution ? ('ONLINE ✅ v' + cloudEvolution.version + ' · MoE ' + (cloudEvolution.moe.validationAccuracy * 100).toFixed(2) + '%') : '로컬 오프라인 모드'),
           '• Tombstone 정리 이력: ' + Object.keys(tombstones).length + '건'
         ].join('\n'),
@@ -2702,6 +2814,65 @@ body::before{
     toast('저장된 API 키를 삭제했습니다.');
   });
 
+  // OpenSky-style Voice Command (Web Speech API) + Esc x2 Emergency Stop
+  let activeSpeechRec = null;
+  let lastEscMs = 0;
+  const voiceBtn = document.getElementById('btn-voice-cmd');
+  if(voiceBtn){
+    voiceBtn.addEventListener('click', function(){
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR){
+        toast('이 브라우저는 Web Speech 음성 인식을 지원하지 않습니다. 텍스트로 입력해 주세요.');
+        return;
+      }
+      if(activeSpeechRec){
+        try{ activeSpeechRec.stop(); }catch(_){}
+        activeSpeechRec = null;
+        voiceBtn.textContent = '🎤';
+        toast('음성 인식을 중지했습니다.');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'ko-KR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeSpeechRec = rec;
+      voiceBtn.textContent = '🔴';
+      toast('음성 듣는 중... (Esc 키 2회 연타 시 즉시 비상정지)');
+      rec.onresult = function(ev){
+        const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if(spoken && inputEl){
+          inputEl.value = spoken.trim();
+          inputEl.focus();
+          toast('음성 인식 완료: ' + spoken.trim().slice(0, 40));
+        }
+      };
+      rec.onerror = function(){ toast('음성 입력 권한 또는 마이크 상태를 확인해 주세요.'); };
+      rec.onend = function(){ activeSpeechRec = null; voiceBtn.textContent = '🎤'; };
+      try{ rec.start(); }catch(_){ activeSpeechRec = null; voiceBtn.textContent = '🎤'; }
+    });
+  }
+  if(typeof document.addEventListener === 'function'){
+    document.addEventListener('keydown', function(e){
+      if(!e || e.key !== 'Escape') return;
+      const now = Date.now();
+      if(now - lastEscMs < 900){
+        lastEscMs = 0;
+        if(activeSpeechRec){
+          try{ activeSpeechRec.stop(); }catch(_){}
+          activeSpeechRec = null;
+          if(voiceBtn) voiceBtn.textContent = '🎤';
+        }
+        closeResetModal();
+        appendTraceSpan(genTraceId(), 'emergency_stop', 'Esc x2 비상정지 발동');
+        renderEvolutionPane();
+        toast('🛑 비상정지(Esc×2): 활성 음성·작업을 즉시 중단했습니다.');
+      }else{
+        lastEscMs = now;
+      }
+    });
+  }
+
   // Read-only programmatic verification interface
   window.jarvisAsiV22 = {
     version: ASI_ENGINE_VERSION,
@@ -2712,7 +2883,8 @@ body::before{
     compactMemoryRules: compactMemoryRules,
     verifyTraceChain: verifyTraceChain,
     buildGoalPlanReply: buildGoalPlanReply,
-    composeNaturalReply: composeNaturalReply
+    composeNaturalReply: composeNaturalReply,
+    handleRuleCommand: handleRuleCommand
   };
 
   // Initial render + initial audit + live hub/catalog sync

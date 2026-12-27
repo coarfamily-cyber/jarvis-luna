@@ -104,7 +104,7 @@ sandbox.window = {
 vm.runInNewContext(scriptSrc, sandbox);
 const api = sandbox.window.jarvisAsiV22;
 assert.ok(api, 'window.jarvisAsiV22 must be exposed');
-assert.equal(api.version, '2026.12.27-asi-v2.3');
+assert.equal(api.version, '2026.12.27-asi-v2.4');
 
 const audit = api.selfAudit();
 assert.equal(audit.total, 12, 'selfAudit must run 12 checks');
@@ -127,20 +127,38 @@ const natReply = api.composeNaturalReply('Liquid Glass innerHTML 보안 규칙�
 assert.equal(natReply.gate, 0, 'RAG-grounded natural reply should upgrade confidence gate to 0');
 assert.ok(natReply.text.includes('연관 개인 기억·카탈로그(RAG'), 'Natural reply must auto-attach RAG hits');
 
+const osReply = api.handleRuleCommand('/오픈스카이', 'JL-20261227-ABCDEF');
+assert.equal(osReply.gate, 0);
+assert.ok(osReply.text.includes('yWMqV04XtGE'), '/오픈스카이 must reference registered OpenSky video');
+
+const wfSaveReply = api.handleRuleCommand('/워크플로우 저장 데모 :: open downloads -> find report', 'JL-20261227-ABCDEF');
+assert.equal(wfSaveReply.gate, 0);
+assert.ok(wfSaveReply.text.includes('데모'), 'Workflow save must confirm saved workflow');
+
+const wfRunReply = api.handleRuleCommand('/워크플로우 실행 데모', 'JL-20261227-ABCDEF');
+assert.equal(wfRunReply.gate, 0);
+assert.ok(wfRunReply.text.includes('모바일 승인'), 'Workflow execution must enforce approval gate notice');
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
-// 6. Verify Cloud Hub frontend source & bundle have zero raw innerHTML assignments
+// 6. Verify Cloud Hub frontend source & server OpenSky policy
 const hubSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'src', 'app.js'), 'utf8');
 assert.equal(/\.innerHTML\s*=/.test(hubSrc), false, 'asi-server/src/app.js must never assign raw innerHTML');
 assert.ok(hubSrc.includes('decodeObfuscatedSurfaces'), 'Cloud Hub app.js must include V35 shield');
 assert.ok(hubSrc.includes('/api/asi/goal-plan'), 'Cloud Hub app.js must wire /api/asi/goal-plan');
+assert.ok(hubSrc.includes('/오픈스카이'), 'Cloud Hub app.js must wire /오픈스카이');
+
+const serverSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'server.js'), 'utf8');
+assert.ok(serverSrc.includes("opensky_run: 'approval_required'"), 'Server must require approval for opensky_run');
+assert.ok(serverSrc.includes("opensky_workflow: 'approval_required'"), 'Server must require approval for opensky_workflow');
 
 const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
 if (fs.existsSync(bundlePath)) {
   const bundleSrc = fs.readFileSync(bundlePath, 'utf8');
   assert.ok(bundleSrc.includes('/api/asi/goal-plan'), 'Compiled bundle.js must include /api/asi/goal-plan');
   assert.ok(bundleSrc.includes('/api/asi/evolution-status'), 'Compiled bundle.js must include /api/asi/evolution-status');
+  assert.ok(bundleSrc.includes('/opensky'), 'Compiled bundle.js must include /opensky');
 }
 
-console.log(`ASI v2.3 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, V35 Shield, Secret Guard, RAG Auto-Enrichment, Goal Planner, Trace Chain OK`);
+console.log(`ASI v2.4 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, OpenSky Bridge, Workflows, V35 Shield, Secret Guard, RAG, Trace Chain OK`);

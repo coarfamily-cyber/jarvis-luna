@@ -11,7 +11,7 @@
   <header class="asi-header">
     <div class="asi-brand">
       <span class="asi-logo">JARVIS LUNA</span>
-      <span class="asi-badge-v1">Personal ASI v2.3</span>
+      <span class="asi-badge-v1">Personal ASI v2.4</span>
       <a class="asi-earth-link" href="https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html" target="_blank" rel="noopener noreferrer">⚡ 로컬/오프라인 허브</a>
     </div>
     <div class="asi-header-right">
@@ -47,20 +47,19 @@
       <div class="asi-messages" id="asi-messages" role="log" aria-live="polite" aria-label="대화 내역"></div>
 
       <div class="asi-quick" aria-label="빠른 명령">
+        <button type="button" class="asi-qbtn" data-cmd="/오픈스카이">🖥️ 오픈스카이</button>
         <button type="button" class="asi-qbtn" data-cmd="/진화">/진화</button>
-        <button type="button" class="asi-qbtn" data-cmd="/목표 개인 지식 RAG 정확도 및 자동 배포 고도화">/목표 분해</button>
-        <button type="button" class="asi-qbtn" data-cmd="/도움말">/도움말</button>
+        <button type="button" class="asi-qbtn" data-cmd="/목표 개인 지식 RAG 정확도 및 OpenSky 데스크톱 자동화 고도화">/목표 분해</button>
         <button type="button" class="asi-qbtn" data-cmd="/상태">/상태</button>
-        <button type="button" class="asi-qbtn" data-cmd="/기억">/기억</button>
         <button type="button" class="asi-qbtn" data-cmd="/감사">/감사</button>
-        <button type="button" class="asi-qbtn" data-cmd="기억해줘 다음 주간 리뷰는 금요일 오후 2시">기억 저장</button>
         <button type="button" class="asi-qbtn" data-mode-run="agents" data-cmd="내 개인 기억과 MoE 학습 상태를 바탕으로 이번 주 ASI 고도화 전략을 세워줘">멀티 에이전트</button>
-        <button type="button" class="asi-qbtn" data-mode-run="relay" data-cmd="집 PC 워크스페이스 git 상태 확인하고 단위 테스트 돌려줘">집 PC 원격 테스트</button>
+        <button type="button" class="asi-qbtn" data-mode-run="relay" data-cmd="오픈스카이 설치 상태 확인해줘">집 PC OpenSky 점검</button>
       </div>
 
       <form class="asi-composer" id="asi-form">
         <div class="asi-input-row">
-          <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지 또는 /명령어 입력 (Enter 전송 · Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
+          <button type="button" class="asi-mini-btn" id="btn-voice-cmd" title="OpenSky 음성 명령 입력 (Esc×2 비상정지)" aria-label="음성 명령 입력" style="padding:0 11px;font-size:15px;">🎤</button>
+          <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지·음성(🎤) 또는 /명령어 입력 (Enter 전송 · Esc×2 비상정지)" aria-label="메시지 입력"></textarea>
           <button type="submit" class="asi-send" id="asi-send">전송</button>
         </div>
         <div class="asi-hint">

@@ -278,8 +278,11 @@ const TOOL_RISK = {
   search_text: 'safe',
   git_status: 'safe',
   local_llm: 'safe',
+  opensky_status: 'safe',
   run_tests: 'approval_required',
   write_note: 'approval_required',
+  opensky_run: 'approval_required',
+  opensky_workflow: 'approval_required',
 };
 
 function planHarnessTools(cleanPrompt) {
@@ -290,7 +293,34 @@ function planHarnessTools(cleanPrompt) {
   const pathMatch = cleanPrompt.match(/(?:^|\s)([a-zA-Z0-9_./-]+\.(?:py|js|ts|json|md|html|css|txt|yml|yaml))(?:\s|$)/);
   const relPath = pathMatch && !pathMatch[1].includes('..') && !pathMatch[1].startsWith('/') ? pathMatch[1] : '';
 
-  if (/(테스트|test|unittest|pytest|검증|고쳐|깨진)/i.test(lower)) {
+  if (/(opensky|오픈스카이|skydive|스카이다이브|화면\s*제어|데스크톱\s*제어|클릭해|워크플로우\s*실행)/i.test(lower)) {
+    plan.push({
+      tool: 'opensky_status',
+      args: {},
+      risk: TOOL_RISK.opensky_status,
+      reason: '먼저 집 PC의 OpenSky CLI · Ollama 비전 백엔드 설치 상태를 안전하게 확인합니다.',
+    });
+    if (/(워크플로우|workflow)/i.test(lower)) {
+      const steps = cleanPrompt
+        .split(/->|→|\n/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2)
+        .slice(0, 6);
+      plan.push({
+        tool: 'opensky_workflow',
+        args: { steps: steps.length ? steps : [cleanPrompt.slice(0, 200)] },
+        risk: TOOL_RISK.opensky_workflow,
+        reason: '집 PC OpenSky로 데스크톱 워크플로우 단계를 실행합니다 (실행 전 모바일 승인 필수 · Esc×2 비상정지 지원).',
+      });
+    } else if (!/(상태|설치|확인|체크|status)/i.test(lower)) {
+      plan.push({
+        tool: 'opensky_run',
+        args: { prompt: cleanPrompt.slice(0, 240) },
+        risk: TOOL_RISK.opensky_run,
+        reason: '집 PC OpenSky 헤드리스 데스크톱 에이전트에 명령을 위임합니다 (마우스/키보드 제어 전 모바일 승인 필수).',
+      });
+    }
+  } else if (/(테스트|test|unittest|pytest|검증|고쳐|깨진)/i.test(lower)) {
     plan.push({
       tool: 'git_status',
       args: {},
@@ -467,7 +497,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.3.0',
+    version: '2.4.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -481,6 +511,8 @@ app.get('/api/health', (_req, res) => {
       'outbound-relay-7layer-harness',
       'mobile-approval-gate',
       'autonomous-goal-planner',
+      'opensky-voice-desktop-bridge',
+      'reusable-workflow-runner',
     ],
   });
 });
@@ -505,8 +537,8 @@ app.get('/api/asi/evolution-status', (_req, res) => {
   const leakProbe = redactSecrets('key=sk-abcdefghijklmnopqrstuvwx');
   res.json({
     ok: true,
-    version: '2.3.0',
-    engineTag: '2026.12.27-asi-v2.3',
+    version: '2.4.0',
+    engineTag: '2026.12.27-asi-v2.4',
     repository: 'coarfamily-cyber/jarvis-luna',
     dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html',
     cloudHubUrl: 'https://jarvis-luna-asi.cloud.run',
@@ -521,6 +553,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       shieldV35Pass: selfProbe.flagged && selfProbe.hits.includes('directive_override_ko'),
       secretLeakGuardPass: leakProbe.redacted === 1 && !leakProbe.text.includes('sk-'),
       traceChainReady: true,
+      openskyBridgeReady: Boolean(TOOL_RISK.opensky_run === 'approval_required'),
     },
     timestamp: new Date().toISOString(),
   });

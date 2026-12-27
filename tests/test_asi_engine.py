@@ -83,6 +83,32 @@ class ASIEngineTests(unittest.TestCase):
             ok_bad_note, _ = act.execute("write_note", {"filename": "../../evil.sh", "content": "nope"})
             self.assertFalse(ok_bad_note)
 
+            ok_os, out_os = act.execute("opensky_status", {})
+            self.assertTrue(ok_os)
+            self.assertIn("OpenSky Desktop Bridge", out_os)
+
+            ok_inj, out_inj = act.execute("opensky_run", {"prompt": "open chrome && rm -rf /"})
+            self.assertFalse(ok_inj)
+            self.assertIn("Sandbox blocked", out_inj)
+
+            ok_wf, out_wf = act.execute("opensky_workflow", {"steps": ["open browser", "find news"]})
+            self.assertTrue(ok_wf)
+            self.assertIn("OpenSky", out_wf)
+
+            ok_wf_bad, _ = act.execute("opensky_workflow", {"steps": ["echo ok; whoami"]})
+            self.assertFalse(ok_wf_bad)
+
+    def test_registered_tools_catalog_includes_opensky_video_and_is_valid(self) -> None:
+        import json
+        from scripts.jarvis_issue_autoregister import validate_catalog
+
+        catalog_path = REPO_ROOT / "data" / "registered-tools.json"
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+        self.assertTrue(validate_catalog(data))
+        urls = {t["url"] for t in data["tools"]}
+        self.assertIn("https://www.youtube.com/watch?v=yWMqV04XtGE", urls)
+        self.assertIn("https://github.com/saadkamal/opensky", urls)
+
 
 if __name__ == "__main__":
     unittest.main()

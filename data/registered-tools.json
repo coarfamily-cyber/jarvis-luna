@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T18:05:00+09:00",
-  "count": 2,
+  "updated_at": "2026-12-27T18:22:00+09:00",
+  "count": 4,
   "tools": [
     {
       "id": "yt-OD8W_JNwDC0",
@@ -18,11 +18,31 @@
       "id": "gh-coarfamily-cyber-jarvis-luna",
       "type": "github",
       "url": "https://github.com/coarfamily-cyber/jarvis-luna",
-      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.2",
-      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·Self-Critique·FNV-1a 트레이스 체인·7층 집 PC 아웃바운드 릴레이 및 Cloud Run 허브",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.4",
+      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·Self-Critique·FNV-1a 트레이스 체인·7층 집 PC 아웃바운드 릴레이·OpenSky 음성/데스크톱 브릿지",
       "issue_number": 0,
-      "source": "jarvis-asi-v2.2-seed",
-      "registered_at": "2026-12-27T18:05:00+09:00"
+      "source": "jarvis-asi-v2.4-seed",
+      "registered_at": "2026-12-27T18:22:00+09:00"
+    },
+    {
+      "id": "yt-yWMqV04XtGE",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=yWMqV04XtGE",
+      "title": "스카이다이브가 탐나서 OpenSky를 통째로 뜯어고쳤습니다 (무료 오픈소스) (@원리팩토리)",
+      "summary": "무료 오픈소스 OpenSky(Skydive 대안) 음성·화면 인식 데스크톱 제어, 단계별 승인 게이트, Esc×2 비상정지, 재사용 워크플로우 통합 기준 영상",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.4-register",
+      "registered_at": "2026-12-27T18:22:00+09:00"
+    },
+    {
+      "id": "gh-saadkamal-opensky",
+      "type": "github",
+      "url": "https://github.com/saadkamal/opensky",
+      "title": "saadkamal/opensky — 무료 오픈소스 Skydive 데스크톱 AI 에이전트",
+      "summary": "macOS·Windows·Linux 음성/텍스트 화면 인식 및 클릭·타이핑 자동화, Ollama·Whisper 로컬 실행 및 단계별 승인 지원 오픈소스",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.4-register",
+      "registered_at": "2026-12-27T18:22:00+09:00"
     }
   ]
 }
