@@ -59,6 +59,7 @@ class SandboxActuator:
         "opensky_status",
         "opensky_run",
         "opensky_workflow",
+        "security_audit",
     ]
 
     def __init__(self, workspace_root: Path, local_router: Optional[HybridLLMRouter] = None) -> None:
@@ -270,6 +271,13 @@ class SandboxActuator:
                     if proc.returncode != 0:
                         return False, "\n".join(logs)[:MAX_OUTPUT_CHARS]
                 return True, "\n".join(logs)[:MAX_OUTPUT_CHARS]
+
+            if tool == "security_audit":
+                from asi_engine.security_verifier import SecurityVerificationHarness, format_report_text
+
+                report = SecurityVerificationHarness(self.workspace_root).run_all()
+                ok_sec = report["critical_or_high_failures"] == 0
+                return ok_sec, format_report_text(report)[:MAX_OUTPUT_CHARS]
 
             return False, f"Unsupported sandbox tool: {tool}"
         except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:

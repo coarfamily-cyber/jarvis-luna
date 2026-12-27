@@ -109,6 +109,8 @@ class ASIEngineTests(unittest.TestCase):
         self.assertIn("https://www.youtube.com/watch?v=yWMqV04XtGE", urls)
         self.assertIn("https://github.com/saadkamal/opensky", urls)
         self.assertIn("https://www.youtube.com/watch?v=fk9A_1EDgpA", urls)
+        self.assertIn("https://www.youtube.com/watch?v=hxdYwaEEugU", urls)
+        self.assertIn("https://github.com/BitterSecurity/Decepticon", urls)
 
     def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
         from asi_engine.weight_space_compiler import WeightSpaceCompiler
@@ -138,6 +140,14 @@ class ASIEngineTests(unittest.TestCase):
         decompiled = wsp.decompile()
         self.assertEqual(len(decompiled), len(wsp.w1))
         self.assertTrue(any(r["then_lane"] == "finance-agent" for r in decompiled))
+
+    def test_defensive_security_verification_harness_passes_with_zero_critical_or_high(self) -> None:
+        from asi_engine.security_verifier import SecurityVerificationHarness
+
+        report = SecurityVerificationHarness(REPO_ROOT).run_all()
+        self.assertEqual(report["critical_or_high_failures"], 0, msg=str(report))
+        self.assertEqual(report["score"], 100, msg=str(report))
+        self.assertEqual(report["grade"], "A+")
 
 
 if __name__ == "__main__":

@@ -652,19 +652,47 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.5 명령어 (<5ms 즉시 처리):',
+        'JARVIS LUNA Personal ASI v2.6 명령어 (<5ms 즉시 처리):',
+        '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (Decepticon형 배포 전 자가점검)',
         '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론·역컴파일',
         '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
-        '• /진화 — 실시간 ASI v2.5 엔진·MoE·WSP·V35 쉴드 자가점검 상태 조회',
+        '• /진화 — 실시간 ASI v2.6 엔진·MoE·WSP·보안 하네스 자가점검 상태 조회',
         '• /목표 <내용> — 4단계 자율 목표 분해 + 서버 트레이스 영구 저장',
         '• /도움말 · /상태 · /기억 · /감사(10종) · /초기화',
-        '• "기억해줘 <내용>" / "규칙 기억 <내용>" — 3계층 기억 영구 저장',
-        '• 상단 [집 PC 릴레이]에서 "오픈스카이 ..." 입력 시 승인 게이트 후 데스크톱 자동화 실행 (Esc×2 비상정지)',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (t === '/보안점검' || lower === '/secscan' || lower === '/decepticon') {
+    try {
+      const resp = await fetch('/api/asi/security-report');
+      const data = await resp.json();
+      const lines = (data.checks || []).map(
+        (c) => `  • ${c.passed ? 'PASS ✅' : 'FAIL ❌ [' + c.severity + ']'} ${c.title} — ${c.detail}`
+      );
+      return {
+        text: [
+          `[방어형 보안 검증 하네스 v2.6 · 등급 ${data.grade} (${data.score}/100)]`,
+          '• 기준 영상: 개발동생 "Decepticon" (youtu.be/hxdYwaEEugU) — 본인 서비스 배포 전 방어 검증 전용',
+          `• 통과: ${data.passed}/${data.total} (CRITICAL/HIGH 실패: ${data.criticalOrHighFailures}건)`,
+          ...lines,
+          '• 로컬 전체 화이트박스 스캔: python3 asi_engine/security_verifier.py',
+        ].join('\n'),
+        gate: data.criticalOrHighFailures === 0 ? 0 : 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: '보안 검증 리포트 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   const wspInfer = t.match(/^\/(?:가중치|wsp)\s+(?:추론|infer|run)\s+(.+)$/i);

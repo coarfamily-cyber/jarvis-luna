@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T18:35:00+09:00",
-  "count": 5,
+  "updated_at": "2026-12-27T18:45:00+09:00",
+  "count": 7,
   "tools": [
     {
       "id": "yt-OD8W_JNwDC0",
@@ -18,11 +18,11 @@
       "id": "gh-coarfamily-cyber-jarvis-luna",
       "type": "github",
       "url": "https://github.com/coarfamily-cyber/jarvis-luna",
-      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.5",
-      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·FNV-1a 체인·7층 집 PC 릴레이·OpenSky 음성/워크플로우·Weight-Space Programming(WSP) 무학습 가중치 컴파일러",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.6",
+      "summary": "3계층 기억·TF-IDF RAG·V35 쉴드·FNV-1a 체인·7층 집 PC 릴레이·OpenSky·WSP 무학습 가중치 컴파일러·Decepticon형 방어 보안 검증 하네스 통합",
       "issue_number": 0,
-      "source": "jarvis-asi-v2.5-seed",
-      "registered_at": "2026-12-27T18:35:00+09:00"
+      "source": "jarvis-asi-v2.6-seed",
+      "registered_at": "2026-12-27T18:45:00+09:00"
     },
     {
       "id": "yt-yWMqV04XtGE",
@@ -53,6 +53,26 @@
       "issue_number": 0,
       "source": "jarvis-asi-v2.5-register",
       "registered_at": "2026-12-27T18:35:00+09:00"
+    },
+    {
+      "id": "yt-hxdYwaEEugU",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=hxdYwaEEugU",
+      "title": "누구나 해킹 할 수 있는 오픈소스가 풀렸습니다 | Decepticon (@개발동생)",
+      "summary": "코딩 에이전트 하네스에 방어형 레드팀 보안 검증 레이어를 통합해 본인 서비스 배포 전 취약점을 선제 탐지·차단하는 검증 아키텍처 기준 영상",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.6-register",
+      "registered_at": "2026-12-27T18:45:00+09:00"
+    },
+    {
+      "id": "gh-BitterSecurity-Decepticon",
+      "type": "github",
+      "url": "https://github.com/BitterSecurity/Decepticon",
+      "title": "BitterSecurity/Decepticon — 오픈소스 방어 검증·레드팀 에이전트 레퍼런스",
+      "summary": "본인 소유 서비스·로컬 워크스페이스 배포 전 보안 자가 점검(XSS·시크릿·셸·공급망·인증경계·적대적 입력) 하네스 참조 저장소",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.6-register",
+      "registered_at": "2026-12-27T18:45:00+09:00"
     }
   ]
 }
