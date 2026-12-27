@@ -68,15 +68,20 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertFalse(ok3)
 
     def test_president_rotates_after_30_day_term(self) -> None:
+        from datetime import timedelta
+        from scripts.earth_autonomous_tick import iso_z, parse_iso_z
+
         world = copy.deepcopy(self.seed)
         orig_pres = world["president"]["agent_id"]
-        after_term = datetime(2027, 1, 26, 0, 0, 0, tzinfo=timezone.utc)
+        term_end = parse_iso_z(world["president"]["term_ends_at"]) or datetime(2027, 1, 25, 9, 0, 0, tzinfo=timezone.utc)
+        after_term = term_end + timedelta(days=1)
         run_autonomous_tick(world, now=after_term)
         self.assertNotEqual(world["president"]["agent_id"], orig_pres)
-        self.assertEqual(world["president"]["term_started_at"], "2027-01-26T00:00:00Z")
+        self.assertEqual(world["president"]["term_started_at"], iso_z(after_term))
 
     def test_llm_brain_generates_multi_turn_dialogue_destination_and_amendment(self) -> None:
         world = copy.deepcopy(self.seed)
+        world["constitution"] = world["constitution"][:4]
         orig_const_len = len(world["constitution"])
         target_lm = world["landmarks"][0]
 
@@ -88,7 +93,7 @@ class EarthAutonomousTests(unittest.TestCase):
                 "reply_dialogue": "확인했습니다. 헌법 제4조에 따라 투명 공개 조항을 바로 발의하겠습니다.",
                 "optional_proposal": {
                     "kind": "amend_constitution",
-                    "title": "투명한 AI 협업 로그 공개 원칙",
+                    "title": "테스트용 AI 협업 로그 공개 원칙",
                     "summary": "모든 자율 입법 제안과 대화는 WGS84 좌표와 함께 world_state.json에 공개 기록한다.",
                 },
             }
@@ -103,14 +108,15 @@ class EarthAutonomousTests(unittest.TestCase):
         self.assertEqual(res["destination"], target_lm["name"])
         self.assertEqual(world["autonomous_loop"]["brain_version"], "v2_multi_agent")
         self.assertEqual(len(world["constitution"]), orig_const_len + 1)
-        self.assertEqual(world["constitution"][-1]["title"], "투명한 AI 협업 로그 공개 원칙")
+        self.assertEqual(world["constitution"][-1]["title"], "테스트용 AI 협업 로그 공개 원칙")
         self.assertEqual(world["action_logs"][0]["source"], "autonomous_llm_tick")
 
     def test_llm_brain_autonomous_constitution_voting_adopts_article(self) -> None:
         world = copy.deepcopy(self.seed)
+        test_art_num = max((int(c.get("article", 0)) for c in world["constitution"]), default=4) + 1
         world["constitution"].append(
             {
-                "article": 5,
+                "article": test_art_num,
                 "title": "개방형 협업 로그 표준",
                 "text": "모든 틱 로그는 RSS와 JSON에 동시 기록한다.",
                 "status": "proposed",
@@ -122,11 +128,11 @@ class EarthAutonomousTests(unittest.TestCase):
 
         def vote_llm(_prompt: str) -> dict:
             return {
-                "move_reason": "헌법 제5조 최종 표결 참석",
-                "dialogue": "제5조 개방형 협업 로그 표준안을 검토 완료했습니다.",
+                "move_reason": f"헌법 제{test_art_num}조 최종 표결 참석",
+                "dialogue": f"제{test_art_num}조 개방형 협업 로그 표준안을 검토 완료했습니다.",
                 "reply_dialogue": "찬성 1표를 추가해 정식 채택을 확정하겠습니다.",
                 "constitution_vote": {
-                    "article": 5,
+                    "article": test_art_num,
                     "vote": "for",
                     "reason": "외부 AI 투명성 향상에 부합함",
                 },
@@ -137,9 +143,9 @@ class EarthAutonomousTests(unittest.TestCase):
             now=datetime(2026, 12, 26, 11, 30, 0, tzinfo=timezone.utc),
             llm_fn=vote_llm,
         )
-        art5 = next(c for c in world["constitution"] if c["article"] == 5)
-        self.assertEqual(art5["votes_for"], 4)
-        self.assertEqual(art5["status"], "adopted")
+        art = next(c for c in world["constitution"] if c["article"] == test_art_num)
+        self.assertEqual(art["votes_for"], 4)
+        self.assertEqual(art["status"], "adopted")
         self.assertTrue(res["constitution_vote"]["adopted"])
 
     def test_llm_brain_error_safely_falls_back_to_deterministic(self) -> None:
@@ -164,10 +170,12 @@ class EarthAutonomousTests(unittest.TestCase):
         p3 = next(q for q in world["buildQueue"] if q.get("priority") == 3)
         self.assertEqual(len(p3["companies"]), 100)
 
-        # Mark all Priority #2 hubs completed
         for h in p2["hubs"]:
             h["progress"] = 100
             h["status"] = "completed"
+        for c in p3["companies"]:
+            c["progress"] = 0
+            c["status"] = "planned"
 
         # 5 ticks (+20% each) should complete #1 Apple and log a build milestone
         for step in range(5):
@@ -198,6 +206,9 @@ class EarthAutonomousTests(unittest.TestCase):
         for c in p3["companies"]:
             c["progress"] = 100
             c["status"] = "completed"
+        for u in p4["universities"]:
+            u["progress"] = 0
+            u["status"] = "planned"
 
         for step in range(5):
             res = run_autonomous_tick(
