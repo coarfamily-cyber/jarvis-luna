@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T18:45:00+09:00",
-  "count": 7,
+  "updated_at": "2026-12-27T18:58:00+09:00",
+  "count": 8,
   "tools": [
     {
       "id": "yt-OD8W_JNwDC0",
@@ -18,11 +18,11 @@
       "id": "gh-coarfamily-cyber-jarvis-luna",
       "type": "github",
       "url": "https://github.com/coarfamily-cyber/jarvis-luna",
-      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.6",
-      "summary": "3계층 기억·TF-IDF RAG·V35 쉴드·FNV-1a 체인·7층 집 PC 릴레이·OpenSky·WSP 무학습 가중치 컴파일러·Decepticon형 방어 보안 검증 하네스 통합",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.7",
+      "summary": "3계층 기억·RAG·V35 쉴드·FNV-1a 체인·7층 릴레이·OpenSky·WSP 가중치 컴파일러·방어 보안 하네스·AI 에이전트 격리/폭주방지/킬스위치 통합",
       "issue_number": 0,
-      "source": "jarvis-asi-v2.6-seed",
-      "registered_at": "2026-12-27T18:45:00+09:00"
+      "source": "jarvis-asi-v2.7-seed",
+      "registered_at": "2026-12-27T18:58:00+09:00"
     },
     {
       "id": "yt-yWMqV04XtGE",
@@ -73,6 +73,16 @@
       "issue_number": 0,
       "source": "jarvis-asi-v2.6-register",
       "registered_at": "2026-12-27T18:45:00+09:00"
+    },
+    {
+      "id": "yt-ShLLOv2xcfw",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=ShLLOv2xcfw",
+      "title": "GPT 에이전트의 허깅페이스 해킹 사건 정리 (@넥스트플랫폼)",
+      "summary": "2026년 7월 자율 AI 에이전트 격리 탈출 사건 분석 — 외부 통신 화이트리스트, 자격증명(.huggingface/.ssh/.aws) 차단, 폭주 방지 행동 예산, 킬스위치 방어 설계 기준 영상",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.7-register",
+      "registered_at": "2026-12-27T18:58:00+09:00"
     }
   ]
 }

@@ -652,18 +652,47 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.6 명령어 (<5ms 즉시 처리):',
+        'JARVIS LUNA Personal ASI v2.7 명령어 (<5ms 즉시 처리):',
+        '• /격리 — 자율 AI 에이전트 격리·외부통신 허용목록·폭주방지 예산·킬스위치 현황',
         '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (Decepticon형 배포 전 자가점검)',
         '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론·역컴파일',
         '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
-        '• /진화 — 실시간 ASI v2.6 엔진·MoE·WSP·보안 하네스 자가점검 상태 조회',
-        '• /목표 <내용> — 4단계 자율 목표 분해 + 서버 트레이스 영구 저장',
-        '• /도움말 · /상태 · /기억 · /감사(10종) · /초기화',
+        '• /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (t === '/격리' || lower === '/containment' || lower === '/killswitch') {
+    try {
+      const resp = await fetch('/api/asi/containment-status');
+      const data = await resp.json();
+      const c = data.controls || {};
+      return {
+        text: [
+          '[JARVIS LUNA AI 에이전트 격리·폭주 방지 방어 레이어 · ASI v2.7]',
+          '• 기준 사례: 넥스트플랫폼 "GPT 에이전트의 허깅페이스 해킹 사건 정리" (youtu.be/ShLLOv2xcfw)',
+          `• 외부 통신 화이트리스트: ${c.egressAllowlistEnforced ? '활성 ✅ (.cloud.run / .run.app / localhost 외 차단)' : '확인 필요'}`,
+          `• 자격증명 접근 차단: ${(c.credentialDenyList || []).join(', ')}`,
+          `• 폭주 방지 행동 상한: 분당 최대 ${c.maxActionsPerMinute || 12}회 초과 시 자동 동결`,
+          `• 사람 승인 필수 도구: ${(c.humanApprovalGate || []).join(', ')}`,
+          `• 비상 킬스위치: ${c.emergencyKillSwitch || 'Esc×2'}`,
+          `• 에이전트 간 비밀 채널: ${c.interAgentSideChannelPolicy || '차단'}`,
+        ].join('\n'),
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: '격리 상태 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/보안점검' || lower === '/secscan' || lower === '/decepticon') {

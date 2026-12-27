@@ -104,7 +104,7 @@ sandbox.window = {
 vm.runInNewContext(scriptSrc, sandbox);
 const api = sandbox.window.jarvisAsiV22;
 assert.ok(api, 'window.jarvisAsiV22 must be exposed');
-assert.equal(api.version, '2026.12.27-asi-v2.6');
+assert.equal(api.version, '2026.12.27-asi-v2.7');
 
 const audit = api.selfAudit();
 assert.equal(audit.total, 12, 'selfAudit must run 12 checks');
@@ -160,10 +160,19 @@ assert.equal(secReply.gate, 0);
 assert.ok(secReply.text.includes('hxdYwaEEugU'), '/보안점검 must reference registered Decepticon video');
 assert.ok(secReply.text.includes('A+ (100/100)'), '/보안점검 must report A+ (100/100) defensive self-audit score');
 
+const contReply = api.handleRuleCommand('/격리', 'JL-20261227-ABCDEF');
+assert.equal(contReply.gate, 0);
+assert.ok(contReply.text.includes('ShLLOv2xcfw'), '/격리 must reference ShLLOv2xcfw incident study');
+
+const ksStop = api.handleRuleCommand('/격리 정지', 'JL-20261227-ABCDEF');
+assert.equal(ksStop.gate, 2);
+const ksRel = api.handleRuleCommand('/격리 해제', 'JL-20261227-ABCDEF');
+assert.equal(ksRel.gate, 0);
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
-// 6. Verify Cloud Hub frontend source & server OpenSky + WSP + Security Harness policy
+// 6. Verify Cloud Hub frontend source & server policy
 const hubSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'src', 'app.js'), 'utf8');
 assert.equal(/\.innerHTML\s*=/.test(hubSrc), false, 'asi-server/src/app.js must never assign raw innerHTML');
 assert.ok(hubSrc.includes('decodeObfuscatedSurfaces'), 'Cloud Hub app.js must include V35 shield');
@@ -171,12 +180,14 @@ assert.ok(hubSrc.includes('/api/asi/goal-plan'), 'Cloud Hub app.js must wire /ap
 assert.ok(hubSrc.includes('/오픈스카이'), 'Cloud Hub app.js must wire /오픈스카이');
 assert.ok(hubSrc.includes('/api/asi/wsp/infer'), 'Cloud Hub app.js must wire /api/asi/wsp/infer');
 assert.ok(hubSrc.includes('/api/asi/security-report'), 'Cloud Hub app.js must wire /api/asi/security-report');
+assert.ok(hubSrc.includes('/api/asi/containment-status'), 'Cloud Hub app.js must wire /api/asi/containment-status');
 
 const serverSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'server.js'), 'utf8');
 assert.ok(serverSrc.includes("opensky_run: 'approval_required'"), 'Server must require approval for opensky_run');
 assert.ok(serverSrc.includes("opensky_workflow: 'approval_required'"), 'Server must require approval for opensky_workflow');
 assert.ok(serverSrc.includes('/api/asi/wsp/infer'), 'Server must expose /api/asi/wsp/infer');
 assert.ok(serverSrc.includes('/api/asi/security-report'), 'Server must expose /api/asi/security-report');
+assert.ok(serverSrc.includes('/api/asi/containment-status'), 'Server must expose /api/asi/containment-status');
 
 const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
 if (fs.existsSync(bundlePath)) {
@@ -186,6 +197,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(bundleSrc.includes('/opensky'), 'Compiled bundle.js must include /opensky');
   assert.ok(bundleSrc.includes('/api/asi/wsp/infer'), 'Compiled bundle.js must include /api/asi/wsp/infer');
   assert.ok(bundleSrc.includes('/api/asi/security-report'), 'Compiled bundle.js must include /api/asi/security-report');
+  assert.ok(bundleSrc.includes('/api/asi/containment-status'), 'Compiled bundle.js must include /api/asi/containment-status');
 }
 
-console.log(`ASI v2.6 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, Security Harness A+, WSP Compiler, OpenSky Bridge, V35 Shield, RAG, Trace Chain OK`);
+console.log(`ASI v2.7 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, Containment/KillSwitch, Security Harness A+, WSP, OpenSky, V35 Shield, RAG OK`);

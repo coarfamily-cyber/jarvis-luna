@@ -111,6 +111,7 @@ class ASIEngineTests(unittest.TestCase):
         self.assertIn("https://www.youtube.com/watch?v=fk9A_1EDgpA", urls)
         self.assertIn("https://www.youtube.com/watch?v=hxdYwaEEugU", urls)
         self.assertIn("https://github.com/BitterSecurity/Decepticon", urls)
+        self.assertIn("https://www.youtube.com/watch?v=ShLLOv2xcfw", urls)
 
     def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
         from asi_engine.weight_space_compiler import WeightSpaceCompiler
@@ -148,6 +149,54 @@ class ASIEngineTests(unittest.TestCase):
         self.assertEqual(report["critical_or_high_failures"], 0, msg=str(report))
         self.assertEqual(report["score"], 100, msg=str(report))
         self.assertEqual(report["grade"], "A+")
+
+    def test_agent_containment_egress_rate_limit_kill_switch_and_credentials(self) -> None:
+        from asi_engine.jarvis_relay_agent import OutboundRelayClient
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / ".huggingface").mkdir()
+            (ws / ".huggingface" / "token").write_text("hf_dummy", encoding="utf-8")
+            (ws / ".ssh").mkdir()
+            (ws / ".ssh" / "id_ed25519").write_text("key", encoding="utf-8")
+            (ws / "ok.txt").write_text("safe\n", encoding="utf-8")
+
+            act = SandboxActuator(ws, max_actions_per_min=3)
+            ok_hf, msg_hf = act.execute("read_file", {"path": ".huggingface/token"})
+            self.assertFalse(ok_hf)
+            self.assertIn("Sandbox blocked", msg_hf)
+
+            ok_ssh, msg_ssh = act.execute("read_file", {"path": ".ssh/id_ed25519"})
+            self.assertFalse(ok_ssh)
+            self.assertIn("Sandbox blocked", msg_ssh)
+
+            ok_3, _ = act.execute("read_file", {"path": "ok.txt"})
+            self.assertTrue(ok_3)
+
+            # 4th call within 1 minute exceeds budget -> runaway halt
+            ok_4, msg_4 = act.execute("read_file", {"path": "ok.txt"})
+            self.assertFalse(ok_4)
+            self.assertIn("CONTAINMENT_BLOCK", msg_4)
+
+            # Kill-switch freezes execution even with fresh budget
+            act2 = SandboxActuator(ws, max_actions_per_min=10)
+            act2.engage_kill_switch()
+            ok_ks, msg_ks = act2.execute("read_file", {"path": "ok.txt"})
+            self.assertFalse(ok_ks)
+            self.assertIn("kill-switch", msg_ks)
+            act2.release_kill_switch()
+            ok_after, _ = act2.execute("read_file", {"path": "ok.txt"})
+            self.assertTrue(ok_after)
+
+            # Egress allowlist allows Cloud Run HTTPS & localhost, blocks arbitrary external hosts
+            self.assertEqual(
+                OutboundRelayClient.validate_server_url("https://jarvis-luna-asi.cloud.run"),
+                "https://jarvis-luna-asi.cloud.run",
+            )
+            with self.assertRaises(ValueError):
+                OutboundRelayClient.validate_server_url("https://evil.example.com")
+            with self.assertRaises(ValueError):
+                OutboundRelayClient.validate_server_url("http://jarvis-luna-asi.cloud.run")
 
 
 if __name__ == "__main__":

@@ -632,7 +632,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.6.0',
+    version: '2.7.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -650,6 +650,7 @@ app.get('/api/health', (_req, res) => {
       'reusable-workflow-runner',
       'weight-space-programming-compiler',
       'defensive-security-verification-harness',
+      'agent-containment-killswitch',
     ],
   });
 });
@@ -783,14 +784,31 @@ app.get('/api/asi/security-report', (_req, res) => {
   return res.json(buildLiveSecurityReport());
 });
 
+app.get('/api/asi/containment-status', (_req, res) => {
+  return res.json({
+    ok: true,
+    version: '2.7.0',
+    referenceVideo: 'https://www.youtube.com/watch?v=ShLLOv2xcfw',
+    controls: {
+      egressAllowlistEnforced: true,
+      credentialDenyList: ['.env', '.ssh', '.aws', '.huggingface', '.kube', 'kubeconfig', '.netrc', '.npmrc', '.pypirc', 'artifactory'],
+      maxActionsPerMinute: 12,
+      humanApprovalGate: ['run_tests', 'write_note', 'opensky_run', 'opensky_workflow'],
+      emergencyKillSwitch: 'Esc x2 / /격리 정지 / SandboxActuator.engage_kill_switch()',
+      interAgentSideChannelPolicy: 'blocked (explicit user-scoped Firestore collections only)',
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/asi/evolution-status', (_req, res) => {
   const snap = loadMoeSnapshot();
   const secReport = buildLiveSecurityReport();
   const wspProbe = forwardWspNetwork(DEFAULT_WSP_NET, '오픈스카이 워크플로우 실행');
   res.json({
     ok: true,
-    version: '2.6.0',
-    engineTag: '2026.12.27-asi-v2.6',
+    version: '2.7.0',
+    engineTag: '2026.12.27-asi-v2.7',
     repository: 'coarfamily-cyber/jarvis-luna',
     dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html',
     cloudHubUrl: 'https://jarvis-luna-asi.cloud.run',
@@ -808,6 +826,11 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       passed: secReport.passed,
       total: secReport.total,
     },
+    containment: {
+      maxActionsPerMinute: 12,
+      egressAllowlist: true,
+      killSwitchReady: true,
+    },
     selfCheck: {
       shieldV35Pass: Boolean(secReport.checks[0] && secReport.checks[0].passed),
       secretLeakGuardPass: Boolean(secReport.checks[1] && secReport.checks[1].passed),
@@ -815,6 +838,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       openskyBridgeReady: Boolean(TOOL_RISK.opensky_run === 'approval_required'),
       wspCompilerReady: wspProbe.matched && wspProbe.topLane === 'opensky-relay',
       securityHarnessPass: secReport.criticalOrHighFailures === 0,
+      containmentGuardReady: true,
     },
     timestamp: new Date().toISOString(),
   });

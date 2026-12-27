@@ -37,16 +37,18 @@ from typing import Any, Dict, List, Optional, Tuple
 from asi_engine.hybrid_llm_router import HybridLLMRouter
 
 SECRET_NAME_RE = re.compile(
-    r"(^\.env($|\.)|secret|credential|token|id_rsa|id_ed25519|\.pem$|\.key$|\.p12$)",
+    r"(^\.env($|\.)|secret|credential|token|id_rsa|id_ed25519|\.pem$|\.key$|\.p12$|"
+    r"^\.ssh$|^\.aws$|^\.huggingface$|^\.kube$|kubeconfig|^\.netrc$|^\.npmrc$|^\.pypirc$|artifactory)",
     re.I,
 )
 SAFE_NOTE_RE = re.compile(r"^[a-zA-Z0-9._-]{1,80}\.md$")
 UNSAFE_DESKTOP_RE = re.compile(r"[\x00-\x1f\x7f]|&&|\|\||;|\$\(|`")
 MAX_OUTPUT_CHARS = 5000
+DEFAULT_MAX_ACTIONS_PER_MIN = 12
 
 
 class SandboxActuator:
-    """Enforces hard path containment and fixed-argv execution inside workspace_root."""
+    """Enforces hard path containment, action-budget ceiling, kill-switch, and fixed-argv execution."""
 
     CAPABILITIES = [
         "list_dir",
@@ -62,11 +64,38 @@ class SandboxActuator:
         "security_audit",
     ]
 
-    def __init__(self, workspace_root: Path, local_router: Optional[HybridLLMRouter] = None) -> None:
+    def __init__(
+        self,
+        workspace_root: Path,
+        local_router: Optional[HybridLLMRouter] = None,
+        max_actions_per_min: int = DEFAULT_MAX_ACTIONS_PER_MIN,
+    ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         if not self.workspace_root.exists() or not self.workspace_root.is_dir():
             raise ValueError(f"Workspace directory does not exist: {self.workspace_root}")
         self.local_router = local_router or HybridLLMRouter()
+        self.max_actions_per_min = max(1, int(max_actions_per_min))
+        self._action_timestamps: List[float] = []
+        self.kill_switch_active: bool = False
+
+    def engage_kill_switch(self) -> None:
+        self.kill_switch_active = True
+
+    def release_kill_switch(self) -> None:
+        self.kill_switch_active = False
+
+    def _check_containment_budget(self) -> Optional[str]:
+        if self.kill_switch_active:
+            return "Containment kill-switch is active: all agent tool executions are frozen."
+        now = time.monotonic()
+        self._action_timestamps = [t for t in self._action_timestamps if now - t < 60.0]
+        if len(self._action_timestamps) >= self.max_actions_per_min:
+            return (
+                f"Containment rate-limit exceeded ({self.max_actions_per_min} actions/min): "
+                "runaway autonomous loop halted."
+            )
+        self._action_timestamps.append(now)
+        return None
 
     def _safe_resolve(self, rel_path: str, allow_missing: bool = False) -> Path:
         raw = str(rel_path or ".").strip()
@@ -83,6 +112,9 @@ class SandboxActuator:
         return candidate
 
     def execute(self, tool: str, args: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
+        containment_err = self._check_containment_budget()
+        if containment_err:
+            return False, f"[CONTAINMENT_BLOCK] {containment_err}"
         params = args or {}
         try:
             if tool == "list_dir":
@@ -285,10 +317,31 @@ class SandboxActuator:
 
 
 class OutboundRelayClient:
-    """Layer 6 Outbound Relay client (Home PC -> Cloud Run HTTPS)."""
+    """Layer 6 Outbound Relay client (Home PC -> Cloud Run HTTPS with strict egress allowlist)."""
+
+    ALLOWED_HOST_SUFFIXES = (".cloud.run", ".run.app")
+    ALLOWED_LOCAL_HOSTS = ("localhost", "127.0.0.1")
+
+    @classmethod
+    def validate_server_url(cls, server_url: str) -> str:
+        from urllib.parse import urlparse
+
+        cleaned = str(server_url or "").strip().rstrip("/")
+        parsed = urlparse(cleaned)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme == "http" and host in cls.ALLOWED_LOCAL_HOSTS:
+            return cleaned
+        if parsed.scheme == "https" and (
+            host in cls.ALLOWED_LOCAL_HOSTS
+            or any(host.endswith(suffix) for suffix in cls.ALLOWED_HOST_SUFFIXES)
+        ):
+            return cleaned
+        raise ValueError(
+            f"Containment egress blocked: relay server '{cleaned}' is outside allowed HTTPS (.cloud.run/.run.app) or localhost hosts."
+        )
 
     def __init__(self, server_url: str, token: str, actuator: SandboxActuator, timeout: int = 20) -> None:
-        self.server_url = server_url.rstrip("/")
+        self.server_url = self.validate_server_url(server_url)
         self.token = token.strip()
         self.actuator = actuator
         self.timeout = timeout
