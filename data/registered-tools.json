@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T18:22:00+09:00",
-  "count": 4,
+  "updated_at": "2026-12-27T18:35:00+09:00",
+  "count": 5,
   "tools": [
     {
       "id": "yt-OD8W_JNwDC0",
@@ -18,11 +18,11 @@
       "id": "gh-coarfamily-cyber-jarvis-luna",
       "type": "github",
       "url": "https://github.com/coarfamily-cyber/jarvis-luna",
-      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.4",
-      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·Self-Critique·FNV-1a 트레이스 체인·7층 집 PC 아웃바운드 릴레이·OpenSky 음성/데스크톱 브릿지",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.5",
+      "summary": "3계층 개인 기억·TF-IDF RAG·V35 재귀 쉴드·FNV-1a 체인·7층 집 PC 릴레이·OpenSky 음성/워크플로우·Weight-Space Programming(WSP) 무학습 가중치 컴파일러",
       "issue_number": 0,
-      "source": "jarvis-asi-v2.4-seed",
-      "registered_at": "2026-12-27T18:22:00+09:00"
+      "source": "jarvis-asi-v2.5-seed",
+      "registered_at": "2026-12-27T18:35:00+09:00"
     },
     {
       "id": "yt-yWMqV04XtGE",
@@ -43,6 +43,16 @@
       "issue_number": 0,
       "source": "jarvis-asi-v2.4-register",
       "registered_at": "2026-12-27T18:22:00+09:00"
+    },
+    {
+      "id": "yt-fk9A_1EDgpA",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=fk9A_1EDgpA",
+      "title": "학습을 통째로 건너뛰기 시작한 AI (@데이너스)",
+      "summary": "Weight-Space Programming(WSP) — 아는 규칙을 경사하강법 학습 없이 2층 ReLU 신경망 가중치(W1,b1,W2,b2)로 직접 컴파일·추론·역컴파일·가역 뉴런 패치하고 모르는 영역만 LoRA 학습하는 패러다임",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.5-register",
+      "registered_at": "2026-12-27T18:35:00+09:00"
     }
   ]
 }

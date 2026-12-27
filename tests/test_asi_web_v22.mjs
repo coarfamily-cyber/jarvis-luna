@@ -104,7 +104,7 @@ sandbox.window = {
 vm.runInNewContext(scriptSrc, sandbox);
 const api = sandbox.window.jarvisAsiV22;
 assert.ok(api, 'window.jarvisAsiV22 must be exposed');
-assert.equal(api.version, '2026.12.27-asi-v2.4');
+assert.equal(api.version, '2026.12.27-asi-v2.5');
 
 const audit = api.selfAudit();
 assert.equal(audit.total, 12, 'selfAudit must run 12 checks');
@@ -139,19 +139,37 @@ const wfRunReply = api.handleRuleCommand('/워크플로우 실행 데모', 'JL-2
 assert.equal(wfRunReply.gate, 0);
 assert.ok(wfRunReply.text.includes('모바일 승인'), 'Workflow execution must enforce approval gate notice');
 
+const wspInfo = api.handleRuleCommand('/가중치', 'JL-20261227-ABCDEF');
+assert.equal(wspInfo.gate, 0);
+assert.ok(wspInfo.text.includes('fk9A_1EDgpA'), '/가중치 must reference registered WSP video');
+
+const wspComp = api.handleRuleCommand('/가중치 컴파일 주식, 차트 => finance-bot', 'JL-20261227-ABCDEF');
+assert.equal(wspComp.gate, 0);
+assert.ok(wspComp.text.includes('finance-bot'), 'WSP compile must add new output lane');
+
+const wspInf = api.handleRuleCommand('/가중치 추론 주식 차트 분석', 'JL-20261227-ABCDEF');
+assert.equal(wspInf.gate, 0);
+assert.ok(wspInf.text.includes('finance-bot'), 'WSP forward pass must route to newly compiled neuron');
+
+const wspDec = api.handleRuleCommand('/가중치 역컴파일', 'JL-20261227-ABCDEF');
+assert.equal(wspDec.gate, 0);
+assert.ok(wspDec.text.includes('finance-bot'), 'WSP decompile must read back compiled weights');
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
-// 6. Verify Cloud Hub frontend source & server OpenSky policy
+// 6. Verify Cloud Hub frontend source & server OpenSky + WSP policy
 const hubSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'src', 'app.js'), 'utf8');
 assert.equal(/\.innerHTML\s*=/.test(hubSrc), false, 'asi-server/src/app.js must never assign raw innerHTML');
 assert.ok(hubSrc.includes('decodeObfuscatedSurfaces'), 'Cloud Hub app.js must include V35 shield');
 assert.ok(hubSrc.includes('/api/asi/goal-plan'), 'Cloud Hub app.js must wire /api/asi/goal-plan');
 assert.ok(hubSrc.includes('/오픈스카이'), 'Cloud Hub app.js must wire /오픈스카이');
+assert.ok(hubSrc.includes('/api/asi/wsp/infer'), 'Cloud Hub app.js must wire /api/asi/wsp/infer');
 
 const serverSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'server.js'), 'utf8');
 assert.ok(serverSrc.includes("opensky_run: 'approval_required'"), 'Server must require approval for opensky_run');
 assert.ok(serverSrc.includes("opensky_workflow: 'approval_required'"), 'Server must require approval for opensky_workflow');
+assert.ok(serverSrc.includes('/api/asi/wsp/infer'), 'Server must expose /api/asi/wsp/infer');
 
 const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
 if (fs.existsSync(bundlePath)) {
@@ -159,6 +177,7 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(bundleSrc.includes('/api/asi/goal-plan'), 'Compiled bundle.js must include /api/asi/goal-plan');
   assert.ok(bundleSrc.includes('/api/asi/evolution-status'), 'Compiled bundle.js must include /api/asi/evolution-status');
   assert.ok(bundleSrc.includes('/opensky'), 'Compiled bundle.js must include /opensky');
+  assert.ok(bundleSrc.includes('/api/asi/wsp/infer'), 'Compiled bundle.js must include /api/asi/wsp/infer');
 }
 
-console.log(`ASI v2.4 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, OpenSky Bridge, Workflows, V35 Shield, Secret Guard, RAG, Trace Chain OK`);
+console.log(`ASI v2.5 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, WSP Neural Compiler, OpenSky Bridge, Workflows, V35 Shield, RAG, Trace Chain OK`);

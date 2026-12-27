@@ -108,6 +108,36 @@ class ASIEngineTests(unittest.TestCase):
         urls = {t["url"] for t in data["tools"]}
         self.assertIn("https://www.youtube.com/watch?v=yWMqV04XtGE", urls)
         self.assertIn("https://github.com/saadkamal/opensky", urls)
+        self.assertIn("https://www.youtube.com/watch?v=fk9A_1EDgpA", urls)
+
+    def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
+        from asi_engine.weight_space_compiler import WeightSpaceCompiler
+
+        wsp = WeightSpaceCompiler()
+        summary = wsp.summary()
+        self.assertEqual(summary["training_steps"], 0)
+        self.assertGreater(summary["total_params"], 0)
+
+        out = wsp.forward("오픈스카이 워크플로우 실행")
+        self.assertTrue(out["matched"])
+        self.assertEqual(out["top_lane"], "opensky-relay")
+        self.assertEqual(out["training_steps"], 0)
+
+        wsp.add_rule("finance_rule", ["주식", "차트", "매매"], "finance-agent", priority=6.5)
+        fin = wsp.forward("주식 차트 분석")
+        self.assertEqual(fin["top_lane"], "finance-agent")
+
+        # Surgical weight patch + rollback
+        last_idx = len(wsp.w1) - 1
+        wsp.patch_neuron(last_idx, "patched-lane", 9.0)
+        self.assertEqual(wsp.forward("주식 차트 분석")["top_lane"], "patched-lane")
+        self.assertTrue(wsp.rollback())
+        self.assertEqual(wsp.forward("주식 차트 분석")["top_lane"], "finance-agent")
+
+        # Weight reading (decompile)
+        decompiled = wsp.decompile()
+        self.assertEqual(len(decompiled), len(wsp.w1))
+        self.assertTrue(any(r["then_lane"] == "finance-agent" for r in decompiled))
 
 
 if __name__ == "__main__":

@@ -652,15 +652,12 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.4 명령어 (<5ms 즉시 처리):',
+        'JARVIS LUNA Personal ASI v2.5 명령어 (<5ms 즉시 처리):',
+        '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론·역컴파일',
         '• /오픈스카이 — OpenSky(Skydive 대안) 음성·화면 제어 & 집 PC 릴레이 연동 가이드',
-        '• /진화 — 실시간 ASI v2.4 엔진·MoE·V35 쉴드 자가점검 상태 조회',
+        '• /진화 — 실시간 ASI v2.5 엔진·MoE·WSP·V35 쉴드 자가점검 상태 조회',
         '• /목표 <내용> — 4단계 자율 목표 분해 + 서버 트레이스 영구 저장',
-        '• /도움말 — 명령어 및 하이브리드 라우터 안내',
-        '• /상태 — 활성 라우터, 3계층 기억, 온톨로지, MoE 요약',
-        '• /기억 — 계층별 저장된 기억 요약 조회',
-        '• /감사 — selfAudit() 10개 보안·회귀 검증 즉시 실행',
-        '• /초기화 — 대화 내역 초기화 (승인 모달 필요)',
+        '• /도움말 · /상태 · /기억 · /감사(10종) · /초기화',
         '• "기억해줘 <내용>" / "규칙 기억 <내용>" — 3계층 기억 영구 저장',
         '• 상단 [집 PC 릴레이]에서 "오픈스카이 ..." 입력 시 승인 게이트 후 데스크톱 자동화 실행 (Esc×2 비상정지)',
       ].join('\n'),
@@ -668,6 +665,73 @@ async function handleRuleCommand(cleanText, traceId) {
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  const wspInfer = t.match(/^\/(?:가중치|wsp)\s+(?:추론|infer|run)\s+(.+)$/i);
+  if (wspInfer) {
+    try {
+      const resp = await fetch('/api/asi/wsp/infer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: wspInfer[1].trim() }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+      const r = data.result;
+      const top3 = (r.ranking || []).slice(0, 3).map((x) => `${x.lane}=${(x.probability * 100).toFixed(1)}% (logit ${x.logit})`).join(' · ');
+      const fired = (r.activeNeurons || []).map((n) => `h${n.neuron}(${n.rule}:${n.activation})`).join(', ') || '없음';
+      return {
+        text: [
+          `[WSP 2층 ReLU 순전파 추론 · 학습 스텝 0]`,
+          `• 입력: ${wspInfer[1].trim()}`,
+          `• 아키텍처: ${data.summary.architecture} (파라미터 ${data.summary.totalParams}개 · 희소도 ${(data.summary.sparsity * 100).toFixed(1)}%)`,
+          `• 발화 뉴런(ReLU>0): ${fired}`,
+          `• 최종 라우팅: ${r.topLane} (확률 ${(r.confidence * 100).toFixed(1)}%)`,
+          `• 확률 분포: ${top3}`,
+        ].join('\n'),
+        gate: r.matched ? 0 : 1,
+        memTier: 'semantic',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: 'WSP 추론 오류: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
+  }
+
+  if (t === '/가중치' || lower === '/wsp') {
+    try {
+      const resp = await fetch('/api/asi/wsp/status');
+      const data = await resp.json();
+      const s = data.summary || {};
+      const ruleLines = (data.decompiledRules || []).map(
+        (r) => `  h${r.neuron} [${r.name}] IF(${r.ifAnyTerms.slice(0, 4).join(',')}...) ≥ ${r.threshold} ⇒ ${r.thenLane} (w=${r.outputWeight})`
+      );
+      return {
+        text: [
+          '[Weight-Space Programming · 무학습 가중치 컴파일러 · ASI v2.5]',
+          '• 기준 영상: 데이너스 "학습을 통째로 건너뛰기 시작한 AI" (youtu.be/fk9A_1EDgpA)',
+          `• 신경망 구조: ${s.architecture || '2-Layer ReLU MLP'} (학습 스텝 0 · 총 파라미터 ${s.totalParams || 0} · 희소도 ${((s.sparsity || 0) * 100).toFixed(1)}%)`,
+          '• 가중치 역컴파일(Weight Reading) 결과:',
+          ...ruleLines,
+          '• 바로 테스트: "/가중치 추론 오픈스카이 워크플로우 실행해줘"',
+        ].join('\n'),
+        gate: 0,
+        memTier: 'semantic',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: 'WSP 상태 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 1,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/오픈스카이' || lower === '/opensky' || t === '/스카이다이브') {
