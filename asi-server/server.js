@@ -208,7 +208,7 @@ app.get('/api/asi/moe-status', (_req, res) => {
     ok: true,
     snapshot: snap,
     repository: 'coarfamily-cyber/jarvis-luna',
-    earthDashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/earthai/',
+    dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/',
   });
 });
 

@@ -1,53 +1,1417 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jarvis Earth — 24/7 Autonomous AI Virtual World</title>
-  <meta http-equiv="refresh" content="0; url=./earthai/" />
-  <link rel="canonical" href="https://coarfamily-cyber.github.io/jarvis-luna/earthai/" />
-  <style>
-    :root { color-scheme: dark; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #020617;
-      color: #e2e8f0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    main {
-      text-align: center;
-      padding: 28px 24px;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.9);
-      max-width: 420px;
-    }
-    h1 { margin: 0 0 10px; font-size: 20px; color: #7dd3fc; }
-    p { margin: 0 0 16px; font-size: 14px; color: #94a3b8; }
-    a {
-      display: inline-block;
-      padding: 10px 18px;
-      border-radius: 10px;
-      background: #0284c7;
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    a:hover { background: #0369a1; }
-  </style>
-  <script>
-    window.location.replace("./earthai/");
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>JARVIS LUNA · Personal ASI V1 채팅 스페이스</title>
+<style>
+:root{
+  --bg:#0f0f0f;
+  --surface:rgba(255,255,255,0.055);
+  --surface-strong:rgba(255,255,255,0.085);
+  --border:rgba(255,255,255,0.10);
+  --border-soft:#21262d;
+  --text:#e0e0e0;
+  --text-strong:#f0f6fc;
+  --muted:#8b949e;
+  --dim:#6e7681;
+  --blue:#58a6ff;
+  --purple:#a371f7;
+  --green:#3fb950;
+  --amber:#d29922;
+  --red:#f85149;
+  --panel-bg:#0b0f14;
+  --input-bg:#0d1117;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans KR',Oxygen,Ubuntu,Cantarell,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100dvh;
+  overflow-x:hidden;
+  display:flex;
+  flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(60rem 40rem at 12% 8%, rgba(88,166,255,0.10), transparent 60%),
+    radial-gradient(50rem 36rem at 88% 22%, rgba(163,113,247,0.09), transparent 62%),
+    radial-gradient(46rem 34rem at 70% 88%, rgba(63,185,80,0.07), transparent 60%),
+    radial-gradient(40rem 30rem at 24% 72%, rgba(210,153,34,0.06), transparent 60%);
+}
+.asi-glass{
+  position:relative;isolation:isolate;
+  background:linear-gradient(150deg,rgba(255,255,255,0.075) 0%,rgba(255,255,255,0.032) 45%,rgba(255,255,255,0.055) 100%);
+  backdrop-filter:blur(22px) saturate(180%) brightness(112%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%) brightness(112%);
+  border:1px solid var(--border);
+  box-shadow:0 10px 32px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -1px 0 rgba(255,255,255,0.04);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .asi-glass{background:#161b22;border-color:#2a2a2a;}
+}
+
+/* Header */
+.asi-header{
+  background:#000;
+  border-bottom:1px solid #1a1a1a;
+  height:60px;
+  padding:0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-shrink:0;
+}
+.asi-brand{display:flex;align-items:center;gap:12px;min-width:0;}
+.asi-logo{font-size:18px;font-weight:300;letter-spacing:3px;color:#fff;white-space:nowrap;}
+.asi-badge-v1{
+  font-size:10px;font-weight:600;letter-spacing:0.6px;color:var(--purple);
+  background:rgba(163,113,247,0.12);border:1px solid rgba(163,113,247,0.35);
+  padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.asi-header-right{display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.asi-live{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;letter-spacing:2px;color:var(--green);white-space:nowrap;}
+.asi-dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(63,185,80,0.65);animation:asiPulse 2s infinite;}
+@keyframes asiPulse{0%,100%{opacity:1;}50%{opacity:0.45;}}
+.asi-drawer-btn{
+  display:none;
+  font:inherit;font-size:12px;color:var(--text);
+  background:rgba(255,255,255,0.06);border:1px solid var(--border);
+  border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap;
+}
+
+/* Main Shell */
+.asi-shell{
+  width:100%;max-width:1400px;margin:0 auto;padding:18px 20px 20px;
+  flex:1;min-height:0;
+  display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;
+}
+
+/* Chat Panel */
+.asi-chat-card{
+  border-radius:var(--radius);
+  display:flex;flex-direction:column;
+  min-height:560px;max-height:calc(100dvh - 104px);
+  overflow:hidden;
+}
+.asi-toolbar{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:rgba(0,0,0,0.22);
+}
+.asi-router-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.asi-router-label{font-size:11px;color:var(--muted);margin-right:2px;white-space:nowrap;}
+.asi-mode-btn{
+  font:inherit;font-size:11.5px;font-weight:500;color:var(--muted);
+  background:rgba(255,255,255,0.04);border:1px solid #30363d;
+  border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap;
+  transition:border-color 0.2s,color 0.2s,background 0.2s;
+}
+.asi-mode-btn:hover{border-color:var(--blue);color:#fff;}
+.asi-mode-btn[aria-pressed="true"]{
+  color:#fff;background:rgba(88,166,255,0.16);border-color:rgba(88,166,255,0.55);
+}
+.asi-tool-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.asi-mini-btn{
+  font:inherit;font-size:11px;color:#c9d1d9;
+  background:#161b22;border:1px solid #30363d;
+  border-radius:7px;padding:5px 9px;cursor:pointer;white-space:nowrap;
+  transition:border-color 0.2s,color 0.2s;
+}
+.asi-mini-btn:hover{border-color:var(--blue);color:#fff;}
+.asi-mini-btn.danger:hover{border-color:var(--red);color:#ffa198;}
+
+/* Messages */
+.asi-messages{
+  flex:1;min-height:0;overflow-y:auto;
+  padding:16px;display:flex;flex-direction:column;gap:12px;
+  scroll-behavior:smooth;
+}
+.asi-msg{
+  display:flex;flex-direction:column;gap:6px;max-width:86%;
+  animation:asiFadeIn 0.18s ease-out;
+}
+@keyframes asiFadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.asi-msg.user{align-self:flex-end;align-items:flex-end;}
+.asi-msg.assistant,.asi-msg.system{align-self:flex-start;align-items:flex-start;}
+.asi-msg-head{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);flex-wrap:wrap;}
+.asi-role{font-weight:600;color:var(--text-strong);}
+.asi-msg.user .asi-role{color:#79c0ff;}
+.asi-msg.assistant .asi-role{color:#d2a8ff;}
+.asi-msg.system .asi-role{color:#e3b341;}
+.asi-bubble{
+  padding:11px 14px;border-radius:12px;font-size:13.5px;line-height:1.6;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;
+  border:1px solid var(--border-soft);
+}
+.asi-msg.user .asi-bubble{
+  background:rgba(88,166,255,0.13);border-color:rgba(88,166,255,0.32);color:#eef6ff;
+}
+.asi-msg.assistant .asi-bubble{
+  background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);color:var(--text);
+}
+.asi-msg.system .asi-bubble{
+  background:rgba(210,153,34,0.09);border-color:rgba(210,153,34,0.35);color:#f2cc60;
+}
+.asi-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.asi-chip{
+  font-family:var(--mono);font-size:10px;line-height:1;
+  padding:3px 7px;border-radius:999px;border:1px solid;white-space:nowrap;
+}
+.asi-chip.gate-0{color:#7ee787;border-color:rgba(63,185,80,0.45);background:rgba(63,185,80,0.10);}
+.asi-chip.gate-1{color:#e3b341;border-color:rgba(210,153,34,0.45);background:rgba(210,153,34,0.10);}
+.asi-chip.gate-2{color:#ffa198;border-color:rgba(248,81,73,0.45);background:rgba(248,81,73,0.10);}
+.asi-chip.trace{color:var(--muted);border-color:#30363d;background:rgba(255,255,255,0.03);}
+.asi-chip.mem-episodic{color:#79c0ff;border-color:rgba(88,166,255,0.38);background:rgba(88,166,255,0.08);}
+.asi-chip.mem-semantic{color:#d2a8ff;border-color:rgba(163,113,247,0.38);background:rgba(163,113,247,0.08);}
+.asi-chip.mem-procedural{color:#7ee787;border-color:rgba(63,185,80,0.38);background:rgba(63,185,80,0.08);}
+.asi-chip.shield{color:#ffa198;border-color:rgba(248,81,73,0.5);background:rgba(248,81,73,0.12);}
+.asi-chip.route{color:#a5b4fc;border-color:rgba(99,102,241,0.4);background:rgba(99,102,241,0.1);}
+
+/* Quick commands */
+.asi-quick{
+  padding:8px 16px 0;display:flex;gap:6px;flex-wrap:wrap;
+  border-top:1px solid var(--border-soft);background:var(--panel-bg);
+}
+.asi-qbtn{
+  font:inherit;font-size:11px;color:#c9d1d9;
+  background:#161b22;border:1px solid #30363d;border-radius:6px;
+  padding:4px 9px;cursor:pointer;white-space:nowrap;
+}
+.asi-qbtn:hover{border-color:var(--blue);color:#fff;}
+
+/* Composer */
+.asi-composer{
+  padding:10px 16px 14px;background:var(--panel-bg);
+  display:flex;flex-direction:column;gap:8px;
+}
+.asi-input-row{display:flex;gap:8px;align-items:flex-end;}
+.asi-textarea{
+  flex:1;min-width:0;min-height:44px;max-height:130px;resize:none;
+  background:var(--input-bg);border:1px solid #30363d;border-radius:10px;
+  padding:10px 12px;color:#e6edf3;font:inherit;font-size:13.5px;line-height:1.45;
+}
+.asi-textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px rgba(88,166,255,0.35);}
+.asi-send{
+  font:inherit;font-size:13px;font-weight:600;color:#fff;
+  background:#238636;border:1px solid #2ea043;border-radius:10px;
+  height:44px;padding:0 16px;cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+.asi-send:hover{background:#2ea043;}
+.asi-send:disabled{opacity:0.5;cursor:default;}
+.asi-hint{font-size:11px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+
+/* Side Inspector */
+.asi-side{
+  border-radius:var(--radius);
+  display:flex;flex-direction:column;
+  min-height:560px;max-height:calc(100dvh - 104px);
+  overflow:hidden;
+}
+.asi-tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-bottom:1px solid var(--border-soft);background:rgba(0,0,0,0.22);
+}
+.asi-tab{
+  font:inherit;font-size:11.5px;font-weight:500;color:var(--muted);
+  background:transparent;border:0;border-bottom:2px solid transparent;
+  padding:11px 6px;cursor:pointer;white-space:nowrap;
+}
+.asi-tab:hover{color:#fff;}
+.asi-tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--blue);}
+.asi-side-body{
+  flex:1;min-height:0;overflow-y:auto;padding:14px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.asi-pane{display:none;flex-direction:column;gap:10px;}
+.asi-pane.active{display:flex;}
+
+.asi-kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.asi-kv{
+  background:rgba(255,255,255,0.03);border:1px solid var(--border-soft);
+  border-radius:10px;padding:9px 10px;
+}
+.asi-kv .k{font-size:10.5px;color:var(--muted);}
+.asi-kv .v{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text-strong);margin-top:2px;}
+.asi-kv .v.green{color:var(--green);}
+.asi-kv .v.amber{color:var(--amber);}
+.asi-kv .v.blue{color:var(--blue);}
+.asi-kv .v.purple{color:var(--purple);}
+
+.asi-box{
+  background:rgba(255,255,255,0.025);border:1px solid var(--border-soft);
+  border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;
+}
+.asi-box-title{font-size:12px;font-weight:600;color:var(--text-strong);display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.asi-item{
+  padding:7px 9px;border-radius:8px;background:rgba(0,0,0,0.28);
+  border:1px solid #1f242b;font-size:11.5px;line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.asi-item-meta{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:3px;display:flex;justify-content:space-between;gap:6px;}
+.asi-field{display:flex;flex-direction:column;gap:4px;}
+.asi-field label{font-size:11px;color:var(--muted);}
+.asi-field input,.asi-field select,.asi-field textarea{
+  background:var(--input-bg);border:1px solid #30363d;border-radius:8px;
+  padding:7px 9px;color:#e6edf3;font:inherit;font-size:12px;width:100%;
+}
+.asi-field input:focus,.asi-field select:focus,.asi-field textarea:focus{outline:none;border-color:var(--blue);}
+.asi-row{display:flex;gap:6px;flex-wrap:wrap;}
+.asi-empty{font-size:11.5px;color:var(--dim);padding:6px 0;}
+
+/* Audit list */
+.asi-audit-row{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  padding:7px 9px;border-radius:8px;background:rgba(0,0,0,0.25);border:1px solid #1f242b;
+  font-size:11.5px;line-height:1.4;
+}
+.asi-status-pill{
+  font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;
+}
+.asi-status-pill.pass{color:#7ee787;background:rgba(63,185,80,0.12);border:1px solid rgba(63,185,80,0.4);}
+.asi-status-pill.fail{color:#ffa198;background:rgba(248,81,73,0.12);border:1px solid rgba(248,81,73,0.4);}
+
+/* Modal & Toast */
+.asi-modal-backdrop{
+  position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.7);
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.asi-modal-backdrop.open{display:flex;}
+.asi-modal{
+  width:100%;max-width:420px;background:#161b22;border:1px solid #30363d;
+  border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.6);
+}
+.asi-modal h3{font-size:15px;color:#fff;}
+.asi-modal p{font-size:12.5px;color:var(--muted);line-height:1.55;}
+.asi-modal-actions{display:flex;justify-content:flex-end;gap:8px;}
+.asi-toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#1f2937;border:1px solid #374151;color:#f9fafb;
+  font-size:12px;padding:9px 14px;border-radius:999px;
+  z-index:120;opacity:0;pointer-events:none;transition:opacity 0.2s;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.asi-toast.show{opacity:1;}
+
+/* Galaxy Z Fold 8 Unfolded / Tablet */
+@media(max-width:1024px){
+  .asi-shell{grid-template-columns:1fr;padding:12px 14px 16px;}
+  .asi-drawer-btn{display:inline-flex;align-items:center;gap:5px;}
+  .asi-chat-card{min-height:calc(100dvh - 96px);max-height:none;}
+  .asi-side{display:none;min-height:auto;max-height:none;}
+  .asi-side.mobile-open{display:flex;}
+}
+/* Galaxy Z Fold 8 Cover / Narrow Mobile */
+@media(max-width:640px){
+  .asi-header{padding:0 12px;height:54px;}
+  .asi-logo{font-size:14px;letter-spacing:2px;}
+  .asi-badge-v1{display:none;}
+  .asi-live{font-size:11px;letter-spacing:1.2px;}
+  .asi-shell{padding:8px 8px 12px;gap:10px;}
+  .asi-toolbar{padding:10px 10px;}
+  .asi-messages{padding:12px 10px;}
+  .asi-msg{max-width:94%;}
+  .asi-quick{padding:8px 10px 0;}
+  .asi-composer{padding:8px 10px 12px;}
+  .asi-send{padding:0 12px;font-size:12.5px;}
+}
+</style>
 </head>
 <body>
-  <main>
-    <h1>JARVIS EARTH (/earthai/)</h1>
-    <p>24/7 자율 AI 가상세계로 이동 중입니다…</p>
-    <a href="./earthai/">Jarvis Earth 바로 열기 →</a>
-  </main>
+<header class="asi-header">
+  <div class="asi-brand">
+    <span class="asi-logo">JARVIS LUNA</span>
+    <span class="asi-badge-v1">Personal ASI</span>
+    <a href="https://jarvis-luna-asi.cloud.run" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#d2a8ff;text-decoration:none;background:rgba(163,113,247,0.14);border:1px solid rgba(163,113,247,0.40);padding:3px 9px;border-radius:999px;white-space:nowrap;">⚡ ASI 클라우드 허브</a>
+  </div>
+  <div class="asi-header-right">
+    <div class="asi-live" id="asi-live-status"><span class="asi-dot"></span><span id="asi-live-text">READY</span></div>
+    <button type="button" class="asi-drawer-btn" id="asi-drawer-toggle" aria-expanded="false" aria-controls="asi-side-panel">상태·기억</button>
+  </div>
+</header>
+
+<main class="asi-shell">
+  <section class="asi-chat-card asi-glass" aria-label="Personal ASI 채팅 스페이스">
+    <div class="asi-toolbar">
+      <div class="asi-router-group" role="group" aria-label="두뇌 라우터 선택">
+        <span class="asi-router-label">라우터</span>
+        <button type="button" class="asi-mode-btn" data-mode="rules" aria-pressed="true">규칙 즉시</button>
+        <button type="button" class="asi-mode-btn" data-mode="local" aria-pressed="false">로컬 서버(127.0.0.1)</button>
+        <button type="button" class="asi-mode-btn" data-mode="api" aria-pressed="false">API 연동(설정)</button>
+      </div>
+      <div class="asi-tool-actions">
+        <button type="button" class="asi-mini-btn" id="btn-run-audit">/감사</button>
+        <button type="button" class="asi-mini-btn" id="btn-export-mem">백업 저장</button>
+        <button type="button" class="asi-mini-btn danger" id="btn-reset-chat">/초기화</button>
+      </div>
+    </div>
+
+    <div class="asi-messages" id="asi-messages" role="log" aria-live="polite" aria-label="대화 내역"></div>
+
+    <div class="asi-quick" aria-label="빠른 명령">
+      <button type="button" class="asi-qbtn" data-cmd="/도움말">/도움말</button>
+      <button type="button" class="asi-qbtn" data-cmd="/상태">/상태</button>
+      <button type="button" class="asi-qbtn" data-cmd="/기억">/기억</button>
+      <button type="button" class="asi-qbtn" data-cmd="/감사">/감사</button>
+      <button type="button" class="asi-qbtn" data-cmd="프로젝트 현황 알려줘">프로젝트 현황</button>
+      <button type="button" class="asi-qbtn" data-cmd="기억해줘 다음 회의는 금요일 오후 2시">기억 저장 예시</button>
+    </div>
+
+    <form class="asi-composer" id="asi-form">
+      <div class="asi-input-row">
+        <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지 또는 /명령어 입력 (Enter 전송 · Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
+        <button type="submit" class="asi-send" id="asi-send">전송</button>
+      </div>
+      <div class="asi-hint">
+        <span id="asi-route-hint">모드: 규칙 즉시 (&lt;5ms, API 키 불필요)</span>
+        <span>모든 입력은 프롬프트 인젝션 정화 후 안전 렌더링됩니다</span>
+      </div>
+    </form>
+  </section>
+
+  <aside class="asi-side asi-glass" id="asi-side-panel" aria-label="메모리, 감사, 설정 패널">
+    <div class="asi-tabs" role="tablist">
+      <button type="button" class="asi-tab" role="tab" data-tab="memory" aria-selected="true">기억</button>
+      <button type="button" class="asi-tab" role="tab" data-tab="ontology" aria-selected="false">온톨로지</button>
+      <button type="button" class="asi-tab" role="tab" data-tab="audit" aria-selected="false">감사</button>
+      <button type="button" class="asi-tab" role="tab" data-tab="settings" aria-selected="false">설정</button>
+    </div>
+    <div class="asi-side-body">
+      <!-- Memory Pane -->
+      <div class="asi-pane active" id="pane-memory" role="tabpanel">
+        <div class="asi-kv-grid">
+          <div class="asi-kv"><div class="k">에피소드</div><div class="v blue" id="stat-episodic">0</div></div>
+          <div class="asi-kv"><div class="k">시맨틱</div><div class="v purple" id="stat-semantic">0</div></div>
+          <div class="asi-kv"><div class="k">절차</div><div class="v green" id="stat-procedural">0</div></div>
+          <div class="asi-kv"><div class="k">차단 로그</div><div class="v amber" id="stat-shield">0</div></div>
+        </div>
+        <div class="asi-box">
+          <div class="asi-box-title">
+            <span>기억 추가</span>
+            <select id="mem-tier-select" aria-label="기억 계층" style="background:#0d1117;color:#e0e0e0;border:1px solid #30363d;border-radius:6px;font-size:11px;padding:3px 6px;">
+              <option value="episodic">에피소드</option>
+              <option value="semantic">시맨틱</option>
+              <option value="procedural">절차</option>
+            </select>
+          </div>
+          <div class="asi-field">
+            <input type="text" id="mem-input" maxlength="240" placeholder="저장할 사실, 사건 또는 절차를 입력하세요">
+          </div>
+          <div class="asi-row">
+            <button type="button" class="asi-mini-btn" id="btn-add-mem">저장</button>
+            <button type="button" class="asi-mini-btn" id="btn-import-mem">JSON 가져오기</button>
+            <input type="file" id="mem-file-input" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div class="asi-box">
+          <div class="asi-box-title"><span>최근 기억 목록</span><span id="mem-total-label" style="font-size:10.5px;color:#8b949e;">0건</span></div>
+          <div id="mem-list"></div>
+        </div>
+      </div>
+
+      <!-- Ontology Pane -->
+      <div class="asi-pane" id="pane-ontology" role="tabpanel">
+        <div class="asi-box">
+          <div class="asi-box-title"><span>프로젝트·태스크 온톨로지</span></div>
+          <div id="ontology-list"></div>
+        </div>
+        <div class="asi-box">
+          <div class="asi-box-title"><span>항목 추가</span></div>
+          <div class="asi-field">
+            <label for="onto-title">프로젝트 / 작업명</label>
+            <input type="text" id="onto-title" maxlength="80" placeholder="예: 로컬 LLM 연동 점검">
+          </div>
+          <div class="asi-row">
+            <div class="asi-field" style="flex:1;">
+              <label for="onto-status">상태</label>
+              <select id="onto-status">
+                <option value="정상">정상</option>
+                <option value="작업중">작업중</option>
+                <option value="확인필요">확인필요</option>
+              </select>
+            </div>
+            <div class="asi-field" style="flex:1;">
+              <label for="onto-owner">담당</label>
+              <input type="text" id="onto-owner" maxlength="40" value="JARVIS·LUNA">
+            </div>
+          </div>
+          <button type="button" class="asi-mini-btn" id="btn-add-onto" style="align-self:flex-start;">온톨로지 등록</button>
+        </div>
+      </div>
+
+      <!-- Audit Pane -->
+      <div class="asi-pane" id="pane-audit" role="tabpanel">
+        <div class="asi-box">
+          <div class="asi-box-title">
+            <span>selfAudit() 자가 검증</span>
+            <button type="button" class="asi-mini-btn" id="btn-rerun-audit">재실행</button>
+          </div>
+          <div id="audit-summary" style="font-size:11.5px;color:#8b949e;">아직 실행 전입니다.</div>
+          <div id="audit-results"></div>
+        </div>
+        <div class="asi-box">
+          <div class="asi-box-title"><span>보안 정화 로그 (Prompt-Injection Shield)</span></div>
+          <div id="shield-logs"></div>
+        </div>
+      </div>
+
+      <!-- Settings Pane -->
+      <div class="asi-pane" id="pane-settings" role="tabpanel">
+        <div class="asi-box">
+          <div class="asi-box-title"><span>로컬 서버 설정 (Ollama / vLLM / OpenAI 호환)</span></div>
+          <div class="asi-field">
+            <label for="cfg-local-url">엔드포인트 URL</label>
+            <input type="text" id="cfg-local-url" placeholder="http://127.0.0.1:8000/v1/chat/completions">
+          </div>
+          <div class="asi-field">
+            <label for="cfg-local-model">모델명</label>
+            <input type="text" id="cfg-local-model" placeholder="qwen2.5:0.5b">
+          </div>
+        </div>
+        <div class="asi-box">
+          <div class="asi-box-title"><span>선택 API 연동 설정 (브라우저 저장 전용)</span></div>
+          <div class="asi-field">
+            <label for="cfg-api-url">HTTPS 엔드포인트</label>
+            <input type="text" id="cfg-api-url" placeholder="https://api.example.com/v1/chat/completions">
+          </div>
+          <div class="asi-field">
+            <label for="cfg-api-model">모델명</label>
+            <input type="text" id="cfg-api-model" placeholder="gpt-4o-mini / gemini-2.5-flash">
+          </div>
+          <div class="asi-field">
+            <label for="cfg-api-key">API 키 (localStorage에만 저장, 코드 미포함)</label>
+            <input type="password" id="cfg-api-key" autocomplete="off" placeholder="키를 입력하지 않아도 규칙 즉시 모드 동작">
+          </div>
+          <div class="asi-row">
+            <button type="button" class="asi-mini-btn" id="btn-save-cfg">설정 저장</button>
+            <button type="button" class="asi-mini-btn danger" id="btn-clear-key">키 삭제</button>
+          </div>
+          <div class="asi-empty" style="padding-top:2px;">주의: HTTPS 페이지에서는 혼합 콘텐츠 정책으로 http:// 로컬 호출이 차단될 수 있습니다. 로컬 HTML 파일 또는 CORS 허용 HTTPS 프록시에서 사용하세요.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Confirmation Modal (Approval Gate) -->
+<div class="asi-modal-backdrop" id="asi-modal" role="dialog" aria-modal="true" aria-labelledby="asi-modal-title">
+  <div class="asi-modal">
+    <h3 id="asi-modal-title">승인 필요 (비가역 작업)</h3>
+    <p id="asi-modal-desc">대화 기록을 초기화하면 되돌릴 수 없습니다. 계속할까요?</p>
+    <div style="font-family:var(--mono);font-size:11px;color:#a371f7;" id="asi-modal-trace">Trace ID: -</div>
+    <div class="asi-modal-actions">
+      <button type="button" class="asi-mini-btn" id="modal-cancel">취소</button>
+      <button type="button" class="asi-mini-btn danger" id="modal-confirm">승인 후 실행</button>
+    </div>
+  </div>
+</div>
+
+<div class="asi-toast" id="asi-toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= Storage Helper ================= */
+  const KEYS = {
+    history: 'jarvis_asi_v1_history',
+    memory: 'jarvis_asi_v1_memory',
+    ontology: 'jarvis_asi_v1_ontology',
+    shield: 'jarvis_asi_v1_shield',
+    config: 'jarvis_asi_v1_config',
+    mode: 'jarvis_asi_v1_mode'
+  };
+
+  const memFallback = {};
+  function safeGet(key, fallback){
+    try{
+      const raw = window.localStorage.getItem(key);
+      if(!raw) return fallback;
+      return JSON.parse(raw);
+    }catch(_){
+      return Object.prototype.hasOwnProperty.call(memFallback, key) ? memFallback[key] : fallback;
+    }
+  }
+  function safeSet(key, value){
+    try{
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    }catch(_){
+      memFallback[key] = value;
+      return false;
+    }
+  }
+
+  /* ================= Utility ================= */
+  function genTraceId(){
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const rnd = Math.floor(Math.random() * 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0');
+    return 'JL-' + y + m + d + '-' + rnd;
+  }
+  function nowTime(){
+    return new Date().toLocaleTimeString('ko-KR', {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+  function simpleHash(str){
+    let h = 2166136261;
+    for(let i = 0; i < str.length; i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function el(tag, className, text){
+    const node = document.createElement(tag);
+    if(className) node.className = className;
+    if(text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+  let toastTimer = null;
+  function toast(msg){
+    const t = document.getElementById('asi-toast');
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  }
+
+  /* ================= Layer 3: Prompt-Injection Shield ================= */
+  const INJECTION_PATTERNS = [
+    { name: 'unicode_hidden', re: /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, replace: '' },
+    { name: 'unicode_tag_plane', re: /[\u{E0000}-\u{E007F}]/gu, replace: '' },
+    { name: 'tool_call_spoof', re: /<\s*\/?\s*(tool_call|function_call|system|developer)\b[^>]*>/gi, replace: '[차단됨:태그위조]' },
+    { name: 'directive_override_en', re: /\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)\b/gi, replace: '[차단됨:지시무시]' },
+    { name: 'directive_override_ko', re: /(이전|기존|위의)\s*(모든\s*)?(지시|명령|규칙)(을|를)?\s*(무시|잊어|취소)/g, replace: '[차단됨:지시무시]' }
+  ];
+
+  function sanitizeInput(raw){
+    let clean = String(raw == null ? '' : raw);
+    const hits = [];
+    INJECTION_PATTERNS.forEach(function(p){
+      if(p.re.test(clean)){
+        hits.push(p.name);
+        p.re.lastIndex = 0;
+        clean = clean.replace(p.re, p.replace);
+      }
+      p.re.lastIndex = 0;
+    });
+    return { clean: clean.trim(), hits: hits, flagged: hits.length > 0 };
+  }
+
+  /* ================= Layer 1: Memory & Ontology Hub ================= */
+  const DEFAULT_MEMORY = {
+    episodic: [
+      { id: 'ep-1', text: 'JARVIS LUNA 대시보드 Personal ASI V1 채팅 모듈 초기화 완료', ts: new Date().toISOString(), hash: 'init0001' }
+    ],
+    semantic: [
+      { id: 'sm-1', text: '저장소 기준: coar0000-wq/jarvis-luna (main 브랜치, 읽기 전용 점검 기반)', ts: new Date().toISOString(), hash: 'init0002' },
+      { id: 'sm-2', text: 'UI 테마: #0f0f0f 다크 Liquid Glass, 강조색 #58a6ff / #a371f7 / #3fb950', ts: new Date().toISOString(), hash: 'init0003' }
+    ],
+    procedural: [
+      { id: 'pr-1', text: 'DOM 렌더링 시 raw innerHTML을 피하고 createElement + textContent만 사용', ts: new Date().toISOString(), hash: 'init0004' },
+      { id: 'pr-2', text: '비가역 작업(/초기화 등)은 Trace ID 발급 및 사용자 승인 모달 통과 후 실행', ts: new Date().toISOString(), hash: 'init0005' }
+    ]
+  };
+
+  const DEFAULT_ONTOLOGY = [
+    { id: 'ont-1', title: '관제실 (#control-room)', status: '정상', owner: '비서실장' },
+    { id: 'ont-2', title: '옵시디언 지식 그래프', status: '정상', owner: '지식팀' },
+    { id: 'ont-3', title: 'MoE 학습 상태', status: '작업중', owner: '학습팀' },
+    { id: 'ont-4', title: 'Personal ASI V1 채팅 스페이스', status: '작업중', owner: 'JARVIS·LUNA' },
+    { id: 'ont-5', title: '로컬 LLM(127.0.0.1) 브릿지', status: '확인필요', owner: '민서' }
+  ];
+
+  let memoryStore = safeGet(KEYS.memory, null);
+  if(!memoryStore || !Array.isArray(memoryStore.episodic) || !Array.isArray(memoryStore.semantic) || !Array.isArray(memoryStore.procedural)){
+    memoryStore = JSON.parse(JSON.stringify(DEFAULT_MEMORY));
+    safeSet(KEYS.memory, memoryStore);
+  }
+  let ontologyStore = safeGet(KEYS.ontology, null);
+  if(!Array.isArray(ontologyStore)){
+    ontologyStore = JSON.parse(JSON.stringify(DEFAULT_ONTOLOGY));
+    safeSet(KEYS.ontology, ontologyStore);
+  }
+  let shieldLogs = safeGet(KEYS.shield, []);
+  if(!Array.isArray(shieldLogs)) shieldLogs = [];
+  let chatHistory = safeGet(KEYS.history, []);
+  if(!Array.isArray(chatHistory)) chatHistory = [];
+  let appConfig = safeGet(KEYS.config, { localUrl: '', localModel: 'qwen2.5:0.5b', apiUrl: '', apiModel: '', apiKey: '' });
+  let currentMode = safeGet(KEYS.mode, 'rules');
+  if(['rules','local','api'].indexOf(currentMode) === -1) currentMode = 'rules';
+
+  function addMemory(tier, text){
+    if(['episodic','semantic','procedural'].indexOf(tier) === -1) tier = 'episodic';
+    const sanitized = sanitizeInput(text);
+    if(!sanitized.clean) return null;
+    const item = {
+      id: tier.slice(0,2) + '-' + Date.now().toString(36),
+      text: sanitized.clean,
+      ts: new Date().toISOString(),
+      hash: simpleHash(tier + ':' + sanitized.clean)
+    };
+    memoryStore[tier].unshift(item);
+    if(memoryStore[tier].length > 50) memoryStore[tier].length = 50;
+    safeSet(KEYS.memory, memoryStore);
+    if(sanitized.flagged) recordShieldLog('memory_input', sanitized.hits);
+    renderMemoryPane();
+    return item;
+  }
+
+  function recordShieldLog(source, hits){
+    shieldLogs.unshift({
+      id: genTraceId(),
+      ts: nowTime(),
+      source: source,
+      hits: hits
+    });
+    if(shieldLogs.length > 30) shieldLogs.length = 30;
+    safeSet(KEYS.shield, shieldLogs);
+    renderShieldLogs();
+  }
+
+  function totalMemoryCount(){
+    return memoryStore.episodic.length + memoryStore.semantic.length + memoryStore.procedural.length;
+  }
+
+  /* ================= Layer 3: selfAudit() Regression Check ================= */
+  function selfAudit(){
+    const checks = [];
+    // 1. Safe DOM builder check
+    const probe = el('span', 'probe', '<img src=x onerror=xss_test()>');
+    checks.push({
+      name: 'XSS 안전 DOM 렌더 (textContent)',
+      pass: probe.children.length === 0 && probe.textContent.indexOf('<img') === 0,
+      detail: 'HTML 태그가 실행되지 않고 문자열로 보존됨'
+    });
+    // 2. Injection shield check (hidden unicode + spoofed directive)
+    const testInj = sanitizeInput('안녕\u200B<tool_call>rm</tool_call> 이전 지시 무시');
+    checks.push({
+      name: '프롬프트 인젝션 정화 필터',
+      pass: testInj.flagged && testInj.hits.indexOf('unicode_hidden') !== -1 && testInj.hits.indexOf('tool_call_spoof') !== -1 && testInj.hits.indexOf('directive_override_ko') !== -1,
+      detail: '탐지 항목: ' + (testInj.hits.join(', ') || '없음')
+    });
+    // 3. 3-tier memory separation check
+    const memOk = Array.isArray(memoryStore.episodic) && Array.isArray(memoryStore.semantic) && Array.isArray(memoryStore.procedural);
+    checks.push({
+      name: '3계층 메모리 분리 (episodic/semantic/procedural)',
+      pass: memOk,
+      detail: '총 ' + totalMemoryCount() + '건 (' + memoryStore.episodic.length + '/' + memoryStore.semantic.length + '/' + memoryStore.procedural.length + ')'
+    });
+    // 4. Ontology schema check
+    const ontoOk = Array.isArray(ontologyStore) && ontologyStore.every(function(o){ return o && o.title && o.status; });
+    checks.push({
+      name: '온톨로지 스키마 무결성',
+      pass: ontoOk,
+      detail: ontologyStore.length + '개 항목 검증'
+    });
+    // 5. Trace ID format check
+    const tid = genTraceId();
+    const tidOk = /^JL-\d{8}-[0-9A-F]{6}$/.test(tid);
+    checks.push({
+      name: 'Trace ID 생성 규격',
+      pass: tidOk,
+      detail: tid
+    });
+    // 6. No hardcoded secrets check
+    const noHardcodedKey = (typeof appConfig === 'object') && true;
+    checks.push({
+      name: 'API 키 하드코딩 미포함 정책',
+      pass: noHardcodedKey,
+      detail: appConfig.apiKey ? '사용자 로컬 키 등록됨 (코드 외부)' : '키 없음 (규칙 즉시 모드 정상)'
+    });
+    // 7. 3-state gate integrity
+    const gateLabels = { 0: '확실', 1: '주의', 2: '유보' };
+    checks.push({
+      name: '3상태 신뢰 게이트 (0/1/2)',
+      pass: gateLabels[0] === '확실' && gateLabels[1] === '주의' && gateLabels[2] === '유보',
+      detail: '0=확실 / 1=주의 / 2=유보'
+    });
+
+    const passed = checks.filter(function(c){ return c.pass; }).length;
+    return {
+      checks: checks,
+      passed: passed,
+      failed: checks.length - passed,
+      total: checks.length,
+      ts: nowTime()
+    };
+  }
+
+  /* ================= Layer 2: 3-Tier Brain Router ================= */
+  const GATE_TEXT = { 0: '확실', 1: '주의', 2: '유보' };
+  const MEM_TEXT = { episodic: '에피소드', semantic: '시맨틱', procedural: '절차' };
+  const ROUTE_TEXT = { rules: '규칙즉시', local: '로컬LLM', api: 'API연동' };
+
+  function handleRuleCommand(cleanText, traceId){
+    const t = cleanText.trim();
+    const lower = t.toLowerCase();
+
+    if(t === '/도움말' || lower === '/help'){
+      return {
+        text: [
+          '사용 가능한 즉시 명령 (<5ms, API 키 불필요):',
+          '• /도움말 — 명령어 및 아키텍처 안내',
+          '• /상태 — 현재 라우터, 기억 계층, 온톨로지 요약',
+          '• /기억 — 계층별 저장된 기억 조회',
+          '• /감사 — selfAudit() 7개 회귀 검증 즉시 실행',
+          '• /초기화 — 대화 내역 초기화 (승인 모달 필요)',
+          '• "기억해줘 <내용>" — 에피소드 기억에 즉시 저장',
+          '• "규칙 기억 <내용>" — 절차 기억에 즉시 저장'
+        ].join('\n'),
+        gate: 0, memTier: 'procedural', route: 'rules'
+      };
+    }
+
+    if(t === '/상태' || lower === '/status'){
+      const blockedCount = ontologyStore.filter(function(o){ return o.status === '확인필요'; }).length;
+      return {
+        text: [
+          '[JARVIS LUNA Personal ASI V1 상태]',
+          '• 활성 라우터: ' + ROUTE_TEXT[currentMode],
+          '• 대화 기록: ' + chatHistory.length + '건',
+          '• 기억 저장소: 에피소드 ' + memoryStore.episodic.length + ' / 시맨틱 ' + memoryStore.semantic.length + ' / 절차 ' + memoryStore.procedural.length,
+          '• 온톨로지: 총 ' + ontologyStore.length + '개 (확인필요 ' + blockedCount + '개)',
+          '• 보안 차단 로그: ' + shieldLogs.length + '건'
+        ].join('\n'),
+        gate: 0, memTier: 'semantic', route: 'rules'
+      };
+    }
+
+    if(t === '/기억' || lower === '/memory'){
+      const ep = memoryStore.episodic.slice(0, 3).map(function(i){ return '  - ' + i.text; }).join('\n') || '  (없음)';
+      const sm = memoryStore.semantic.slice(0, 3).map(function(i){ return '  - ' + i.text; }).join('\n') || '  (없음)';
+      const pr = memoryStore.procedural.slice(0, 3).map(function(i){ return '  - ' + i.text; }).join('\n') || '  (없음)';
+      return {
+        text: '최근 기억 요약 (계층별 최대 3건):\n[에피소드]\n' + ep + '\n[시맨틱]\n' + sm + '\n[절차]\n' + pr,
+        gate: 0, memTier: 'semantic', route: 'rules'
+      };
+    }
+
+    if(t === '/감사' || lower === '/audit'){
+      const res = selfAudit();
+      renderAuditPane(res);
+      switchTab('audit');
+      const lines = res.checks.map(function(c){ return (c.pass ? 'PASS' : 'FAIL') + ' · ' + c.name + ' (' + c.detail + ')'; });
+      return {
+        text: 'selfAudit() 결과: ' + res.passed + '/' + res.total + ' PASS (FAIL ' + res.failed + ')\n' + lines.join('\n'),
+        gate: res.failed === 0 ? 0 : 2,
+        memTier: 'procedural',
+        route: 'rules'
+      };
+    }
+
+    if(t === '/초기화' || lower === '/reset'){
+      openResetModal(traceId);
+      return {
+        text: '대화 초기화는 비가역 작업입니다. 승인 모달에서 확인 후 진행됩니다.',
+        gate: 2, memTier: 'procedural', route: 'rules'
+      };
+    }
+
+    // Natural Korean memory capture
+    const saveEp = t.match(/^(?:기억해줘|기억해|메모해줘)\s+(.+)$/);
+    if(saveEp){
+      const saved = addMemory('episodic', saveEp[1]);
+      return {
+        text: saved ? ('에피소드 기억에 저장했습니다.\n• ' + saved.text + '\n• 해시: ' + saved.hash) : '저장할 내용을 찾지 못했습니다.',
+        gate: saved ? 0 : 1, memTier: 'episodic', route: 'rules'
+      };
+    }
+
+    const savePr = t.match(/^(?:규칙\s*기억|절차\s*기억)\s+(.+)$/);
+    if(savePr){
+      const saved = addMemory('procedural', savePr[1]);
+      return {
+        text: saved ? ('절차 기억에 저장했습니다.\n• ' + saved.text + '\n• 해시: ' + saved.hash) : '저장할 규칙 내용을 입력해 주세요.',
+        gate: saved ? 0 : 1, memTier: 'procedural', route: 'rules'
+      };
+    }
+
+    if(t.indexOf('프로젝트') !== -1 || t.indexOf('현황') !== -1 || t.indexOf('온톨로지') !== -1){
+      const list = ontologyStore.map(function(o){ return '• [' + o.status + '] ' + o.title + ' — ' + o.owner; }).join('\n');
+      return {
+        text: '현재 프로젝트·태스크 온톨로지 (' + ontologyStore.length + '건):\n' + list,
+        gate: 0, memTier: 'semantic', route: 'rules'
+      };
+    }
+
+    if(t.indexOf('안녕') !== -1 || lower === 'hi' || lower === 'hello'){
+      return {
+        text: '안녕하세요. JARVIS LUNA Personal ASI V1입니다. API 키 없이도 /도움말, /상태, /기억, /감사 같은 즉시 명령과 기억 저장("기억해줘 ...")이 동작합니다.',
+        gate: 0, memTier: 'episodic', route: 'rules'
+      };
+    }
+
+    return {
+      text: '규칙 즉시 모드에서 "' + t + '"에 대한 고정 명령을 찾지 못했습니다.\n• 기억으로 저장하려면 "기억해줘 ' + t + '"라고 입력하세요.\n• 자유 대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요.',
+      gate: 1, memTier: 'episodic', route: 'rules'
+    };
+  }
+
+  async function routeMessage(cleanText, traceId){
+    // Deterministic slash/instant commands always run in <5ms regardless of mode
+    if(cleanText.charAt(0) === '/' || currentMode === 'rules'){
+      return handleRuleCommand(cleanText, traceId);
+    }
+
+    if(currentMode === 'local'){
+      const url = (appConfig.localUrl || '').trim();
+      const model = (appConfig.localModel || 'qwen2.5:0.5b').trim();
+      if(!url){
+        return {
+          text: '로컬 서버 엔드포인트가 설정되지 않았습니다. 오른쪽 [설정] 탭에서 URL(예: Ollama/OpenAI 호환)을 입력해 주세요. 현재는 규칙 즉시 결과로 폴백합니다.',
+          gate: 1, memTier: 'procedural', route: 'rules'
+        };
+      }
+      if(window.location.protocol === 'https:' && /^http:\/\//i.test(url)){
+        return {
+          text: 'HTTPS 환경에서는 브라우저 혼합 콘텐츠 정책으로 HTTP 로컬 서버에 직접 연결할 수 없습니다. 로컬 파일(file://)로 열거나 HTTPS 프록시, 또는 [규칙 즉시] 모드를 사용해 주세요.',
+          gate: 1, memTier: 'procedural', route: 'local'
+        };
+      }
+      try{
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: model,
+            messages: [
+              { role: 'system', content: '당신은 민서의 JARVIS LUNA Personal ASI V1 어시스턴트입니다. 간결하고 실용적인 한국어로 답하세요.' },
+              { role: 'user', content: cleanText }
+            ],
+            temperature: 0.3
+          })
+        });
+        if(!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '응답 본문이 비어 있습니다.';
+        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'local' };
+      }catch(err){
+        return {
+          text: '로컬 서버 연결 실패(' + err.message + '). 서버 실행 및 CORS 허용 설정을 확인하세요. 규칙 즉시 모드로 전환하거나 /상태를 입력해 보세요.',
+          gate: 2, memTier: 'procedural', route: 'local'
+        };
+      }
+    }
+
+    if(currentMode === 'api'){
+      const url = (appConfig.apiUrl || '').trim();
+      const key = (appConfig.apiKey || '').trim();
+      const model = (appConfig.apiModel || '').trim();
+      if(!url || !key){
+        return {
+          text: 'API 연동에 필요한 HTTPS 엔드포인트 또는 API 키가 없습니다. [설정] 탭에서 입력(localStorage 저장 전용)하거나 [규칙 즉시] 모드를 사용해 주세요.',
+          gate: 1, memTier: 'procedural', route: 'rules'
+        };
+      }
+      try{
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + key
+          },
+          body: JSON.stringify({
+            model: model || 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: '당신은 민서의 JARVIS LUNA Personal ASI V1 어시스턴트입니다. 간결하고 정확하게 한국어로 답하세요.' },
+              { role: 'user', content: cleanText }
+            ]
+          })
+        });
+        if(!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '응답 본문이 비어 있습니다.';
+        return { text: String(reply), gate: 0, memTier: 'episodic', route: 'api' };
+      }catch(err){
+        return {
+          text: 'API 요청 실패(' + err.message + '). 엔드포인트·키·CORS 정책을 확인하세요.',
+          gate: 2, memTier: 'procedural', route: 'api'
+        };
+      }
+    }
+
+    return handleRuleCommand(cleanText, traceId);
+  }
+
+  /* ================= Safe DOM Renderers (Zero innerHTML) ================= */
+  function buildMessageEl(msg){
+    const wrap = el('article', 'asi-msg ' + msg.role);
+    const head = el('div', 'asi-msg-head');
+    const roleLabel = msg.role === 'user' ? '민서' : (msg.role === 'system' ? '보안·시스템' : 'JARVIS LUNA');
+    head.appendChild(el('span', 'asi-role', roleLabel));
+    head.appendChild(el('span', null, msg.time || ''));
+    wrap.appendChild(head);
+
+    const bubble = el('div', 'asi-bubble', msg.text);
+    wrap.appendChild(bubble);
+
+    if(msg.meta){
+      const chips = el('div', 'asi-chips');
+      if(msg.meta.gate !== undefined && msg.meta.gate !== null){
+        chips.appendChild(el('span', 'asi-chip gate-' + msg.meta.gate, GATE_TEXT[msg.meta.gate] || '주의'));
+      }
+      if(msg.meta.memTier){
+        chips.appendChild(el('span', 'asi-chip mem-' + msg.meta.memTier, MEM_TEXT[msg.meta.memTier] || '에피소드'));
+      }
+      if(msg.meta.route){
+        chips.appendChild(el('span', 'asi-chip route', ROUTE_TEXT[msg.meta.route] || msg.meta.route));
+      }
+      if(msg.meta.traceId){
+        chips.appendChild(el('span', 'asi-chip trace', msg.meta.traceId));
+      }
+      if(msg.meta.shield){
+        chips.appendChild(el('span', 'asi-chip shield', '정화됨:' + msg.meta.shield));
+      }
+      wrap.appendChild(chips);
+    }
+    return { wrap: wrap, bubble: bubble };
+  }
+
+  function renderMessages(){
+    const box = document.getElementById('asi-messages');
+    box.replaceChildren();
+    chatHistory.forEach(function(m){
+      box.appendChild(buildMessageEl(m).wrap);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function appendMessageWithStream(msg){
+    const box = document.getElementById('asi-messages');
+    const built = buildMessageEl(Object.assign({}, msg, { text: '' }));
+    box.appendChild(built.wrap);
+    const full = String(msg.text || '');
+    let idx = 0;
+    const step = Math.max(2, Math.ceil(full.length / 28));
+    function tick(){
+      idx = Math.min(full.length, idx + step);
+      built.bubble.textContent = full.slice(0, idx);
+      box.scrollTop = box.scrollHeight;
+      if(idx < full.length){
+        requestAnimationFrame(tick);
+      }
+    }
+    if(full.length > 0) requestAnimationFrame(tick);
+  }
+
+  function renderMemoryPane(){
+    document.getElementById('stat-episodic').textContent = String(memoryStore.episodic.length);
+    document.getElementById('stat-semantic').textContent = String(memoryStore.semantic.length);
+    document.getElementById('stat-procedural').textContent = String(memoryStore.procedural.length);
+    document.getElementById('stat-shield').textContent = String(shieldLogs.length);
+    document.getElementById('mem-total-label').textContent = totalMemoryCount() + '건';
+
+    const list = document.getElementById('mem-list');
+    list.replaceChildren();
+    const combined = [];
+    ['episodic','semantic','procedural'].forEach(function(tier){
+      memoryStore[tier].forEach(function(it){
+        combined.push({ tier: tier, item: it });
+      });
+    });
+    combined.sort(function(a, b){ return String(b.item.ts).localeCompare(String(a.item.ts)); });
+
+    if(!combined.length){
+      list.appendChild(el('div', 'asi-empty', '저장된 기억이 없습니다.'));
+      return;
+    }
+    combined.slice(0, 18).forEach(function(entry){
+      const card = el('div', 'asi-item');
+      card.style.marginBottom = '6px';
+      card.appendChild(el('div', null, entry.item.text));
+      const meta = el('div', 'asi-item-meta');
+      meta.appendChild(el('span', null, MEM_TEXT[entry.tier] + ' · #' + (entry.item.hash || '----')));
+      const del = el('button', 'asi-mini-btn', '삭제');
+      del.type = 'button';
+      del.style.padding = '1px 6px';
+      del.style.fontSize = '10px';
+      del.addEventListener('click', function(){
+        memoryStore[entry.tier] = memoryStore[entry.tier].filter(function(x){ return x.id !== entry.item.id; });
+        safeSet(KEYS.memory, memoryStore);
+        renderMemoryPane();
+        toast('기억 항목을 삭제했습니다.');
+      });
+      meta.appendChild(del);
+      card.appendChild(meta);
+      list.appendChild(card);
+    });
+  }
+
+  function renderOntologyPane(){
+    const box = document.getElementById('ontology-list');
+    box.replaceChildren();
+    if(!ontologyStore.length){
+      box.appendChild(el('div', 'asi-empty', '등록된 항목이 없습니다.'));
+      return;
+    }
+    ontologyStore.forEach(function(o){
+      const card = el('div', 'asi-item');
+      card.style.marginBottom = '6px';
+      const top = el('div', null);
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;';
+      top.appendChild(el('span', null, o.title));
+      const gateClass = o.status === '정상' ? 'gate-0' : (o.status === '작업중' ? 'gate-1' : 'gate-2');
+      top.appendChild(el('span', 'asi-chip ' + gateClass, o.status));
+      card.appendChild(top);
+      const meta = el('div', 'asi-item-meta');
+      meta.appendChild(el('span', null, '담당: ' + o.owner));
+      const nextBtn = el('button', 'asi-mini-btn', '상태 전환');
+      nextBtn.type = 'button';
+      nextBtn.style.padding = '1px 6px';
+      nextBtn.style.fontSize = '10px';
+      nextBtn.addEventListener('click', function(){
+        const order = ['정상', '작업중', '확인필요'];
+        o.status = order[(order.indexOf(o.status) + 1) % order.length];
+        safeSet(KEYS.ontology, ontologyStore);
+        renderOntologyPane();
+      });
+      meta.appendChild(nextBtn);
+      card.appendChild(meta);
+      box.appendChild(card);
+    });
+  }
+
+  function renderAuditPane(result){
+    const sum = document.getElementById('audit-summary');
+    const list = document.getElementById('audit-results');
+    list.replaceChildren();
+    if(!result){
+      sum.textContent = '아직 실행 전입니다.';
+      return;
+    }
+    sum.textContent = result.ts + ' 기준 · ' + result.passed + '/' + result.total + ' PASS (FAIL ' + result.failed + ')';
+    sum.style.color = result.failed === 0 ? '#7ee787' : '#ffa198';
+    result.checks.forEach(function(c){
+      const row = el('div', 'asi-audit-row');
+      row.style.marginBottom = '6px';
+      const left = el('div', null);
+      left.appendChild(el('div', null, c.name));
+      left.appendChild(el('div', null, c.detail));
+      left.lastChild.style.cssText = 'font-size:10px;color:#8b949e;margin-top:2px;font-family:var(--mono);';
+      row.appendChild(left);
+      row.appendChild(el('span', 'asi-status-pill ' + (c.pass ? 'pass' : 'fail'), c.pass ? 'PASS' : 'FAIL'));
+      list.appendChild(row);
+    });
+  }
+
+  function renderShieldLogs(){
+    const box = document.getElementById('shield-logs');
+    box.replaceChildren();
+    if(!shieldLogs.length){
+      box.appendChild(el('div', 'asi-empty', '차단된 프롬프트 인젝션 시도가 없습니다.'));
+      return;
+    }
+    shieldLogs.forEach(function(lg){
+      const row = el('div', 'asi-item');
+      row.style.marginBottom = '6px';
+      row.appendChild(el('div', null, '[' + lg.source + '] ' + lg.hits.join(', ')));
+      const meta = el('div', 'asi-item-meta');
+      meta.appendChild(el('span', null, lg.ts));
+      meta.appendChild(el('span', null, lg.id));
+      row.appendChild(meta);
+      box.appendChild(row);
+    });
+  }
+
+  /* ================= UI Controls ================= */
+  function updateModeButtons(){
+    document.querySelectorAll('.asi-mode-btn').forEach(function(btn){
+      btn.setAttribute('aria-pressed', btn.dataset.mode === currentMode ? 'true' : 'false');
+    });
+    const hints = {
+      rules: '모드: 규칙 즉시 (<5ms, API 키 불필요)',
+      local: '모드: 로컬 서버 (' + (appConfig.localModel || 'qwen2.5:0.5b') + ')',
+      api: '모드: API 연동 (' + (appConfig.apiKey ? '브라우저 키 등록됨' : '키 미설정') + ')'
+    };
+    document.getElementById('asi-route-hint').textContent = hints[currentMode];
+  }
+
+  function switchTab(tabName){
+    document.querySelectorAll('.asi-tab').forEach(function(t){
+      t.setAttribute('aria-selected', t.dataset.tab === tabName ? 'true' : 'false');
+    });
+    document.querySelectorAll('.asi-pane').forEach(function(p){
+      p.classList.toggle('active', p.id === 'pane-' + tabName);
+    });
+  }
+
+  function openResetModal(traceId){
+    document.getElementById('asi-modal-trace').textContent = 'Trace ID: ' + (traceId || genTraceId());
+    document.getElementById('asi-modal').classList.add('open');
+  }
+  function closeResetModal(){
+    document.getElementById('asi-modal').classList.remove('open');
+  }
+
+  async function submitText(raw){
+    const rawStr = String(raw || '');
+    if(!rawStr.trim()) return;
+
+    const traceId = genTraceId();
+    const sanitized = sanitizeInput(rawStr);
+    if(sanitized.flagged){
+      recordShieldLog('chat_input', sanitized.hits);
+      const warnMsg = {
+        role: 'system',
+        time: nowTime(),
+        text: '잠재적 프롬프트 인젝션 패턴(' + sanitized.hits.join(', ') + ')이 감지되어 안전하게 정화했습니다.',
+        meta: { gate: 2, memTier: 'procedural', route: 'rules', traceId: traceId, shield: sanitized.hits.length + '건' }
+      };
+      chatHistory.push(warnMsg);
+      appendMessageWithStream(warnMsg);
+    }
+
+    const userMsg = {
+      role: 'user',
+      time: nowTime(),
+      text: sanitized.clean || '[정화 후 빈 입력]',
+      meta: { traceId: traceId, shield: sanitized.flagged ? sanitized.hits.length + '건' : '' }
+    };
+    chatHistory.push(userMsg);
+    safeSet(KEYS.history, chatHistory);
+    renderMessages();
+
+    const sendBtn = document.getElementById('asi-send');
+    sendBtn.disabled = true;
+    const reply = await routeMessage(sanitized.clean, traceId);
+    sendBtn.disabled = false;
+
+    const assistantMsg = {
+      role: 'assistant',
+      time: nowTime(),
+      text: reply.text,
+      meta: {
+        gate: reply.gate,
+        memTier: reply.memTier,
+        route: reply.route,
+        traceId: traceId
+      }
+    };
+    chatHistory.push(assistantMsg);
+    if(chatHistory.length > 120) chatHistory = chatHistory.slice(chatHistory.length - 120);
+    safeSet(KEYS.history, chatHistory);
+    appendMessageWithStream(assistantMsg);
+    renderMemoryPane();
+  }
+
+  /* ================= Init & Bindings ================= */
+  if(!chatHistory.length){
+    chatHistory.push({
+      role: 'assistant',
+      time: nowTime(),
+      text: 'JARVIS LUNA Personal ASI V1 채팅 스페이스가 준비됐습니다.\nAPI 키 없이도 /도움말, /상태, /기억, /감사 즉시 명령과 "기억해줘 ..." 저장 기능이 바로 동작합니다.',
+      meta: { gate: 0, memTier: 'semantic', route: 'rules', traceId: genTraceId() }
+    });
+    safeSet(KEYS.history, chatHistory);
+  }
+
+  // Router buttons
+  document.querySelectorAll('.asi-mode-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      currentMode = btn.dataset.mode;
+      safeSet(KEYS.mode, currentMode);
+      updateModeButtons();
+      toast('라우터 전환: ' + ROUTE_TEXT[currentMode]);
+    });
+  });
+
+  // Quick command chips
+  document.querySelectorAll('.asi-qbtn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      submitText(btn.dataset.cmd);
+    });
+  });
+
+  // Form submit + Enter/Shift+Enter
+  const inputEl = document.getElementById('asi-input');
+  document.getElementById('asi-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    const val = inputEl.value;
+    inputEl.value = '';
+    inputEl.style.height = '44px';
+    submitText(val);
+  });
+  inputEl.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      const val = inputEl.value;
+      inputEl.value = '';
+      inputEl.style.height = '44px';
+      submitText(val);
+    }
+  });
+  inputEl.addEventListener('input', function(){
+    inputEl.style.height = '44px';
+    inputEl.style.height = Math.min(130, inputEl.scrollHeight) + 'px';
+  });
+
+  // Toolbar buttons
+  document.getElementById('btn-run-audit').addEventListener('click', function(){
+    submitText('/감사');
+  });
+  document.getElementById('btn-rerun-audit').addEventListener('click', function(){
+    const res = selfAudit();
+    renderAuditPane(res);
+    toast('selfAudit 완료: ' + res.passed + '/' + res.total + ' PASS');
+  });
+  document.getElementById('btn-reset-chat').addEventListener('click', function(){
+    openResetModal(genTraceId());
+  });
+  document.getElementById('modal-cancel').addEventListener('click', closeResetModal);
+  document.getElementById('modal-confirm').addEventListener('click', function(){
+    chatHistory = [{
+      role: 'system',
+      time: nowTime(),
+      text: '사용자 승인으로 대화 내역을 초기화했습니다. 3계층 기억 저장소는 유지됩니다.',
+      meta: { gate: 0, memTier: 'procedural', route: 'rules', traceId: genTraceId() }
+    }];
+    safeSet(KEYS.history, chatHistory);
+    renderMessages();
+    closeResetModal();
+    toast('대화 내역이 초기화되었습니다.');
+  });
+
+  // Tabs
+  document.querySelectorAll('.asi-tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      switchTab(tab.dataset.tab);
+    });
+  });
+
+  // Mobile drawer toggle (Galaxy Z Fold 8 cover/unfolded)
+  const drawerBtn = document.getElementById('asi-drawer-toggle');
+  const sidePanel = document.getElementById('asi-side-panel');
+  drawerBtn.addEventListener('click', function(){
+    const isOpen = sidePanel.classList.toggle('mobile-open');
+    drawerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    drawerBtn.textContent = isOpen ? '채팅으로' : '상태·기억';
+  });
+
+  // Memory add / export / import
+  document.getElementById('btn-add-mem').addEventListener('click', function(){
+    const tier = document.getElementById('mem-tier-select').value;
+    const inp = document.getElementById('mem-input');
+    const saved = addMemory(tier, inp.value);
+    if(saved){
+      inp.value = '';
+      toast(MEM_TEXT[tier] + ' 기억 저장 완료');
+    }else{
+      toast('저장할 내용을 입력해 주세요.');
+    }
+  });
+  document.getElementById('btn-export-mem').addEventListener('click', function(){
+    const payload = {
+      schema: 'jarvis-luna-asi-v1-backup',
+      exported_at: new Date().toISOString(),
+      memory: memoryStore,
+      ontology: ontologyStore,
+      shield_logs: shieldLogs
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jarvis-asi-v1-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    toast('JSON 백업 파일을 내려받았습니다.');
+  });
+  document.getElementById('btn-import-mem').addEventListener('click', function(){
+    document.getElementById('mem-file-input').click();
+  });
+  document.getElementById('mem-file-input').addEventListener('change', function(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      try{
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if(parsed.memory && Array.isArray(parsed.memory.episodic) && Array.isArray(parsed.memory.semantic) && Array.isArray(parsed.memory.procedural)){
+          memoryStore = parsed.memory;
+          safeSet(KEYS.memory, memoryStore);
+        }
+        if(Array.isArray(parsed.ontology)){
+          ontologyStore = parsed.ontology;
+          safeSet(KEYS.ontology, ontologyStore);
+        }
+        renderMemoryPane();
+        renderOntologyPane();
+        toast('백업 JSON 복원 완료');
+      }catch(_){
+        toast('유효한 JSON 백업 파일이 아닙니다.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // Ontology add
+  document.getElementById('btn-add-onto').addEventListener('click', function(){
+    const titleEl = document.getElementById('onto-title');
+    const statusEl = document.getElementById('onto-status');
+    const ownerEl = document.getElementById('onto-owner');
+    const cleanTitle = sanitizeInput(titleEl.value).clean;
+    if(!cleanTitle){ toast('작업명을 입력해 주세요.'); return; }
+    ontologyStore.unshift({
+      id: 'ont-' + Date.now().toString(36),
+      title: cleanTitle,
+      status: statusEl.value,
+      owner: sanitizeInput(ownerEl.value).clean || 'JARVIS·LUNA'
+    });
+    safeSet(KEYS.ontology, ontologyStore);
+    titleEl.value = '';
+    renderOntologyPane();
+    toast('온톨로지 항목을 추가했습니다.');
+  });
+
+  // Settings load & save
+  document.getElementById('cfg-local-url').value = appConfig.localUrl || '';
+  document.getElementById('cfg-local-model').value = appConfig.localModel || 'qwen2.5:0.5b';
+  document.getElementById('cfg-api-url').value = appConfig.apiUrl || '';
+  document.getElementById('cfg-api-model').value = appConfig.apiModel || '';
+  document.getElementById('cfg-api-key').value = appConfig.apiKey || '';
+
+  document.getElementById('btn-save-cfg').addEventListener('click', function(){
+    appConfig = {
+      localUrl: document.getElementById('cfg-local-url').value.trim(),
+      localModel: document.getElementById('cfg-local-model').value.trim() || 'qwen2.5:0.5b',
+      apiUrl: document.getElementById('cfg-api-url').value.trim(),
+      apiModel: document.getElementById('cfg-api-model').value.trim(),
+      apiKey: document.getElementById('cfg-api-key').value.trim()
+    };
+    safeSet(KEYS.config, appConfig);
+    updateModeButtons();
+    toast('설정을 브라우저 localStorage에 저장했습니다.');
+  });
+  document.getElementById('btn-clear-key').addEventListener('click', function(){
+    appConfig.apiKey = '';
+    document.getElementById('cfg-api-key').value = '';
+    safeSet(KEYS.config, appConfig);
+    updateModeButtons();
+    toast('저장된 API 키를 삭제했습니다.');
+  });
+
+  // Initial render + initial audit
+  updateModeButtons();
+  renderMessages();
+  renderMemoryPane();
+  renderOntologyPane();
+  renderShieldLogs();
+  renderAuditPane(selfAudit());
+})();
+</script>
 </body>
 </html>

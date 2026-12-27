@@ -1,0 +1,87 @@
+# JARVIS LUNA Personal ASI GitHub Pages Deployment Workflow
+# Strictly uses coarfamily-cyber/jarvis-luna selected-actions SHA allowlist.
+
+name: JARVIS LUNA Personal ASI Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "jarvis-asi-chat.html"
+      - "asi_engine/**"
+      - "tests/test_asi_engine.py"
+      - ".github/workflows/asi-pages.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "jarvis-asi-chat.html"
+      - "asi_engine/**"
+      - "tests/test_asi_engine.py"
+      - ".github/workflows/asi-pages.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: jarvis-luna-asi-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    if: github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.11'
+
+      - name: Run Personal ASI engine unit tests
+        run: python3 -B -m unittest tests/test_asi_engine.py -v
+
+      - name: Package GitHub Pages archive
+        if: github.event_name != 'pull_request'
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          cp index.html dist/
+          cp jarvis-asi-chat.html dist/
+          touch dist/.nojekyll
+          tar --directory dist -cvf "$RUNNER_TEMP/artifact.tar" .
+
+      - name: Upload GitHub Pages archive
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy-pages:
+    needs: build-and-test
+    if: github.event_name != 'pull_request' && github.repository == 'coarfamily-cyber/jarvis-luna' && github.repository_id == '1431541717'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy JARVIS LUNA Personal ASI Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
