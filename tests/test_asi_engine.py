@@ -113,6 +113,7 @@ class ASIEngineTests(unittest.TestCase):
         self.assertIn("https://github.com/BitterSecurity/Decepticon", urls)
         self.assertIn("https://www.youtube.com/watch?v=ShLLOv2xcfw", urls)
         self.assertIn("https://www.youtube.com/watch?v=8DLqxh_l5Wc", urls)
+        self.assertIn("https://www.youtube.com/watch?v=a2yueEeZ3Uw", urls)
 
     def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
         from asi_engine.weight_space_compiler import WeightSpaceCompiler
@@ -206,6 +207,25 @@ class ASIEngineTests(unittest.TestCase):
         self.assertTrue(res["passed"], msg=str(res))
         self.assertEqual(res["high_or_critical_bugs"], 0, msg=str(res))
         self.assertTrue(res["independent_gates"]["catalog_and_html_sync_pass"])
+
+    def test_blue_team_agent_intrusion_detector_blocks_probes_and_bursts(self) -> None:
+        from asi_engine.agent_intrusion_detector import AgentIntrusionDetector
+
+        report = AgentIntrusionDetector.run_self_test()
+        self.assertTrue(report["passed"], msg=str(report))
+        self.assertEqual(report["passed_count"], report["total"])
+        self.assertEqual(report["total"], 5)
+
+        det = AgentIntrusionDetector(window_seconds=60.0, max_distinct_paths_per_window=4)
+        v_env = det.inspect_request("198.51.100.77", "GET", "/.env", now=10.0)
+        self.assertEqual(v_env.action, "block_403")
+        self.assertNotIn("198.51.100.77", v_env.client_hash)
+        self.assertEqual(len(v_env.client_hash), 12)
+
+        act = SandboxActuator(REPO_ROOT)
+        ok_ids, out_ids = act.execute("intrusion_audit", {})
+        self.assertTrue(ok_ids, msg=out_ids)
+        self.assertIn("a2yueEeZ3Uw", out_ids)
 
 
 if __name__ == "__main__":

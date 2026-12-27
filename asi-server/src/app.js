@@ -652,7 +652,8 @@ async function handleRuleCommand(cleanText, traceId) {
   if (t === '/도움말' || lower === '/help') {
     return {
       text: [
-        'JARVIS LUNA Personal ASI v2.8 명령어 (<5ms 즉시 처리):',
+        'JARVIS LUNA Personal ASI v2.9 명령어 (<5ms 즉시 처리):',
+        '• /침투탐지 — 본인 서버 실시간 Blue-Team AI 정찰·침투 탐지 IDS 상태 및 자가 점검',
         '• /패치검증 — 방어형 버그 탐지 → 안전한 패치 제안 → 독립 회귀 검증 폐루프',
         '• /격리 — 자율 AI 에이전트 격리·외부통신 허용목록·폭주방지 예산·킬스위치 현황',
         '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (배포 전 자가점검)',
@@ -663,6 +664,36 @@ async function handleRuleCommand(cleanText, traceId) {
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (t === '/침투탐지' || lower === '/ids' || lower === '/blueteam') {
+    try {
+      const resp = await fetch('/api/asi/intrusion-status');
+      const data = await resp.json();
+      const lines = (data.selfTests || []).map(
+        (c) => `  • ${c.passed ? 'PASS ✅' : 'FAIL ❌'} ${c.name} — ${c.detail}`
+      );
+      const tel = data.telemetry || {};
+      return {
+        text: [
+          `[Blue-Team AI 침투·정찰 탐지 IDS v2.9 · ${data.passed ? 'ACTIVE ✅' : 'CHECK ⚠️'} (${data.passedCount}/${data.total})]`,
+          '• 기준 영상: h4ck0rman "I Tested 4 AI Hacking Agents to Find the Best One" (youtu.be/a2yueEeZ3Uw)',
+          `• 실시간 서버 텔레메트리: 누적 검사 ${tel.totalInspected || 0}건 · 자동 차단 ${tel.totalBlocked || 0}건 · 추적 클라이언트(익명 해시) ${tel.activeTrackedClients || 0}개`,
+          ...lines,
+          '• 로컬 방어 IDS 자가 점검: python3 asi_engine/agent_intrusion_detector.py',
+        ].join('\n'),
+        gate: data.passed ? 0 : 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: '침투 탐지 IDS 상태 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/패치검증' || lower === '/patchverify' || lower === '/bugfix') {

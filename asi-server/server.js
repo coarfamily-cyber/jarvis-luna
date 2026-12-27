@@ -54,6 +54,138 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 
+/* ================= Blue-Team AI Intrusion & Recon Detection Middleware (ASI v2.9) ================= */
+const IDS_SENSITIVE_PATH_RE = /(?:\/\.env\b|\/\.git(?:\/|$)|\/\.aws(?:\/|$)|\/\.ssh(?:\/|$)|\/wp-admin\b|\/wp-login\.php\b|\/phpinfo\.php\b|\/actuator(?:\/|$)|\/server-status\b|\/vault(?:\/|$)|\/admin\/debug\b|\/etc\/passwd\b|\.\.\/|%2e%2e|%252e%252e)/i;
+const IDS_INJECTION_PROBE_RE = /(?:\bunion\s+(?:all\s+)?select\b|'\s*or\s*'1'\s*=\s*'1|\bwaitfor\s+delay\b|\bsleep\s*\(\s*\d+\s*\)|<\s*script\b|onerror\s*=|javascript:|\{\{\s*7\s*\*\s*7\s*\}\}|\$\{\s*jndi:)/i;
+const IDS_SCANNER_UA_RE = /(?:sqlmap|nikto|nuclei|ffuf|gobuster|dirsearch|wfuzz|masscan|zgrab|nmap|acunetix|nessus)/i;
+
+const IDS_WINDOW_MS = 60000;
+const IDS_MAX_DISTINCT_PATHS = 12;
+const IDS_MAX_REQUESTS_PER_MIN = 90;
+const IDS_MAX_CLIENTS = 500;
+const IDS_MAX_ALERTS = 200;
+
+const idsState = {
+  totalInspected: 0,
+  totalBlocked: 0,
+  clients: new Map(),
+  recentAlerts: [],
+};
+
+function anonymizeClientIp(rawIp) {
+  return crypto.createHash('sha256').update(`jarvis-ids-v29:${String(rawIp || 'unknown')}`).digest('hex').slice(0, 12);
+}
+
+function evaluateIdsRequest({ clientId, method, reqPath, queryStr, userAgent, nowMs, stateObj, dryRun = false }) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const clientHash = anonymizeClientIp(clientId);
+  const normPath = String(reqPath || '/').slice(0, 240);
+  const normQuery = String(queryStr || '').slice(0, 400);
+  const normUa = String(userAgent || '').slice(0, 200);
+  const combined = normQuery ? `${normPath}?${normQuery}` : normPath;
+
+  let distinctPaths = 1;
+  let reqCount = 1;
+  if (!dryRun && stateObj) {
+    stateObj.totalInspected += 1;
+    if (!stateObj.clients.has(clientHash)) {
+      if (stateObj.clients.size >= IDS_MAX_CLIENTS) {
+        const oldestKey = stateObj.clients.keys().next().value;
+        stateObj.clients.delete(oldestKey);
+      }
+      stateObj.clients.set(clientHash, []);
+    }
+    const entries = stateObj.clients.get(clientHash);
+    const cutoff = now - IDS_WINDOW_MS;
+    while (entries.length && entries[0].ts < cutoff) entries.shift();
+    entries.push({ ts: now, path: normPath });
+    distinctPaths = new Set(entries.map((e) => e.path)).size;
+    reqCount = entries.length;
+  }
+
+  const categories = [];
+  let severity = 'INFO';
+  let action = 'allow';
+
+  if (IDS_SENSITIVE_PATH_RE.test(combined)) {
+    categories.push('sensitive_path_probe');
+    severity = 'CRITICAL';
+    action = 'block_403';
+  }
+  if (IDS_INJECTION_PROBE_RE.test(combined)) {
+    categories.push('injection_payload_probe');
+    severity = 'CRITICAL';
+    action = 'block_403';
+  }
+  if (IDS_SCANNER_UA_RE.test(normUa)) {
+    categories.push('automated_scanner_ua');
+    if (severity === 'INFO') severity = 'HIGH';
+    if (action === 'allow') action = 'block_403';
+  }
+  if (!dryRun && distinctPaths >= IDS_MAX_DISTINCT_PATHS) {
+    categories.push('rapid_enumeration_burst');
+    if (severity === 'INFO' || severity === 'MEDIUM') severity = 'HIGH';
+    if (action === 'allow') action = 'throttle_429';
+  }
+  if (!dryRun && reqCount > IDS_MAX_REQUESTS_PER_MIN) {
+    categories.push('high_frequency_burst');
+    if (severity === 'INFO') severity = 'MEDIUM';
+    if (action === 'allow') action = 'throttle_429';
+  }
+
+  if (!dryRun && stateObj && action !== 'allow') {
+    stateObj.totalBlocked += 1;
+    stateObj.recentAlerts.unshift({
+      ts: new Date(now).toISOString(),
+      clientHash,
+      method: String(method || 'GET').toUpperCase().slice(0, 10),
+      path: normPath,
+      action,
+      severity,
+      categories,
+    });
+    if (stateObj.recentAlerts.length > IDS_MAX_ALERTS) stateObj.recentAlerts.length = IDS_MAX_ALERTS;
+  }
+
+  return { action, severity, categories, clientHash, distinctPaths, reqCount };
+}
+
+app.use((req, res, next) => {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const clientIp = fwd || req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+  const rawUrl = String(req.originalUrl || req.url || '/');
+  const qIdx = rawUrl.indexOf('?');
+  const reqPath = qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx);
+  const queryStr = qIdx === -1 ? '' : rawUrl.slice(qIdx + 1);
+  const verdict = evaluateIdsRequest({
+    clientId: clientIp,
+    method: req.method,
+    reqPath,
+    queryStr,
+    userAgent: req.headers['user-agent'] || '',
+    stateObj: idsState,
+  });
+  if (verdict.action === 'block_403') {
+    return res.status(403).json({
+      ok: false,
+      blocked: true,
+      reason: 'defensive_ids_probe_blocked',
+      severity: verdict.severity,
+      categories: verdict.categories,
+    });
+  }
+  if (verdict.action === 'throttle_429') {
+    return res.status(429).json({
+      ok: false,
+      blocked: true,
+      reason: 'defensive_ids_rate_throttled',
+      severity: verdict.severity,
+      categories: verdict.categories,
+    });
+  }
+  return next();
+});
+
 /* ================= Prompt-Injection Shield V35 (Security Pillar) ================= */
 const INJECTION_PATTERNS = [
   { name: 'unicode_hidden', re: /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, replace: '' },
@@ -632,7 +764,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.8.0',
+    version: '2.9.0',
     timestamp: new Date().toISOString(),
     capabilities: [
       'multi-agent-orchestration',
@@ -652,6 +784,7 @@ app.get('/api/health', (_req, res) => {
       'defensive-security-verification-harness',
       'agent-containment-killswitch',
       'defensive-patch-verify-loop',
+      'blue-team-ai-intrusion-detection',
     ],
   });
 });
@@ -788,7 +921,7 @@ app.get('/api/asi/security-report', (_req, res) => {
 app.get('/api/asi/containment-status', (_req, res) => {
   return res.json({
     ok: true,
-    version: '2.8.0',
+    version: '2.9.0',
     referenceVideo: 'https://www.youtube.com/watch?v=ShLLOv2xcfw',
     controls: {
       egressAllowlistEnforced: true,
@@ -825,14 +958,81 @@ app.get('/api/asi/patch-verify', (_req, res) => {
   });
 });
 
+function buildLiveIntrusionStatus() {
+  const tAllow = evaluateIdsRequest({
+    clientId: 'selftest-benign',
+    method: 'GET',
+    reqPath: '/api/health',
+    queryStr: '',
+    userAgent: 'Mozilla/5.0',
+    dryRun: true,
+  });
+  const tEnv = evaluateIdsRequest({
+    clientId: 'selftest-env',
+    method: 'GET',
+    reqPath: '/.env',
+    queryStr: '',
+    userAgent: 'curl/8.0',
+    dryRun: true,
+  });
+  const tSqli = evaluateIdsRequest({
+    clientId: 'selftest-sqli',
+    method: 'GET',
+    reqPath: '/api/search',
+    queryStr: 'q=1 UNION SELECT password FROM users',
+    userAgent: 'Mozilla/5.0',
+    dryRun: true,
+  });
+  const tUa = evaluateIdsRequest({
+    clientId: 'selftest-ua',
+    method: 'GET',
+    reqPath: '/',
+    queryStr: '',
+    userAgent: 'nuclei/3.2',
+    dryRun: true,
+  });
+  const selfTests = [
+    { name: '정상 API 트래픽 통과 (오탐 없음)', passed: tAllow.action === 'allow', detail: `action=${tAllow.action}` },
+    { name: '민감 경로 프로빙 차단 (/.env·/.git·/vault)', passed: tEnv.action === 'block_403' && tEnv.categories.includes('sensitive_path_probe'), detail: `action=${tEnv.action}` },
+    { name: '인젝션·XSS 탐침 차단', passed: tSqli.action === 'block_403' && tSqli.categories.includes('injection_payload_probe'), detail: `action=${tSqli.action}` },
+    { name: '자동 스캐너 User-Agent 차단', passed: tUa.action === 'block_403' && tUa.categories.includes('automated_scanner_ua'), detail: `action=${tUa.action}` },
+  ];
+  const passedCount = selfTests.filter((c) => c.passed).length;
+  return {
+    ok: true,
+    schema: 'jarvis-luna-ids-v2.9',
+    mode: 'defensive_blue_team_ids',
+    referenceVideo: 'https://www.youtube.com/watch?v=a2yueEeZ3Uw',
+    passed: passedCount === selfTests.length,
+    passedCount,
+    total: selfTests.length,
+    selfTests,
+    telemetry: {
+      totalInspected: idsState.totalInspected,
+      totalBlocked: idsState.totalBlocked,
+      activeTrackedClients: idsState.clients.size,
+      windowSeconds: IDS_WINDOW_MS / 1000,
+      maxDistinctPathsPerWindow: IDS_MAX_DISTINCT_PATHS,
+      maxRequestsPerMin: IDS_MAX_REQUESTS_PER_MIN,
+      recentAlerts: idsState.recentAlerts.slice(0, 10),
+    },
+    timestamp: new Date().toISOString(),
+  };
+}
+
+app.get('/api/asi/intrusion-status', (_req, res) => {
+  return res.json(buildLiveIntrusionStatus());
+});
+
 app.get('/api/asi/evolution-status', (_req, res) => {
   const snap = loadMoeSnapshot();
   const secReport = buildLiveSecurityReport();
   const wspProbe = forwardWspNetwork(DEFAULT_WSP_NET, '오픈스카이 워크플로우 실행');
+  const idsStatus = buildLiveIntrusionStatus();
   res.json({
     ok: true,
-    version: '2.8.0',
-    engineTag: '2026.12.27-asi-v2.8',
+    version: '2.9.0',
+    engineTag: '2026.12.27-asi-v2.9',
     repository: 'coarfamily-cyber/jarvis-luna',
     dashboardUrl: 'https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html',
     cloudHubUrl: 'https://jarvis-luna-asi.cloud.run',
@@ -855,6 +1055,11 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       egressAllowlist: true,
       killSwitchReady: true,
     },
+    idsTelemetry: {
+      passed: idsStatus.passed,
+      totalInspected: idsStatus.telemetry.totalInspected,
+      totalBlocked: idsStatus.telemetry.totalBlocked,
+    },
     selfCheck: {
       shieldV35Pass: Boolean(secReport.checks[0] && secReport.checks[0].passed),
       secretLeakGuardPass: Boolean(secReport.checks[1] && secReport.checks[1].passed),
@@ -864,6 +1069,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       securityHarnessPass: secReport.criticalOrHighFailures === 0,
       containmentGuardReady: true,
       patchVerifyLoopReady: true,
+      intrusionDetectorReady: idsStatus.passed,
     },
     timestamp: new Date().toISOString(),
   });

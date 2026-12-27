@@ -63,6 +63,7 @@ class SandboxActuator:
         "opensky_workflow",
         "security_audit",
         "patch_verify",
+        "intrusion_audit",
     ]
 
     def __init__(
@@ -317,6 +318,12 @@ class SandboxActuator:
 
                 res = PatchVerificationEngine(self.workspace_root).run_loop()
                 return bool(res["passed"]), format_patch_verify_text(res)[:MAX_OUTPUT_CHARS]
+
+            if tool == "intrusion_audit":
+                from asi_engine.agent_intrusion_detector import AgentIntrusionDetector, format_self_test_text
+
+                res = AgentIntrusionDetector.run_self_test()
+                return bool(res["passed"]), format_self_test_text(res)[:MAX_OUTPUT_CHARS]
 
             return False, f"Unsupported sandbox tool: {tool}"
         except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:

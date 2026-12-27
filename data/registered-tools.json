@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "description": "JARVIS LUNA 자동 등록 도구 카탈로그 — GitHub 이슈 자동처리 워크플로(.github/workflows/jarvis-issue-autoregister.yml)가 YouTube·GitHub 링크를 중복 없이 기록한다.",
-  "updated_at": "2026-12-27T19:05:00+09:00",
-  "count": 9,
+  "updated_at": "2026-12-27T19:15:00+09:00",
+  "count": 10,
   "tools": [
     {
       "id": "yt-OD8W_JNwDC0",
@@ -18,11 +18,11 @@
       "id": "gh-coarfamily-cyber-jarvis-luna",
       "type": "github",
       "url": "https://github.com/coarfamily-cyber/jarvis-luna",
-      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.8",
-      "summary": "3계층 기억·RAG·V35 쉴드·FNV-1a 체인·7층 릴레이·OpenSky·WSP 가중치 컴파일러·방어 보안 하네스·격리/킬스위치·버그탐지/패치검증 폐루프 통합",
+      "title": "coarfamily-cyber/jarvis-luna — Personal ASI v2.9",
+      "summary": "3계층 기억·RAG·V35 쉴드·FNV-1a 체인·7층 릴레이·OpenSky·WSP 가중치 컴파일러·방어 보안 하네스·격리/킬스위치·패치검증 폐루프·Blue-Team AI 침투탐지 IDS 통합",
       "issue_number": 0,
-      "source": "jarvis-asi-v2.8-seed",
-      "registered_at": "2026-12-27T19:05:00+09:00"
+      "source": "jarvis-asi-v2.9-seed",
+      "registered_at": "2026-12-27T19:15:00+09:00"
     },
     {
       "id": "yt-yWMqV04XtGE",
@@ -93,6 +93,16 @@
       "issue_number": 0,
       "source": "jarvis-asi-v2.8-register",
       "registered_at": "2026-12-27T19:05:00+09:00"
+    },
+    {
+      "id": "yt-a2yueEeZ3Uw",
+      "type": "youtube",
+      "url": "https://www.youtube.com/watch?v=a2yueEeZ3Uw",
+      "title": "I Tested 4 AI Hacking Agents to Find the Best One (@h4ck0rman)",
+      "summary": "자율 AI 정찰·스캔 에이전트 행동 패턴(고속 경로 열거·민감경로 프로빙·자동 스캐너 UA·인젝션 탐침)을 본인 서버에서 실시간 감지·차단하는 Blue-Team IDS 방어 기준 영상",
+      "issue_number": 0,
+      "source": "jarvis-asi-v2.9-register",
+      "registered_at": "2026-12-27T19:15:00+09:00"
     }
   ]
 }
