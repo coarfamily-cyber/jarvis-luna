@@ -1,0 +1,105 @@
+# JARVIS LUNA — 이슈 자동 등록 워크플로 (0원 · 오너 이슈 전용 · 셸 보간 금지)
+#
+# 흐름: 오너(coarfamily-cyber)가 프런트엔드의 "🐙 GitHub 이슈로 바로 등록" 버튼(labels=jarvis-auto)이나
+# 직접 작성한 이슈를 열면 → scripts/jarvis_issue_autoregister.py 가
+#   1) 이슈 제목·본문(env로만 전달)에서 YouTube·GitHub URL 추출
+#   2) 무료 공개 API(oEmbed / GitHub REST)로 메타데이터 조회(실패 시 폴백)
+#   3) data/registered-tools.json 카탈로그에 중복 없이 기록
+#   4) main 직접 수정 없이 브랜치 auto/issue-{번호} 푸시 → PR 생성(막히면 compare 링크로 폴백)
+#   5) 이슈에 결과 댓글 + jarvis-done 라벨(무한 루프 방지)
+#
+# 보안: 오너 이슈만 실행 · run: 블록에 이벤트 값 보간 0건(전부 env → Python 파싱) ·
+#       표준 라이브러리 + 기본 GITHUB_TOKEN 만 사용(유료 키·외부 시크릿 0건).
+
+name: JARVIS LUNA Issue Auto-Register
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "드라이런: 파일·브랜치·PR·댓글 없이 추출·조회·중복 판정만 검증"
+        required: true
+        default: true
+        type: boolean
+      test_title:
+        description: "드라이런 테스트 이슈 제목 (비우면 기본 샘플)"
+        required: false
+        default: ""
+        type: string
+      test_body:
+        description: "드라이런 테스트 이슈 본문 (YouTube·GitHub URL 포함 가능)"
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: jarvis-issue-autoregister
+  cancel-in-progress: false
+
+jobs:
+  autoregister:
+    # 보안 가드: 이 저장소의 오너가 직접 올린 이슈(opened 또는 jarvis-auto 라벨 부착)만 실행.
+    # workflow_dispatch 는 오너 본인 계정으로 수동 실행한 경우에만 허용한다.
+    if: >-
+      github.repository == 'coarfamily-cyber/jarvis-luna' &&
+      github.repository_id == '1431541717' &&
+      (
+        (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+        (
+          github.event_name == 'issues' &&
+          github.event.issue.user.login == github.repository_owner &&
+          (
+            github.event.action == 'opened' ||
+            (github.event.action == 'labeled' && github.event.label.name == 'jarvis-auto')
+          )
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      # 이슈 제목·본문은 셸 명령에 직접 보간하지 않고 환경변수로만 전달한다.
+      JARVIS_REPO: ${{ github.repository }}
+      JARVIS_EVENT_NAME: ${{ github.event_name }}
+      JARVIS_ISSUE_TITLE: ${{ github.event.issue && github.event.issue.title || '' }}
+      JARVIS_ISSUE_BODY: ${{ github.event.issue && github.event.issue.body || '' }}
+      JARVIS_ISSUE_NUMBER: ${{ github.event.issue && github.event.issue.number || '' }}
+      JARVIS_ISSUE_AUTHOR: ${{ github.event.issue && github.event.issue.user.login || '' }}
+      JARVIS_ISSUE_URL: ${{ github.event.issue && github.event.issue.html_url || '' }}
+      JARVIS_ISSUE_LABELS: ${{ github.event.issue && toJSON(github.event.issue.labels.*.name) || '[]' }}
+      JARVIS_TEST_TITLE: ${{ github.event.inputs.test_title }}
+      JARVIS_TEST_BODY: ${{ github.event.inputs.test_body }}
+      JARVIS_DRY_RUN: ${{ github.event.inputs.dry_run }}
+    steps:
+      - name: Checkout repository (main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.11'
+
+      - name: Run issue autoregister unit tests
+        run: python3 -B -m unittest discover -s scripts -p "test_jarvis_issue_autoregister.py" -v
+
+      - name: Configure git push credentials (GitHub CLI credential helper)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+
+      - name: Auto-register issue links into data/registered-tools.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/jarvis_issue_autoregister.py --root .
