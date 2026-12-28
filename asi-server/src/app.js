@@ -62,6 +62,26 @@ function simpleHash(str) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+/* ================= Natural Korean Memory Save Parser =================
+ * auto-router.mjs의 SYSTEM_MEMORY_SAVE_RE(분류)와 동일한 접두 집합을 사용해
+ * 공백·반각(:)·전각(：) 콜론·존댓말(-요)·규칙/절차 기억 입력에서 순수 본문만 추출한다 (JL-AUTO-006·007).
+ */
+// MEMORY_SAVE_PARSER_START
+const MEMORY_SAVE_PREFIX_SRC = '(?:기억해줘요?|기억해요?|메모해줘요?|메모해요?|규칙\\s*기억(?:해요?)?|절차\\s*기억(?:해요?)?)';
+const MEMORY_SAVE_PARSE_RE = new RegExp('^(' + MEMORY_SAVE_PREFIX_SRC + ')(?:[\\s:：]+([\\s\\S]*))?$');
+
+function parseMemorySaveCommand(cleanText) {
+  const t = String(cleanText == null ? '' : cleanText).trim();
+  if (!t) return null;
+  const m = t.match(MEMORY_SAVE_PARSE_RE);
+  if (!m) return null;
+  return {
+    tier: /^(?:규칙|절차)/.test(m[1]) ? 'procedural' : 'episodic',
+    body: String(m[2] == null ? '' : m[2]).trim(),
+  };
+}
+// MEMORY_SAVE_PARSER_END
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -1028,28 +1048,25 @@ async function handleRuleCommand(cleanText, traceId) {
     };
   }
 
-  const saveEp = t.match(/^(?:기억해줘|기억해|메모해줘)\s+(.+)$/);
-  if (saveEp) {
-    const saved = await saveMemoryRecord('episodic', saveEp[1]);
+  // Natural Korean memory capture — 분류(SYSTEM_MEMORY_SAVE_RE)와 같은 접두/구분자 규칙으로 순수 본문만 저장
+  const memSave = parseMemorySaveCommand(t);
+  if (memSave) {
+    if (!memSave.body) {
+      return {
+        text: '저장할 내용이 비어 있습니다. 명령 뒤에 기억할 내용을 적어 주세요.\n예: "메모해줘: 내일 회의"',
+        gate: 1,
+        memTier: memSave.tier,
+        route: 'rules',
+      };
+    }
+    const tierLabel = memSave.tier === 'procedural' ? '절차 기억' : '에피소드 기억';
+    const saved = await saveMemoryRecord(memSave.tier, memSave.body);
     return {
       text: saved
-        ? `에피소드 기억에 영구 저장했습니다.\n• ${saved.text}\n• 해시: #${saved.hash}`
+        ? `${tierLabel}에 영구 저장했습니다.\n• ${saved.text}\n• 해시: #${saved.hash}`
         : '저장을 위해 Google 로그인이 필요합니다.',
       gate: saved ? 0 : 1,
-      memTier: 'episodic',
-      route: 'rules',
-    };
-  }
-
-  const savePr = t.match(/^(?:규칙\s*기억|절차\s*기억)\s+(.+)$/);
-  if (savePr) {
-    const saved = await saveMemoryRecord('procedural', savePr[1]);
-    return {
-      text: saved
-        ? `절차 기억에 영구 저장했습니다.\n• ${saved.text}\n• 해시: #${saved.hash}`
-        : '저장을 위해 Google 로그인이 필요합니다.',
-      gate: saved ? 0 : 1,
-      memTier: 'procedural',
+      memTier: memSave.tier,
       route: 'rules',
     };
   }

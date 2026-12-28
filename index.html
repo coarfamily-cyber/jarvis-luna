@@ -1106,11 +1106,29 @@ body::before{
   }
 
   /* ================= ✨ Auto Intent Router (default) ================= */
+  // 자연어 기억 저장 접두: 라우터 분류(SYSTEM_MEMORY_SAVE_RE)와 저장 핸들러(parseMemorySaveCommand)가
+  // 동일한 접두 집합을 공유한다 — 공백·반각(:)·전각(：) 콜론·존댓말(-요)·규칙/절차 기억 (JL-AUTO-006·007)
+  const MEMORY_SAVE_PREFIX_SRC = '(?:기억해줘요?|기억해요?|메모해줘요?|메모해요?|규칙\\s*기억(?:해요?)?|절차\\s*기억(?:해요?)?)';
+  const SYSTEM_MEMORY_SAVE_RE = new RegExp('^' + MEMORY_SAVE_PREFIX_SRC + '(?:[\\s:：]|$)');
+  const MEMORY_SAVE_PARSE_RE = new RegExp('^(' + MEMORY_SAVE_PREFIX_SRC + ')(?:[\\s:：]+([\\s\\S]*))?$');
+
+  // 저장 명령이면 { tier, body } 반환 (본문이 비면 body: '')
+  function parseMemorySaveCommand(cleanText){
+    const t = String(cleanText == null ? '' : cleanText).trim();
+    if(!t) return null;
+    const m = t.match(MEMORY_SAVE_PARSE_RE);
+    if(!m) return null;
+    return {
+      tier: /^(?:규칙|절차)/.test(m[1]) ? 'procedural' : 'episodic',
+      body: String(m[2] == null ? '' : m[2]).trim()
+    };
+  }
+
   function isAutoRuleCommand(cleanText){
     const t = String(cleanText || '').trim();
     if(!t) return false;
     if(t.charAt(0) === '/') return true;
-    if(/^(?:기억해줘요?|기억해요?|메모해줘요?|메모해요?|규칙\s*기억(?:해요?)?|절차\s*기억(?:해요?)?)(?:[\s:：]|$)/.test(t)) return true;
+    if(SYSTEM_MEMORY_SAVE_RE.test(t)) return true;
     if(isLocalConnectQuery(t)) return true;
     return false;
   }
@@ -2352,22 +2370,26 @@ body::before{
       };
     }
 
-    // Natural Korean memory capture
-    const saveEp = t.match(/^(?:기억해줘|기억해|메모해줘)\s+(.+)$/);
-    if(saveEp){
-      const saved = addMemory('episodic', saveEp[1]);
+    // Natural Korean memory capture — 분류(SYSTEM_MEMORY_SAVE_RE)와 같은 접두/구분자 규칙으로 순수 본문만 저장
+    const memSave = parseMemorySaveCommand(t);
+    if(memSave){
+      if(!memSave.body){
+        return {
+          text: '저장할 내용이 비어 있습니다. 명령 뒤에 기억할 내용을 적어 주세요.\n예: "메모해줘: 내일 회의"',
+          gate: 1, memTier: memSave.tier, route: 'rules'
+        };
+      }
+      if(memSave.tier === 'procedural'){
+        const saved = addMemory('procedural', memSave.body);
+        return {
+          text: saved ? ('절차 기억에 저장했습니다.\n• ' + saved.text + '\n• 해시: ' + saved.hash) : '저장할 규칙 내용을 입력해 주세요.',
+          gate: saved ? 0 : 1, memTier: 'procedural', route: 'rules'
+        };
+      }
+      const saved = addMemory('episodic', memSave.body);
       return {
         text: saved ? ('에피소드 기억에 저장했습니다.\n• ' + saved.text + '\n• 해시: ' + saved.hash) : '저장할 내용을 찾지 못했습니다.',
         gate: saved ? 0 : 1, memTier: 'episodic', route: 'rules'
-      };
-    }
-
-    const savePr = t.match(/^(?:규칙\s*기억|절차\s*기억)\s+(.+)$/);
-    if(savePr){
-      const saved = addMemory('procedural', savePr[1]);
-      return {
-        text: saved ? ('절차 기억에 저장했습니다.\n• ' + saved.text + '\n• 해시: ' + saved.hash) : '저장할 규칙 내용을 입력해 주세요.',
-        gate: saved ? 0 : 1, memTier: 'procedural', route: 'rules'
       };
     }
 
@@ -3294,6 +3316,7 @@ body::before{
   window.jarvisAsiV22 = {
     version: ASI_ENGINE_VERSION,
     classifyAutoMode: classifyAutoMode,
+    parseMemorySaveCommand: parseMemorySaveCommand,
     getCurrentMode: function(){ return currentMode; },
     routeMessage: routeMessage,
     selfAudit: selfAudit,

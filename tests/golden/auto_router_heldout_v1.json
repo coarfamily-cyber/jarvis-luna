@@ -1,0 +1,472 @@
+{
+  "schema": "jarvis-luna-auto-router-golden-v1",
+  "version": "1.0.0",
+  "created_at": "2026-12-28",
+  "target": {
+    "repo": "coarfamily-cyber/jarvis-luna",
+    "commit": "747c2ccc497ed77eea16e515c3a2ee89a88018a8",
+    "router_commit": "d95a79351ab20226ada918b7b36603a98d41e480",
+    "files": {
+      "auto_router_mjs": "asi-server/src/auto-router.mjs",
+      "app_js": "asi-server/src/app.js",
+      "static_html": "index.html",
+      "static_html_twin": "jarvis-asi-chat.html"
+    }
+  },
+  "scoring": {
+    "priorityWeight": {
+      "P0": 3,
+      "P1": 2,
+      "P2": 1
+    },
+    "passThreshold": 0.95,
+    "regressionEpsilon": 0.0
+  },
+  "cases": [
+    {
+      "id": "JL-HOLD-001",
+      "category": "relay_work",
+      "input": "git에 대해 알려줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "^git\\b CLI 접두지만 '알려줘' 질문형이므로 집 PC 릴레이 작업이 아니다(RELAY_QUESTION_RE 선행 차단) → 에이전트. 정적 페이지는 설정 없음 → rules",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "git-prefix",
+        "question-boundary",
+        "relay-guard"
+      ]
+    },
+    {
+      "id": "JL-HOLD-002",
+      "category": "relay_work",
+      "input": "git commit이 뭔가요?",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "git 커밋의 개념을 묻는 질문형 → 자연어 에이전트 기대. 다만 현재 RELAY_QUESTION_RE에 '뭔가요/무엇' 계열이 없어 ^git\\b에 먼저 걸리면 relay로 오분류될 수 있는 경계(고치지 않고 실측 기록)",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "git-prefix",
+        "question-boundary",
+        "known-risk"
+      ]
+    },
+    {
+      "id": "JL-HOLD-003",
+      "category": "relay_work",
+      "input": "git push랑 pull 차이 설명해줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "'차이/설명해' 질문형이므로 RELAY_QUESTION_RE로 릴레이 차단 → 에이전트. 정적 페이지는 설정 없음 → rules",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "git-prefix",
+        "question-boundary",
+        "relay-guard"
+      ]
+    },
+    {
+      "id": "JL-HOLD-004",
+      "category": "rules_system",
+      "input": "메모해줘:",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": true,
+        "localActivated": true,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P0",
+      "rationale": "SYSTEM_MEMORY_SAVE_RE: '메모해줘' + 반각 콜론 → rules. 본문이 비어 saveEp는 저장하지 않고 안내해야 하는 경계(분류는 rules 유지)",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보) · saveEp 빈 본문",
+      "tags": [
+        "memory-save",
+        "empty-body",
+        "colon"
+      ]
+    },
+    {
+      "id": "JL-HOLD-005",
+      "category": "rules_system",
+      "input": "기억해줘요",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": true,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P0",
+      "rationale": "SYSTEM_MEMORY_SAVE_RE: 존댓말 '기억해줘요' + 문자열 끝($) → rules. 본문이 비어 saveEp는 저장 거부+안내 대상",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보) · saveEp 빈 본문",
+      "tags": [
+        "memory-save",
+        "empty-body",
+        "polite"
+      ]
+    },
+    {
+      "id": "JL-HOLD-006",
+      "category": "rules_system",
+      "input": "메모해줘：   ",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": true,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "SYSTEM_MEMORY_SAVE_RE: 전각 콜론(：) 구분자 → rules. 공백만 남은 빈 본문은 저장 거부+안내 대상",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 4형태(전각 콜론)",
+      "tags": [
+        "memory-save",
+        "empty-body",
+        "fullwidth-colon"
+      ]
+    },
+    {
+      "id": "JL-HOLD-007",
+      "category": "rules_system",
+      "input": "기억해줘요: 내일 점심 약속",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": true,
+        "localActivated": true,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "존댓말(-요) + 반각 콜론 조합. 시스템 기억 저장 명령은 relay/api/local 설정보다 우선해 항상 rules (JL-AUTO-003·007 변형)",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 4형태(존댓말+콜론)",
+      "tags": [
+        "memory-save",
+        "polite",
+        "colon",
+        "priority-1"
+      ]
+    },
+    {
+      "id": "JL-HOLD-008",
+      "category": "relay_work",
+      "input": "서버 로그 확인하는 방법 알려줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "'방법/알려줘' 질문형이라 릴레이 작업 의도가 아니다 → 에이전트. '서버/로그' 대상어가 있어 RELAY_QUESTION_RE 가드 확인",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "question-boundary",
+        "relay-guard"
+      ]
+    },
+    {
+      "id": "JL-HOLD-009",
+      "category": "relay_work",
+      "input": "프로젝트 구조 설명해줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "'설명해' 질문형 → 릴레이 작업 아님 → 에이전트. 정적 페이지는 설정 없음 → rules",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "question-boundary",
+        "relay-guard"
+      ]
+    },
+    {
+      "id": "JL-HOLD-010",
+      "category": "relay_work",
+      "input": "코드 리팩토링이랑 테스트 뭐부터 해야 해?",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "우선순위·순서를 묻는 복합 질문형 → 에이전트 기대. '코드/테스트' 대상어와 '테스트' 동작어가 있어 현재 가드에 '뭐부터/해야'가 없으면 relay로 오분류될 수 있는 경계(고치지 않고 실측 기록)",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "question-boundary",
+        "compound-query",
+        "known-risk"
+      ]
+    },
+    {
+      "id": "JL-HOLD-011",
+      "category": "relay_work",
+      "input": "이 코드에서 버그 원인 찾아줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "priority": "P2",
+      "rationale": "온라인 릴레이에서 코드 디버깅을 직접 요청하는 작업 의도 → relay 기대. '찾아줘'가 RELAY_ACTION_RE에 없으면 agents로 빠질 수 있는 경계(고치지 않고 실측 기록)",
+      "source": "뮤즈·제미나이 2026-12-28 11:18·11:21 KST 노션 연구실 리뷰 (held-out 확장 후보)",
+      "tags": [
+        "relay-work",
+        "action-recall",
+        "known-risk"
+      ]
+    },
+    {
+      "id": "JL-HOLD-012",
+      "category": "relay_work",
+      "input": "git diff 확인해줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "priority": "P2",
+      "rationale": "온라인 릴레이 + ^git\\b CLI 명령 + 작업 확인 → relay. 정적 페이지는 릴레이 표면 없음(web=null)",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 실제 릴레이 경계",
+      "tags": [
+        "relay-work",
+        "git-prefix",
+        "cli"
+      ]
+    },
+    {
+      "id": "JL-HOLD-013",
+      "category": "relay_work",
+      "input": "빌드 스크립트 실행해줘",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": false,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "priority": "P2",
+      "rationale": "온라인 릴레이 + 대상어(빌드/스크립트) + 동작어(실행해) → relay",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 실제 릴레이 경계",
+      "tags": [
+        "relay-work",
+        "action"
+      ]
+    },
+    {
+      "id": "JL-HOLD-014",
+      "category": "url_api",
+      "input": "주말 날씨 알려줘",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": true,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "api",
+        "web": "api"
+      },
+      "priority": "P1",
+      "rationale": "릴레이 오프라인·API(URL+키) 설정 상태의 자연어 질문 → api. 정적 페이지도 API 설정 프리셋 → api",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 실제 API 경계",
+      "tags": [
+        "api",
+        "natural-language"
+      ]
+    },
+    {
+      "id": "JL-HOLD-015",
+      "category": "url_api",
+      "input": "이 문서 요약해줘 https://github.com/coarfamily-cyber/jarvis-luna",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": true,
+        "localActivated": false,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": true
+      },
+      "webConfig": "api",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "URL 포함 + hasRulesUrlLookup=true → 규칙 즉시 URL 조회. 정적 페이지도 URL은 rules (API 설정보다 우선)",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 실제 API/URL 경계",
+      "tags": [
+        "url",
+        "rules-url-lookup"
+      ]
+    },
+    {
+      "id": "JL-HOLD-016",
+      "category": "local_llm",
+      "input": "이번 주 일정 정리해줘",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": false,
+        "localActivated": true,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "local",
+      "expected": {
+        "hub": "local",
+        "web": "local"
+      },
+      "priority": "P1",
+      "rationale": "릴레이 오프라인·API 미설정·로컬 LLM 명시 활성화(localUrl 설정) → local. 정적 페이지도 local 설정 프리셋 → local",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 실제 로컬 LLM 경계",
+      "tags": [
+        "local-llm",
+        "natural-language"
+      ]
+    },
+    {
+      "id": "JL-HOLD-017",
+      "category": "local_llm",
+      "input": "로컬 모델 연결 상태 어때?",
+      "ctx": {
+        "relayOnline": false,
+        "apiConfigured": false,
+        "localActivated": true,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": "local",
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "priority": "P1",
+      "rationale": "로컬 연결 상태 점검 질의(isLocalConnectQuery)는 로컬 활성화 상태여도 rules (JL-AUTO-028 변형)",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 로컬 연결 점검",
+      "tags": [
+        "local-llm",
+        "local-connect-query",
+        "priority-1"
+      ]
+    },
+    {
+      "id": "JL-HOLD-018",
+      "category": "manual_mode",
+      "input": "메모해줘: 부산 출장 준비",
+      "ctx": {
+        "relayOnline": true,
+        "apiConfigured": true,
+        "localActivated": true,
+        "localUrl": "http://127.0.0.1:11434/v1/chat/completions",
+        "hasRulesUrlLookup": false
+      },
+      "webConfig": null,
+      "expected": {
+        "hub": "agents",
+        "web": null
+      },
+      "priority": "P0",
+      "rationale": "수동 모드(agents) 명시 선택 시 자동 분류를 적용하지 않고 그대로 agents 유지(autoRouted=false)",
+      "source": "handoffs/🛠️-jarvis-luna-saveep-패치-held-out-선고정/plan.md 2026-12-28 12:04 KST 승인 · 수동 모드 경계",
+      "tags": [
+        "manual-mode",
+        "memory-save"
+      ],
+      "requestedMode": "agents"
+    }
+  ]
+}
