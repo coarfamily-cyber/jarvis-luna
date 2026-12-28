@@ -387,6 +387,41 @@ try {
   assertNoSecretInText(DUMMY_GITHUB_TOKEN, pullsCalls[0].body, 'auto PR payload');
   assertNoSecretInText(DUMMY_GEMINI_KEY, pullsCalls[0].body, 'auto PR payload');
 
+  /* ================= 4-1. GitHub PR 생성 실패(HTTP 500) → 친절한 사유 표시 + 재시도 버튼 유지 ================= */
+  {
+    const failGhCalls = [];
+    resetFetch(async (rec) => {
+      if (rec.url.startsWith('https://api.github.com/')) {
+        failGhCalls.push(rec);
+        const u = new URL(rec.url);
+        if (rec.method === 'GET' && u.pathname === '/repos/coarfamily-cyber/jarvis-luna') {
+          return jsonResponse({ default_branch: 'main' }, 200);
+        }
+        if (rec.method === 'GET' && u.pathname.endsWith('/git/ref/heads/main')) {
+          return jsonResponse({ object: { sha: 'base-sha-fail' } }, 200);
+        }
+        if (rec.method === 'POST' && u.pathname.endsWith('/git/refs')) {
+          return jsonResponse({ message: 'boom' }, 500);
+        }
+        return jsonResponse({ message: 'boom' }, 500);
+      }
+      return geminiTextResponse(JSON.stringify(GOOD_PROPOSAL));
+    });
+    const failRes = await request('POST', '/api/asi/orchestrate', {
+      token: VALID_TOKEN,
+      body: { prompt: '새 리서치 에이전트 모듈 만들어서 저장해줘', traceId: 'JL-20261228-FAIL01' },
+    });
+    assert.equal(failRes.status, 200, 'GitHub failure must still return 200');
+    assert.equal(failRes.json.codePr.prCreated, false);
+    assert.equal(failRes.json.prUrl, null);
+    assert.ok(failRes.json.codeSaveReason.includes('실패'), 'failure reason must be surfaced to the card');
+    assert.ok(failRes.json.finalAnswer.includes('PR 미생성'), 'finalAnswer must show the failure reason');
+    assert.ok(failRes.json.finalAnswer.includes(failRes.json.codeSaveReason.slice(0, 12)), 'finalAnswer must carry the same failure detail');
+    assert.equal(failRes.json.codeSaveAvailable, true, 'failed (not blocked) PR keeps the one-click retry button');
+    assert.ok(failGhCalls.length >= 1);
+    assertNoSecretInText(DUMMY_GITHUB_TOKEN, failRes.raw, 'GitHub failure response');
+  }
+
   /* ================= 5. githubPrReady:false → 자동 PR 미생성(안전 차단) ================= */
   delete process.env.GITHUB_TOKEN;
   resetFetch(async (rec) => {

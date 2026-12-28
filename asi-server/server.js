@@ -3079,7 +3079,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       prFiles = Array.isArray(codePrMeta.files) ? codePrMeta.files.map((f) => f.path).filter(Boolean) : [];
     }
     const prBlockedNow = Boolean(codePrMeta && codePrMeta.prBlocked);
-    if (prBlockedNow) codeSaveReason = codePrMeta.prBlockReason || '';
+    if (codePrMeta && !codePrMeta.prCreated) codeSaveReason = codePrMeta.prBlockReason || '';
     codeSaveAvailable = Boolean(
       hasGitHubToken() &&
         hasGeminiKey() &&
