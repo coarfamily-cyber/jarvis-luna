@@ -42,6 +42,8 @@ assert.equal(staticIndex, staticChat, 'index.html and jarvis-asi-chat.html must 
 
 /* ================= 1. 무자격증명 환경 재현 후 서버 인프로세스 기동 ================= */
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+// 이 회귀 테스트는 무키(템플릿) 환경을 재현한다 — Gemini 키가 셸에 있어도 외부 호출 없이 결정적으로 검증.
+delete process.env.GEMINI_API_KEY;
 process.env.GOOGLE_APPLICATION_CREDENTIALS = path.join(ROOT, 'tests', 'fixtures', '__no_such_adc_credential__.json');
 process.env.HOST = '127.0.0.1';
 
@@ -99,7 +101,10 @@ try {
   /* ---------- 1-1. /api/health ---------- */
   const health = await request('GET', '/api/health');
   assert.equal(health.status, 200, '/api/health must be 200');
-  assert.equal(health.json.version, '2.9.1', 'health version must be 2.9.1');
+  assert.equal(health.json.version, '2.9.2', 'health version must be 2.9.2');
+  assert.equal(health.json.llmMode, 'template', 'health llmMode must be template without GEMINI_API_KEY');
+  assert.ok(health.json.capabilities.includes('gemini-free-chat'), 'health must list gemini-free-chat');
+  assert.ok(health.json.capabilities.includes('youtube-link-analysis'), 'health must list youtube-link-analysis');
   assert.ok(health.json.capabilities.includes('stateless-orchestrate-fallback'), 'health must list stateless-orchestrate-fallback');
   assert.equal(health.json.storageMode, 'stateless', 'health storageMode must be stateless without credentials');
 
@@ -132,6 +137,8 @@ try {
     'finalAnswer must not contain the old dead-end error message'
   );
   assert.ok(body.finalAnswer.includes('[JARVIS LUNA 멀티 에이전트 자율 추론 브리핑'), 'finalAnswer must keep the multi-agent briefing format');
+  assert.equal(body.llmMode, 'template-fallback', 'orchestrate must report template-fallback without GEMINI_API_KEY');
+  assert.ok(body.finalAnswer.includes('GEMINI_API_KEY'), 'template answer must explain that GEMINI_API_KEY is not configured');
   assert.ok(body.finalAnswer.includes('무상태(stateless)'), 'finalAnswer must disclose stateless mode');
   assert.ok(body.finalAnswer.includes('오늘 할 일 우선순위를 정리해줘'), 'finalAnswer must reference the user prompt');
   assert.deepEqual(
