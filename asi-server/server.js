@@ -36,6 +36,7 @@ function loadFirebaseServiceAccount() {
 }
 
 const firebaseServiceAccount = loadFirebaseServiceAccount();
+let firebaseServiceAccountApplied = false;
 if (!admin.apps.length) {
   let firebaseCredential = null;
   if (firebaseServiceAccount) {
@@ -49,11 +50,45 @@ if (!admin.apps.length) {
     projectId: firebaseConfig.projectId,
     ...(firebaseCredential ? { credential: firebaseCredential } : {}),
   });
+  firebaseServiceAccountApplied = !!firebaseCredential;
 }
 
 const adminApp = admin.app();
 const db = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 const adminAuth = getAuth(adminApp);
+
+// Firestore Admin 자격증명(서비스 계정 JSON 또는 호스트 ADC)이 있는지 프로세스당 한 번만 확인해 캐시한다.
+// Render 무료처럼 자격증명이 없는 호스팅에서는 Firestore 읽기/쓰기를 시도하지 않고(다른 사용자 데이터 접근 불가),
+// 무상태(stateless) 멀티 에이전트 파이프라인만 실행한다. 인증(requireAuth: verifyIdToken)은 그대로 유지한다.
+let firestoreCredentialState = 'unknown'; // unknown | ready | stateless
+let firestoreCredentialPromise = null;
+function ensureFirestoreCredential() {
+  if (firebaseServiceAccountApplied) {
+    firestoreCredentialState = 'ready';
+    return Promise.resolve(true);
+  }
+  if (!firestoreCredentialPromise) {
+    firestoreCredentialPromise = (async () => {
+      try {
+        const token = await admin.credential.applicationDefault().getAccessToken();
+        if (token && token.access_token) {
+          firestoreCredentialState = 'ready';
+          return true;
+        }
+      } catch (err) {
+        console.warn(
+          'Firestore Admin 자격증명 없음 → 무상태(stateless) 오케스트레이션 모드로 동작합니다:',
+          err && err.message ? err.message : err
+        );
+      }
+      firestoreCredentialState = 'stateless';
+      return false;
+    })();
+  }
+  return firestoreCredentialPromise;
+}
+// 첫 요청 지연을 줄이기 위해 부팅 시 비동기로 확인을 시작한다(서버 시작을 막지 않음).
+ensureFirestoreCredential();
 
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
@@ -797,10 +832,12 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.9.0',
+    version: '2.9.1',
     timestamp: new Date().toISOString(),
+    storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
     capabilities: [
       'multi-agent-orchestration',
+      'stateless-orchestrate-fallback',
       'three-tier-memory-rag',
       'moe-lora-experiment-lab',
       'prompt-injection-shield-v35',
@@ -1440,6 +1477,8 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
 
     const uid = req.user.uid;
     const steps = [];
+    const storageCredentialReady = await ensureFirestoreCredential();
+    let storageOk = false;
 
     steps.push({
       agent: 'Shield Agent',
@@ -1451,12 +1490,21 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     });
 
     const tRag = Date.now();
-    const [memSnap, ontoSnap] = await Promise.all([
-      db.collection('asi_memories').where('ownerId', '==', uid).limit(60).get(),
-      db.collection('asi_ontology').where('ownerId', '==', uid).limit(30).get(),
-    ]);
-    const memories = memSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    const ontology = ontoSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    let memories = [];
+    let ontology = [];
+    if (storageCredentialReady) {
+      try {
+        const [memSnap, ontoSnap] = await Promise.all([
+          db.collection('asi_memories').where('ownerId', '==', uid).limit(60).get(),
+          db.collection('asi_ontology').where('ownerId', '==', uid).limit(30).get(),
+        ]);
+        memories = memSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        ontology = ontoSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        storageOk = true;
+      } catch (err) {
+        console.error('Orchestrate Firestore read skipped:', err && err.message ? err.message : err);
+      }
+    }
 
     const qTokens = tokenize(shield.clean);
     const rankedMemories = memories
@@ -1476,7 +1524,9 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     steps.push({
       agent: 'RAG Memory Agent',
       role: '3계층 개인 기억 & 온톨로지 검색',
-      summary: `전체 기억 ${memories.length}건 중 연관 컨텍스트 ${ragHits.length}건, 진행/확인필요 온톨로지 ${activeTasks.length}건 회수`,
+      summary: storageOk
+        ? `전체 기억 ${memories.length}건 중 연관 컨텍스트 ${ragHits.length}건, 진행/확인필요 온톨로지 ${activeTasks.length}건 회수`
+        : '무상태 모드 — 서버 Firestore 자격증명 없음: 개인 기억/온톨로지 회수 생략 (클라이언트 계정 동기화 유지)',
       latencyMs: Math.max(2, Date.now() - tRag),
     });
 
@@ -1553,9 +1603,13 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       const lines = [
         `[JARVIS LUNA 멀티 에이전트 자율 추론 브리핑 · ${traceId}]`,
         `• 라우팅 전문가: ${moe.primary} (${moe.topExperts.map((e) => `${e.domain} ${Math.round(e.weight * 100)}%`).join(' / ')})`,
-        '',
-        '1) 핵심 분석 및 실행 계획',
       ];
+      if (!storageOk) {
+        lines.push(
+          '• 실행 모드: 무상태(stateless) — 서버 Firestore 자격증명이 없어 개인 기억·온톨로지 회수와 실행 이력의 서버 저장은 생략합니다. 대화 내역은 로그인한 브라우저에서 계정으로 동기화됩니다.'
+        );
+      }
+      lines.push('', '1) 핵심 분석 및 실행 계획');
 
       if (moe.primary === 'lora-moe-engineering') {
         lines.push(
@@ -1563,10 +1617,17 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
           '• 오른쪽 [MoE·학습] 탭에서 실험을 등록하고, 집 PC 릴레이를 연결하면 원격으로도 테스트·학습 파이프라인을 관리할 수 있습니다.'
         );
       } else if (moe.primary === 'memory-ontology-ops') {
-        lines.push(
-          `• 개인 3계층 기억 ${memories.length}건과 온톨로지 ${ontology.length}건을 교차 점검했습니다.`,
-          '• 새로운 사실이나 규칙은 채팅창에 "기억해줘 ..." 또는 "규칙 기억 ..."으로 입력하면 즉시 영구 동기화됩니다.'
-        );
+        if (storageOk) {
+          lines.push(
+            `• 개인 3계층 기억 ${memories.length}건과 온톨로지 ${ontology.length}건을 교차 점검했습니다.`,
+            '• 새로운 사실이나 규칙은 채팅창에 "기억해줘 ..." 또는 "규칙 기억 ..."으로 입력하면 즉시 영구 동기화됩니다.'
+          );
+        } else {
+          lines.push(
+            '• 서버 Firestore 자격증명이 없는 환경이라 개인 기억·온톨로지 회수는 건너뛰었습니다(기억·대화 내역은 로그인한 브라우저에서 계정으로 동기화됩니다).',
+            '• 새로운 사실이나 규칙은 채팅창에 "기억해줘 ..." 또는 "규칙 기억 ..."으로 입력하면 브라우저에서 계정으로 영구 동기화됩니다.'
+          );
+        }
       } else {
         lines.push(
           `• 요청("${shield.clean.slice(0, 120)}")을 5단계 에이전트 파이프라인(Shield → RAG → MoE → Reasoner → Critic)으로 분해했습니다.`,
@@ -1592,7 +1653,9 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       role: usedExternalLlm ? '하이브리드 외부 LLM + RAG 통합 추론' : '로컬 규칙/RAG/MoE 구조화 추론',
       summary: usedExternalLlm
         ? `외부 LLM(${extModel || 'default'})과 개인 기억 ${ragHits.length}건을 결합해 응답 생성`
-        : `개인 기억 ${ragHits.length}건 + 온톨로지 ${activeTasks.length}건 + MoE 지표 기반 브리핑 생성`,
+        : storageOk
+        ? `개인 기억 ${ragHits.length}건 + 온톨로지 ${activeTasks.length}건 + MoE 지표 기반 브리핑 생성`
+        : '무상태 모드: 개인 기억/온톨로지 생략, MoE 지표 기반 브리핑 생성',
       latencyMs: Math.max(2, Date.now() - tReason),
     });
 
@@ -1624,10 +1687,21 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       createdAt,
     };
 
-    const ref = await db.collection('asi_agent_runs').add(runDoc);
+    let ref = null;
+    let persisted = false;
+    if (storageCredentialReady) {
+      try {
+        ref = await db.collection('asi_agent_runs').add(runDoc);
+        persisted = true;
+      } catch (err) {
+        console.error('Orchestrate Firestore save skipped:', err && err.message ? err.message : err);
+      }
+    }
     return res.json({
       ok: true,
-      id: ref.id,
+      id: ref ? ref.id : null,
+      persisted,
+      storageMode: storageCredentialReady ? 'firestore' : 'stateless',
       ...runDoc,
       shieldHits: shield.hits,
       totalLatencyMs: Date.now() - startedAt,
@@ -1770,6 +1844,10 @@ app.get('*', (_req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'public', 'index.html'));
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`JARVIS LUNA Personal ASI server listening at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, HOST, () => {
+    console.log(`JARVIS LUNA Personal ASI server listening at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { app, ensureFirestoreCredential };

@@ -1111,6 +1111,92 @@ async function handleRuleCommand(cleanText, traceId) {
   return runMultiAgentOrchestrator(t, traceId);
 }
 
+// 서버 오케스트레이터(/api/asi/orchestrate) 호출이 실패(네트워크·5xx·자격증명 오류)해도
+// 막다른 오류 문구 대신 브라우저 로컬 추론으로 자유 대화를 이어간다. (route: 'agents' 유지, 대화 저장은 기존 클라이언트 Firestore 동기화)
+function buildLocalMultiAgentReply(cleanText, traceId, reason) {
+  const prompt = String(cleanText || '').trim();
+  const quoted = prompt.replace(/\s+/g, ' ').slice(0, 140);
+  const tokens = (prompt.toLowerCase().match(/[a-z0-9가-힣]{2,}/g) || []).slice(0, 24);
+  const scoreOf = (text) => {
+    if (!tokens.length) return 0;
+    const set = new Set(String(text || '').toLowerCase().match(/[a-z0-9가-힣]{2,}/g) || []);
+    let hits = 0;
+    tokens.forEach((tk) => {
+      if (set.has(tk)) hits += 1;
+    });
+    return hits / Math.sqrt(tokens.length * Math.max(set.size, 1));
+  };
+  const memoryList = typeof memories !== 'undefined' && Array.isArray(memories) ? memories : [];
+  const ontoList = typeof ontologyItems !== 'undefined' && Array.isArray(ontologyItems) ? ontologyItems : [];
+  const memHits = memoryList
+    .map((m) => ({ tier: (m && m.tier) || 'semantic', text: String((m && m.text) || ''), score: scoreOf(m && m.text) }))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  const activeOnto = ontoList.filter((o) => o && o.status && o.status !== '정상').slice(0, 4);
+
+  let domainLabel = '일반 자유 대화';
+  let domainTip = '서버 오케스트레이터가 복구되면 5단계 파이프라인(Shield → RAG → MoE → Reasoner → Critic)과 서버 실행 이력 저장이 자동으로 재개됩니다.';
+  if (/(lora|moe|pytorch|파인튜닝|학습|가중치|모델|토큰|추론|llm)/i.test(prompt)) {
+    domainLabel = 'LoRA·MoE 엔지니어링';
+    domainTip = '실데이터 MoE 기준 모델·학습 스냅샷은 [MoE·학습] 탭에서, 코드·배포 작업은 상단 라우터 [집 PC 릴레이]에서 이어갈 수 있습니다.';
+  } else if (/(쇼핑|상품|커머스|매출|마케팅|드랍쉬핑|토스)/i.test(prompt)) {
+    domainLabel = '커머스·마케팅';
+    domainTip = '상품·매출 관련 수치는 연결된 계정·대시보드의 최신 데이터를 기준으로 판단하고, 실행 전에는 비용·재고부터 확인하는 것이 안전합니다.';
+  } else if (/(기억|메모리|온톨로지|일정|회의|계획|규칙|프로젝트|현황)/i.test(prompt)) {
+    domainLabel = '기억·온톨로지 운영';
+    domainTip = '새 사실·규칙은 "기억해줘 ..."로 저장하면 로그인한 계정의 Firestore에 즉시 영구 동기화됩니다.';
+  } else if (/(논문|연구|아키텍처|에이전트|asi|rag|설계|분석|전략)/i.test(prompt)) {
+    domainLabel = 'AI 리서치·전략';
+    domainTip = '결론 → 근거 → 실행 단계 순으로 정리하고, 불확실한 항목은 추정과 사실을 구분해 표시합니다.';
+  }
+
+  const isQuestion = /[?？]\s*$/.test(prompt) || /(뭐|무엇|어떻게|왜|언제|어디|누가|누구|인가요|나요|할까|될까|있나요|알려줘|정리해|분석해)/.test(prompt);
+  const isGreeting = /^(안녕|하이|hello|hi|반가워|반갑)/i.test(prompt);
+  const isThanks = /(고마워|고맙|감사|땡큐|thank|수고했)/i.test(prompt);
+
+  const rawReason = String(reason || '').trim();
+  const shortReason = /오케스트레이션 처리 중 오류|멀티 에이전트 오케스트레이션 오류/.test(rawReason)
+    ? '서버 내부 오류'
+    : rawReason.slice(0, 80) || '연결 실패';
+  const lines = [`[JARVIS LUNA 멀티 에이전트 로컬 추론 · ${traceId}]`];
+  lines.push(`• 서버 오케스트레이터 응답 불가(${shortReason}) → 브라우저 로컬 Reasoner로 자유 대화를 이어갑니다.`);
+  lines.push(`• 요청: "${quoted}"`);
+  lines.push(`• 라우팅: 자유 대화 → ${domainLabel} 로컬 추론`);
+  lines.push('');
+
+  if (isGreeting) {
+    lines.push('1) 응답');
+    lines.push('• 안녕하세요! JARVIS LUNA Personal ASI입니다. 지금은 서버 오케스트레이터 대신 브라우저 로컬 추론으로 대화를 이어가고 있어요. 궁금한 점이나 시킬 일을 편하게 말 걸어 주세요.');
+  } else if (isThanks) {
+    lines.push('1) 응답');
+    lines.push('• 천만에요! 필요한 일이 있으면 언제든 말 걸어 주세요.');
+  } else {
+    lines.push('1) 핵심 응답');
+    if (isQuestion) {
+      lines.push(`• "${quoted}"에 대해 로컬 컨텍스트(개인 기억 ${memHits.length}건 · 진행/확인필요 온톨로지 ${activeOnto.length}건)를 기준으로 정리했습니다.`);
+    } else {
+      lines.push(`• "${quoted}" 요청을 ${domainLabel} 관점으로 접수해 정리했습니다.`);
+    }
+    lines.push(`• 확인 포인트: ${domainTip}`);
+  }
+  if (memHits.length) {
+    lines.push('', `2) 연관 개인 기억 (로컬 RAG ${memHits.length}건)`);
+    memHits.forEach((h) => lines.push(`• [${h.tier}] ${h.text.slice(0, 140)}`));
+  }
+  if (activeOnto.length) {
+    lines.push('', '3) 진행/확인필요 온톨로지');
+    activeOnto.forEach((o) => lines.push(`• [${o.status}] ${o.title || ''} — 담당: ${o.owner || '미지정'}`));
+  }
+  lines.push('', '• 참고: 이 응답은 브라우저에서 생성한 로컬 추론이며, 대화 내역은 로그인한 계정의 Firestore에 그대로 동기화됩니다. 서버 연결이 복구되면 다음 메시지부터 자동으로 멀티 에이전트 오케스트레이터를 다시 호출합니다.');
+  return {
+    text: lines.join('\n'),
+    gate: memHits.length ? 0 : 1,
+    memTier: 'procedural',
+    route: 'agents',
+  };
+}
+
 async function runMultiAgentOrchestrator(cleanText, traceId) {
   const user = await ensureSignedIn();
   if (!user) {
@@ -1147,12 +1233,8 @@ async function runMultiAgentOrchestrator(cleanText, traceId) {
       route: 'agents',
     };
   } catch (err) {
-    return {
-      text: '멀티 에이전트 오케스트레이션 오류: ' + (err && err.message ? err.message : String(err)),
-      gate: 2,
-      memTier: 'procedural',
-      route: 'agents',
-    };
+    switchTab('agents');
+    return buildLocalMultiAgentReply(cleanText, traceId, err && err.message ? err.message : String(err));
   }
 }
 
