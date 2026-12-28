@@ -1,0 +1,760 @@
+{
+  "schema": "jarvis-luna-auto-router-baseline-v1",
+  "version": "1.0.0",
+  "captured_at": "2026-12-28T02:06:41.554Z",
+  "commit": "1b32854b41eafd3386e4e7b8c6350a7a25d901cb",
+  "router_commit": "05d840333a4504369754b34377742f88e8340515",
+  "golden": "tests/golden/auto_router_golden_v1.json",
+  "golden_sha256": "643558ae476dc456de79085328a8b69f9b4c082a38f0c97f31cabd0ec7b4918d",
+  "golden_version": "1.0.0",
+  "sha256": {
+    "asi-server/src/auto-router.mjs": "9472f8f56eef9b43ba6d9c4a3e96bab04e19e580d6a73557c6cb0c69ced0e3e5",
+    "asi-server/src/app.js": "3da9d78d90bad8ca689ddc188d0bbc661752fcf0ce224ac714c31e85d54ecc25",
+    "index.html": "6c417c462c279672b7f9fdafda7da4d5ff114ed0dcb059de538fa26e059bcd0e",
+    "jarvis-asi-chat.html": "6c417c462c279672b7f9fdafda7da4d5ff114ed0dcb059de538fa26e059bcd0e"
+  },
+  "file_lines": {
+    "asi-server/src/auto-router.mjs": 82,
+    "asi-server/src/app.js": 2326,
+    "index.html": 3323,
+    "jarvis-asi-chat.html": 3323
+  },
+  "scoring": {
+    "priorityWeight": {
+      "P0": 3,
+      "P1": 2,
+      "P2": 1
+    },
+    "passThreshold": 0.95,
+    "regressionEpsilon": 0
+  },
+  "scores": {
+    "weighted": 0.8281,
+    "weighted_points": 53,
+    "weighted_total": 64,
+    "unweighted": 0.8,
+    "unweighted_points": 24,
+    "unweighted_total": 30,
+    "total_cases": 30,
+    "passed_cases": 24,
+    "failed_cases": 6,
+    "surfaces": {
+      "hub": {
+        "applicable": 30,
+        "passed": 24,
+        "failed": 6,
+        "rate": 0.8,
+        "weighted_points": 53,
+        "weighted_total": 64,
+        "weighted": 0.8281,
+        "failed_ids": [
+          "JL-AUTO-006",
+          "JL-AUTO-007",
+          "JL-AUTO-013",
+          "JL-AUTO-014",
+          "JL-AUTO-016",
+          "JL-AUTO-028"
+        ]
+      },
+      "web": {
+        "applicable": 20,
+        "passed": 18,
+        "failed": 2,
+        "rate": 0.9,
+        "weighted_points": 40,
+        "weighted_total": 43,
+        "weighted": 0.9302,
+        "failed_ids": [
+          "JL-AUTO-006",
+          "JL-AUTO-007"
+        ]
+      }
+    },
+    "categories": {
+      "rules_system": {
+        "total": 7,
+        "passed": 5,
+        "failed": 2,
+        "pass_rate": 0.7143,
+        "weighted_points": 13,
+        "weighted_total": 16,
+        "weighted": 0.8125,
+        "hub": {
+          "applicable": 7,
+          "passed": 5,
+          "rate": 0.7143
+        },
+        "web": {
+          "applicable": 7,
+          "passed": 5,
+          "rate": 0.7143
+        },
+        "failed_ids": [
+          "JL-AUTO-006",
+          "JL-AUTO-007"
+        ]
+      },
+      "relay_work": {
+        "total": 9,
+        "passed": 6,
+        "failed": 3,
+        "pass_rate": 0.6667,
+        "weighted_points": 12,
+        "weighted_total": 18,
+        "weighted": 0.6667,
+        "hub": {
+          "applicable": 9,
+          "passed": 6,
+          "rate": 0.6667
+        },
+        "web": {
+          "applicable": 1,
+          "passed": 1,
+          "rate": 1
+        },
+        "failed_ids": [
+          "JL-AUTO-013",
+          "JL-AUTO-014",
+          "JL-AUTO-016"
+        ]
+      },
+      "natural_agents": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "pass_rate": 0.75,
+        "weighted_points": 6,
+        "weighted_total": 8,
+        "weighted": 0.75,
+        "hub": {
+          "applicable": 4,
+          "passed": 3,
+          "rate": 0.75
+        },
+        "web": {
+          "applicable": 4,
+          "passed": 4,
+          "rate": 1
+        },
+        "failed_ids": [
+          "JL-AUTO-028"
+        ]
+      },
+      "url_api": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "pass_rate": 1,
+        "weighted_points": 11,
+        "weighted_total": 11,
+        "weighted": 1,
+        "hub": {
+          "applicable": 5,
+          "passed": 5,
+          "rate": 1
+        },
+        "web": {
+          "applicable": 5,
+          "passed": 5,
+          "rate": 1
+        },
+        "failed_ids": []
+      },
+      "local_llm": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "pass_rate": 1,
+        "weighted_points": 7,
+        "weighted_total": 7,
+        "weighted": 1,
+        "hub": {
+          "applicable": 3,
+          "passed": 3,
+          "rate": 1
+        },
+        "web": {
+          "applicable": 2,
+          "passed": 2,
+          "rate": 1
+        },
+        "failed_ids": []
+      },
+      "manual_mode": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "pass_rate": 1,
+        "weighted_points": 3,
+        "weighted_total": 3,
+        "weighted": 1,
+        "hub": {
+          "applicable": 1,
+          "passed": 1,
+          "rate": 1
+        },
+        "web": {
+          "applicable": 0,
+          "passed": 0,
+          "rate": null
+        },
+        "failed_ids": []
+      },
+      "empty": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "pass_rate": 1,
+        "weighted_points": 1,
+        "weighted_total": 1,
+        "weighted": 1,
+        "hub": {
+          "applicable": 1,
+          "passed": 1,
+          "rate": 1
+        },
+        "web": {
+          "applicable": 1,
+          "passed": 1,
+          "rate": 1
+        },
+        "failed_ids": []
+      }
+    },
+    "by_priority": {
+      "P0": {
+        "weight": 3,
+        "total": 9,
+        "passed": 8,
+        "failed": 1,
+        "pass_rate": 0.8889,
+        "weighted_points": 24,
+        "weighted_total": 27,
+        "failed_ids": [
+          "JL-AUTO-014"
+        ]
+      },
+      "P1": {
+        "weight": 2,
+        "total": 16,
+        "passed": 13,
+        "failed": 3,
+        "pass_rate": 0.8125,
+        "weighted_points": 26,
+        "weighted_total": 32,
+        "failed_ids": [
+          "JL-AUTO-006",
+          "JL-AUTO-013",
+          "JL-AUTO-028"
+        ]
+      },
+      "P2": {
+        "weight": 1,
+        "total": 5,
+        "passed": 3,
+        "failed": 2,
+        "pass_rate": 0.6,
+        "weighted_points": 3,
+        "weighted_total": 5,
+        "failed_ids": [
+          "JL-AUTO-007",
+          "JL-AUTO-016"
+        ]
+      }
+    },
+    "failed_ids": [
+      "JL-AUTO-006",
+      "JL-AUTO-007",
+      "JL-AUTO-013",
+      "JL-AUTO-014",
+      "JL-AUTO-016",
+      "JL-AUTO-028"
+    ],
+    "p0_failed_ids": [
+      "JL-AUTO-014"
+    ]
+  },
+  "cases": {
+    "JL-AUTO-001": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-002": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-003": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-004": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-005": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-006": {
+      "hub": "api",
+      "web": "api",
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": false,
+      "case_pass": false,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "api",
+        "web": "api"
+      }
+    },
+    "JL-AUTO-007": {
+      "hub": "api",
+      "web": "api",
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": false,
+      "case_pass": false,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "api",
+        "web": "api"
+      }
+    },
+    "JL-AUTO-008": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-009": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-010": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-011": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-012": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-013": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": null,
+      "case_pass": false,
+      "expected": {
+        "hub": "agents",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-014": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": null,
+      "case_pass": false,
+      "expected": {
+        "hub": "agents",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-015": {
+      "hub": "relay",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "relay",
+        "web": null
+      }
+    },
+    "JL-AUTO-016": {
+      "hub": "agents",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": null,
+      "case_pass": false,
+      "expected": {
+        "hub": "relay",
+        "web": null
+      },
+      "actual": {
+        "hub": "agents",
+        "web": null
+      }
+    },
+    "JL-AUTO-017": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-018": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-019": {
+      "hub": "api",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "api",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "api",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-020": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-021": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-022": {
+      "hub": "api",
+      "web": "api",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "api",
+        "web": "api"
+      },
+      "actual": {
+        "hub": "api",
+        "web": "api"
+      }
+    },
+    "JL-AUTO-023": {
+      "hub": "api",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "api",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "api",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-024": {
+      "hub": "local",
+      "web": "local",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "local",
+        "web": "local"
+      },
+      "actual": {
+        "hub": "local",
+        "web": "local"
+      }
+    },
+    "JL-AUTO-025": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-026": {
+      "hub": "agents",
+      "web": null,
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": null
+      },
+      "actual": {
+        "hub": "agents",
+        "web": null
+      }
+    },
+    "JL-AUTO-027": {
+      "hub": "agents",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "agents",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "agents",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-028": {
+      "hub": "local",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": false,
+      "web_pass": true,
+      "case_pass": false,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "local",
+        "web": "rules"
+      }
+    },
+    "JL-AUTO-029": {
+      "hub": "rules",
+      "web": null,
+      "hub_auto_routed": false,
+      "hub_pass": true,
+      "web_pass": null,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": null
+      },
+      "actual": {
+        "hub": "rules",
+        "web": null
+      }
+    },
+    "JL-AUTO-030": {
+      "hub": "rules",
+      "web": "rules",
+      "hub_auto_routed": true,
+      "hub_pass": true,
+      "web_pass": true,
+      "case_pass": true,
+      "expected": {
+        "hub": "rules",
+        "web": "rules"
+      },
+      "actual": {
+        "hub": "rules",
+        "web": "rules"
+      }
+    }
+  },
+  "note": "1단계 읽기 전용 스코어러(tests/auto_router_golden_scorer.mjs) 실측 스냅샷. expected는 바람직한 계약, cases의 hub/web은 기준 커밋의 실제 동작(기준선)입니다. 이 기준선은 --update-baseline 승인 절차 없이 임의로 덮어쓰지 않습니다. web=null은 해당 표면 비적용을 뜻합니다."
+}
