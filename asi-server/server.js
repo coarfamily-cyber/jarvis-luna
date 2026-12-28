@@ -1337,7 +1337,14 @@ function buildGeminiSystemPrompt({ expert, recentMemories, codingIntent = false,
     '',
     '[구현·코딩 요청 처리]',
     '- 구현·코딩 요청이면 바로 복사해 쓸 수 있는 코드, 설계, 파일 구조를 제안하세요.',
-    '- 다만 실제 로컬 파일 수정·자동 배포·명령 실행은 이 서버가 직접 하지 않으며, 집 PC 릴레이 또는 별도 GitHub 토큰/승인이 필요하다는 점을 정직하게 구분해 안내하세요.',
+    ...(hasGitHubToken()
+      ? [
+          '- 이 서버는 이미 coarfamily-cyber/jarvis-luna GitHub PR 자동 생성 권한이 연결돼 있습니다(main 직접 푸시 금지, 새 브랜치 PR 전용). 사용자에게 "집 PC에 직접 복사해 저장하세요"라고 안내하지 마세요.',
+          '- 코드 개선·신규 모듈·파일 추가 요청이면 구조화된 코드 제안(파일 경로 + 전체 코드 + 테스트 포인트)을 제시하고, 이 서버가 GitHub 새 브랜치 PR로 바로 저장할 수 있음을 안내하세요. 사용자가 "만들어/업그레이드해/저장해/PR 올려"처럼 실행·저장을 명시 요청하면 이 대화에서 자동 PR이 생성됩니다.',
+        ]
+      : [
+          '- 다만 아직 이 서버에는 GitHub PR 자동 생성 권한(GITHUB_TOKEN)이 연결되지 않아 실제 로컬 파일 수정·자동 배포·명령 실행은 직접 하지 못합니다. 집 PC 릴레이 또는 별도 GitHub 토큰/승인이 필요하다는 점을 정직하게 구분해 안내하세요.',
+        ]),
     '',
     '답변은 4000자 이내로 간결하게 작성하세요.'
   );
@@ -1435,7 +1442,7 @@ async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentMemori
   return { ok: true, llmMode: 'gemini', model: res.model, text, attempts: res.attempts || [] };
 }
 
-/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.4) ================= */
+/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.5) ================= */
 // 유튜브/일반 코딩 요청 → 무료 Gemini 구조화 코드 제안 → 경로·시크릿 검증 → (명시 요청 시) 새 브랜치 + PR 생성.
 // 원칙: main/master 직접 푸시 금지, 허용 레포 화이트리스트, 시크릿 값은 코드·커밋·로그·응답 어디에도 노출하지 않는다.
 const GITHUB_API_BASE = 'https://api.github.com';
@@ -1450,6 +1457,27 @@ const GEMINI_CODE_MAX_OUTPUT_TOKENS = 8192;
 
 const CODING_INTENT_RE = /(?:^|[^A-Za-z])(?:PR|pull\s*request)(?:[^A-Za-z]|$)|풀\s*리퀘스트|코딩|만들어|구현|적용|올려|작성/i;
 const PR_REQUEST_RE = /(?:(?:PR|풀\s*리퀘스트|pull\s*request)[^\n]{0,16}(?:만들어|올려|생성|보내|제출|해줘|해)|(?:만들어|올려|생성|보내|제출)[^\n]{0,10}(?:PR|풀\s*리퀘스트|pull\s*request))/i;
+
+// ASI v2.9.5: 유튜브 링크가 없어도 코드/모듈/기능 + 실행·저장 지시면 자동 GitHub PR 저장을 시도한다.
+// 질문·설명형("~가능한가?", "~뭐야?", "~어때?", "알려줘")은 PR을 열지 않고 설명/코드 제안만 반환한다(폭주 방지).
+const CODE_TARGET_RE = /코드|코딩|모듈|함수|스크립트|클래스|컴포넌트|파일|프로그램|기능|에이전트|서버|(?<![a-z])api(?![a-z])|웹\s*(?:앱|페이지|사이트)|페이지|라우트|엔드포인트|봇|파이프라인|워크플로|대시보드|html|css|javascript|typescript|(?<![a-z])python(?![a-z])|(?<![a-z])node(?![a-z])|리액트|(?<![a-z])react(?![a-z])|\.(?:js|mjs|cjs|ts|tsx|jsx|py|html|css|json|md)(?![a-z])|(?<![a-z])PR(?![a-z])|풀\s*리퀘스트|pull\s*request/i;
+const CODE_EXEC_VERB_RE = /만들|구현|추가|생성|작성|개선|업그레이드|고도화|고쳐|수정|저장|적용|설치|연결|올려|빌드|리팩터|리팩토링|짜줘|짤래|넣어|붙여|합쳐|분리|제거|바꿔|변경|커밋|푸시|이식/;
+const QUESTION_FORM_RE = /(?:[?？]\s*$|(?:가능한가|가능한가요|가능할까|가능한지|가능해|뭐야|뭐지|뭔가요|뭐예요|뭐임|어때|어떄|어떨까|어떤가|어떠세요|어떠신가요|할\s*수\s*있|할수있|되나요|되나|되니|될까|있나요|있나|있니|인가요|인가|인지|일까요|일까|나요|까요|을까|ㄹ까|는지|은지|을지|죠|지요)\s*[?？!！~.…]*$)/;
+const EXPLAIN_REQUEST_RE = /(?:알려\s*줘|설명해\s*줘|설명해|가르쳐\s*줘|가르쳐줘|추천해\s*줘|추천해줘|검토해\s*줘|검토해줘|리뷰해\s*줘|리뷰해줘|비교해\s*줘|비교해줘|어떻게\s*(?:써|사용|만들|해|하)|방법\s*(?:알려|설명)|뭐가\s*있|뭐부터)/;
+// 다른 프로젝트(POSCO-M·앱인토스 미니앱 등) 이야기는 jarvis-luna 레포로 자동 PR을 열지 않는다 — 설명만 반환.
+const NON_AUTO_PR_SCOPE_RE = /(?:POSCO-?M|포스코|지수\s*대시보드|앱\s*인\s*토스|앱인토스|미니앱|apps-in-toss)/i;
+
+function isQuestionOrExplainRequest(text) {
+  const t = String(text == null ? '' : text).trim();
+  if (!t) return true;
+  return QUESTION_FORM_RE.test(t) || EXPLAIN_REQUEST_RE.test(t);
+}
+
+function detectCodeIntent(text) {
+  const t = String(text == null ? '' : text);
+  if (!t.trim()) return false;
+  return CODE_TARGET_RE.test(t) && CODE_EXEC_VERB_RE.test(t);
+}
 
 function hasGitHubToken() {
   return Boolean(String(process.env.GITHUB_TOKEN || '').trim());
@@ -1575,7 +1603,7 @@ function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
     '- path는 레포지토리 기준 상대 경로만 허용합니다. 절대경로, "..", 빈 세그먼트, 역슬래시를 쓰지 마세요.',
     '- 다음 경로는 절대 제안하지 마세요: .github/** (워크플로 포함), .env*, 파일명/경로에 secret·token이 들어간 파일, *.pem, *.key, node_modules/**, package-lock.json.',
     '- API 키·비밀번호·토큰·개인키 같은 실제 비밀값을 파일 내용에 넣지 마세요. 환경변수는 process.env.GEMINI_API_KEY / process.env.GITHUB_TOKEN 처럼 참조만 하세요.',
-    '- content에는 생략(// ... 이하 생략) 없이 복사해서 바로 저장할 수 있는 전체 코드를 넣으세요. 서버는 기존 파일을 자동 수정하지 않고 제안만 합니다.',
+    '- content에는 생략(// ... 이하 생략) 없이 복사해서 바로 저장할 수 있는 전체 코드를 넣으세요. 경로·시크릿 검증을 통과하면 서버가 새 브랜치에 커밋해 GitHub PR을 자동 생성합니다(기본 브랜치 main에는 직접 커밋하지 않음).',
     '- 확실하지 않으면 파일 수를 줄이고, limitations에 모르는 점을 정직하게 적으세요.',
     '',
     `- 대상 레포지토리: ${targetRepo || getDefaultTargetRepo()}`,
@@ -1874,7 +1902,7 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } =
       prBodyRaw || 'AI가 생성한 코드 제안입니다. 병합 전 코드 리뷰가 필요합니다.',
       '',
       '---',
-      `JARVIS LUNA v2.9.4 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
+      `JARVIS LUNA v2.9.5 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
     ].join('\n');
     const prRes = await call(`/repos/${repoNorm}/pulls`, {
       method: 'POST',
@@ -2012,6 +2040,8 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
     title: safeProposal.prTitle,
     body: safeProposal.prBody,
     files: proposal.files,
+    // 유튜브 기반 제안은 기존 브랜치 접두(ai/video-code), 일반 코드 생성 요청은 ai/code 접두를 쓴다.
+    branchPrefix: youtubeContext ? GITHUB_BRANCH_PREFIX_DEFAULT : 'ai/code',
   });
   if (prResult.created) {
     result.prCreated = true;
@@ -2040,7 +2070,10 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
 }
 
 function formatCodePrAnswer(result) {
-  const lines = ['[JARVIS LUNA 영상→코드→GitHub PR 결과]', ''];
+  const lines = [
+    result.youtube ? '[JARVIS LUNA 영상→코드→GitHub PR 결과]' : '[JARVIS LUNA 코드→GitHub PR 자동 저장 결과]',
+    '',
+  ];
   if (!result.proposal) {
     lines.push(`• ${result.message || '코드 제안을 생성하지 못했습니다.'}`);
     return lines.join('\n').slice(0, 7500);
@@ -2064,11 +2097,19 @@ function formatCodePrAnswer(result) {
   lines.push('', '4) PR 상태');
   if (result.prCreated && result.pr) {
     lines.push(`• PR 생성 완료: ${result.pr.url} (#${result.pr.number}, 브랜치 ${result.pr.branch}, 파일 ${result.pr.filesCommitted}개)`);
+    lines.push(`• PR 링크: ${result.pr.url}`);
+    lines.push(`• 브랜치: ${result.pr.branch} → base ${result.pr.baseBranch || 'main'}`);
+    if (result.proposal && Array.isArray(result.proposal.files) && result.proposal.files.length) {
+      lines.push(`• 저장된 파일: ${result.proposal.files.map((f) => f.path).join(', ')}`);
+    }
     lines.push('• 기본 브랜치(main)에는 직접 커밋하지 않았으며, 병합은 리뷰 후 직접 진행해 주세요.');
   } else if (result.prBlocked) {
     lines.push(`• PR 생성 차단: ${result.prBlockReason}`);
   } else {
     lines.push(`• PR 미생성: ${result.prBlockReason || (result.githubPrReady ? 'createPr=false' : 'GITHUB_TOKEN 미설정')}`);
+  }
+  if (result.githubPrReady && result.prCreated) {
+    lines.push('• 화면의 응답 카드에서도 PR 링크·브랜치·저장된 파일을 확인할 수 있습니다.');
   }
   return lines.join('\n').slice(0, 7500);
 }
@@ -2078,7 +2119,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.9.4',
+    version: '2.9.5',
     timestamp: new Date().toISOString(),
     storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
     llmMode: hasGeminiKey() ? 'gemini' : 'template',
@@ -2801,6 +2842,11 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     let llmModel = null;
     let llmFallbackReason = '';
     let codePrMeta = null;
+    let prUrl = null;
+    let prBranch = null;
+    let prFiles = [];
+    let codeSaveAvailable = false;
+    let codeSaveReason = '';
 
     // 유튜브 링크가 있으면 화이트리스트 호스트·11자 videoId 검증 후에만 고정 URL로 컨텍스트를 수집한다.
     const youtubeVideoId = extractYouTubeVideoId(shield.clean);
@@ -2825,9 +2871,19 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     const extKey = String((req.body && req.body.externalKey) || '').trim();
     const extModel = String((req.body && req.body.externalModel) || '').trim();
 
-    // 유튜브 링크 + 구현/코딩 키워드면 복사 가능한 실제 코드 블록 출력을 강조하고, 명시적 PR 요청 시에만 PR 파이프라인을 탄다.
-    const codingIntent = Boolean(youtubeContext && CODING_INTENT_RE.test(shield.clean));
+    // 유튜브 링크 + 구현/코딩 키워드, 또는 유튜브 없이도 '코드/모듈/기능 + 만들기/업그레이드/저장' 같은 실행 지시면 코딩 의도로 본다.
+    // 질문·설명형("~가능한가?", "~뭐야?", "~어때?", "알려줘")은 자동 PR을 열지 않고 설명/코드 제안만 반환한다(과도한 PR 폭주 방지).
     const prRequested = PR_REQUEST_RE.test(shield.clean);
+    const questionOrExplain = isQuestionOrExplainRequest(shield.clean);
+    const codingIntent = Boolean(
+      (youtubeContext && CODING_INTENT_RE.test(shield.clean)) || detectCodeIntent(shield.clean)
+    );
+    const autoPrEligible = Boolean(
+      hasGitHubToken() &&
+        !questionOrExplain &&
+        (prRequested ||
+          (codingIntent && CODE_EXEC_VERB_RE.test(shield.clean) && !NON_AUTO_PR_SCOPE_RE.test(shield.clean)))
+    );
 
     if (extUrl && extKey && /^https:\/\//i.test(extUrl)) {
       try {
@@ -2883,7 +2939,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
 
     if (!finalAnswer) {
       if (hasGeminiKey()) {
-        if (prRequested && hasGitHubToken()) {
+        if (autoPrEligible && hasGitHubToken()) {
           const targetRepoBody = typeof (req.body && req.body.targetRepo) === 'string' ? req.body.targetRepo.trim() : '';
           const prTargetRepo = (targetRepoBody || getDefaultTargetRepo()).toLowerCase();
           if (isAllowedGitHubRepo(prTargetRepo)) {
@@ -2904,12 +2960,18 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
               prNumber: flow.pr ? flow.pr.number : null,
               branch: flow.pr ? flow.pr.branch : null,
               filesCommitted: flow.pr ? flow.pr.filesCommitted : 0,
+              files:
+                flow.proposal && Array.isArray(flow.proposal.files)
+                  ? flow.proposal.files.map((f) => ({ path: f.path, action: f.action, bytes: f.bytes }))
+                  : [],
+              repo: prTargetRepo,
+              autoSaved: !prRequested,
               prBlocked: Boolean(flow.prBlocked),
               prBlockReason: flow.prBlockReason || '',
             };
           } else {
             finalAnswer = [
-              '[JARVIS LUNA 영상→코드→GitHub PR 결과]',
+              '[JARVIS LUNA 코드→GitHub PR 자동 저장 결과]',
               '',
               `• 허용되지 않은 레포지토리(${String(targetRepoBody).slice(0, 80)})에는 PR을 생성할 수 없습니다.`,
               `• 허용 레포지토리: ${getGitHubAllowedRepos().join(', ')}`,
@@ -2924,7 +2986,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
             youtubeContext,
             recentMemories: ragHits,
             codingIntent,
-            prRequested,
+            prRequested: prRequested && !questionOrExplain && !autoPrEligible,
           });
           if (gem.ok) {
             finalAnswer = gem.text;
@@ -3010,6 +3072,23 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       finalAnswer = lines.join('\n');
     }
 
+    // 응답 카드·본문용 PR 메타: 생성된 PR 링크·브랜치·저장 파일 목록, 그리고 질문형 응답의 원클릭 저장 가능 여부.
+    if (codePrMeta) {
+      prUrl = codePrMeta.prUrl || null;
+      prBranch = codePrMeta.branch || null;
+      prFiles = Array.isArray(codePrMeta.files) ? codePrMeta.files.map((f) => f.path).filter(Boolean) : [];
+    }
+    const prBlockedNow = Boolean(codePrMeta && codePrMeta.prBlocked);
+    if (prBlockedNow) codeSaveReason = codePrMeta.prBlockReason || '';
+    codeSaveAvailable = Boolean(
+      hasGitHubToken() &&
+        hasGeminiKey() &&
+        codingIntent &&
+        !prUrl &&
+        !prBlockedNow &&
+        llmMode !== 'gemini-code-pr-blocked'
+    );
+
     steps.push({
       agent: 'Synthesizer Agent',
       role: usedExternalLlm
@@ -3078,6 +3157,11 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       codingIntent,
       prRequested,
       codePr: codePrMeta,
+      prUrl,
+      prBranch,
+      prFiles,
+      codeSaveAvailable,
+      codeSaveReason,
       gate,
       confidence: critique.confidence,
       evidenceCount: critique.evidenceCount,
@@ -3114,7 +3198,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
   }
 });
 
-/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.4) ================= */
+/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.5) ================= */
 app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
   try {
     const body = req.body || {};
@@ -3351,6 +3435,8 @@ module.exports = {
   getGeminiModelChain,
   callGeminiWithRetryFallback,
   validateGeneratedFilePath,
+  detectCodeIntent,
+  isQuestionOrExplainRequest,
   callGeminiCodeProposal,
   createGitHubCodingPR,
   hasGitHubToken,

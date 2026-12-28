@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * JARVIS LUNA · Gemini 503 자동 재시도·보조 모델 폴백 + 무상태(stateless) 릴레이 안내 회귀 테스트 (ASI v2.9.4)
+ * JARVIS LUNA · Gemini 503 자동 재시도·보조 모델 폴백 + 무상태(stateless) 릴레이 안내 회귀 테스트 (ASI v2.9.5)
  *
  * 검증 범위:
  *  1) 정적 계약 — 기본 모델 gemini-3.5-flash-lite, 보조 모델 후보(gemini-flash-lite-latest, gemini-3.5-flash),
  *     재시도 백오프 600ms, 총 예산(19초), relay_unavailable_stateless 안내(서버 + app.js)
- *  2) /api/health — version 2.9.4 · llmModel(기본/override) · llmModels(중복 없는 체인) · gemini-retry-fallback
+ *  2) /api/health — version 2.9.5 · llmModel(기본/override) · llmModels(중복 없는 체인) · gemini-retry-fallback
  *  3) 무상태(stateless) 릴레이 엔드포인트 — 인증 경계(401) 유지 + 503 relay_unavailable_stateless + 한국어 안내
  *     (POST /api/relay/turns, /api/relay/nodes, /turns/:id/approve, DELETE /nodes/:id, /agent/poll, /agent/result)
  *  4) Gemini 재시도·폴백 시나리오
@@ -71,7 +71,7 @@ for (const route of [
 ]) {
   assert.ok(serverSrc.includes(route), `relay route must be guarded in stateless mode: ${route}`);
 }
-assert.ok(serverSrc.includes("version: '2.9.4'"), 'health version must be 2.9.4');
+assert.ok(serverSrc.includes("version: '2.9.5'"), 'health version must be 2.9.5');
 assert.ok(serverSrc.includes("'gemini-retry-fallback'"), 'health must advertise gemini-retry-fallback');
 assert.ok(serverSrc.includes('llmModels: hasGeminiKey() ? getGeminiModelChain() : []'), 'health must expose the model chain');
 assert.equal(serverSrc.includes('?key='), false, 'Gemini key must never be placed in a URL query string');
@@ -196,7 +196,7 @@ try {
   /* ================= 2. /api/health ================= */
   const healthNoKey = await request('GET', '/api/health');
   assert.equal(healthNoKey.status, 200);
-  assert.equal(healthNoKey.json.version, '2.9.4', 'health version must be 2.9.4');
+  assert.equal(healthNoKey.json.version, '2.9.5', 'health version must be 2.9.5');
   assert.equal(healthNoKey.json.storageMode, 'stateless', 'health storageMode must be stateless without credentials');
   assert.equal(healthNoKey.json.llmMode, 'template');
   assert.equal(healthNoKey.json.llmModel, null);
@@ -672,7 +672,7 @@ globalThis.__api = {
   }
 
   console.log(
-    'ASI Gemini 503 retry/fallback + stateless relay verification PASS: health 2.9.4 (llmModel/llmModels chain) · relay 503 relay_unavailable_stateless (auth 401 kept) · 503 retry(600ms)→success · 503→gemini-flash-lite-latest→gemini-3.5-flash fallback · 404 fallback · 400 no-retry · 429 full fallback(6 tries) · timeout retry/fallback + budget cap · dedupe chain · 2.5-flash thinkingConfig · code-pr shared helper fallback · app.js verbatim stateless notice'
+    'ASI Gemini 503 retry/fallback + stateless relay verification PASS: health 2.9.5 (llmModel/llmModels chain) · relay 503 relay_unavailable_stateless (auth 401 kept) · 503 retry(600ms)→success · 503→gemini-flash-lite-latest→gemini-3.5-flash fallback · 404 fallback · 400 no-retry · 429 full fallback(6 tries) · timeout retry/fallback + budget cap · dedupe chain · 2.5-flash thinkingConfig · code-pr shared helper fallback · app.js verbatim stateless notice'
   );
 } finally {
   if (savedEnv.GEMINI_API_KEY !== undefined) process.env.GEMINI_API_KEY = savedEnv.GEMINI_API_KEY;

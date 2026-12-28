@@ -196,6 +196,8 @@ const autoRoutedTraces = new Set();
 let memories = [];
 let ontologyItems = [];
 let persistedMessages = [];
+// ASI v2.9.5: 응답 카드용 GitHub PR 메타(세션 메모리, traceId 키). Firestore 메시지 스키마는 변경하지 않는다.
+const prCardsByTrace = new Map();
 let sessionPreviewMessages = [
   {
     id: 'welcome',
@@ -1226,11 +1228,33 @@ async function runMultiAgentOrchestrator(cleanText, traceId) {
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
     switchTab('agents');
+    const cp = data && data.codePr && typeof data.codePr === 'object' ? data.codePr : null;
+    const prUrl = data && typeof data.prUrl === 'string' ? data.prUrl : cp && typeof cp.prUrl === 'string' ? cp.prUrl : '';
+    const branch = data && typeof data.prBranch === 'string' ? data.prBranch : cp && typeof cp.branch === 'string' ? cp.branch : '';
+    let files = [];
+    if (data && Array.isArray(data.prFiles)) files = data.prFiles.filter((x) => typeof x === 'string');
+    else if (cp && Array.isArray(cp.files)) files = cp.files.map((f) => (f && typeof f.path === 'string' ? f.path : '')).filter(Boolean);
+    const prBlocked = Boolean(cp && cp.prBlocked);
+    const reason = data && typeof data.codeSaveReason === 'string' ? data.codeSaveReason : prBlocked && cp && typeof cp.prBlockReason === 'string' ? cp.prBlockReason : '';
+    const codeSaveAvailable = Boolean(data && data.codeSaveAvailable);
+    const prCard =
+      prUrl || branch || codeSaveAvailable || prBlocked
+        ? {
+            prUrl,
+            branch,
+            files,
+            codeSaveAvailable,
+            prBlocked,
+            reason,
+            targetRepo: cp && typeof cp.repo === 'string' ? cp.repo : '',
+          }
+        : null;
     return {
       text: data.finalAnswer,
       gate: data.gate,
       memTier: 'semantic',
       route: 'agents',
+      prCard,
     };
   } catch (err) {
     switchTab('agents');
@@ -1493,6 +1517,10 @@ function buildMessageEl(msg) {
 
   wrap.appendChild(el('div', 'asi-bubble', msg.text || ''));
 
+  if (msg.role === 'assistant' && msg.traceId && prCardsByTrace.has(msg.traceId)) {
+    wrap.appendChild(buildPrCardEl(prCardsByTrace.get(msg.traceId)));
+  }
+
   const chips = el('div', 'asi-chips');
   if (msg.gate !== undefined && msg.gate !== null) {
     chips.appendChild(el('span', 'asi-chip gate-' + msg.gate, GATE_TEXT[msg.gate] || '주의'));
@@ -1513,6 +1541,101 @@ function buildMessageEl(msg) {
   }
   if (chips.childNodes.length) wrap.appendChild(chips);
   return wrap;
+}
+
+function buildPrCardEl(card) {
+  const box = el('div', 'asi-pr-card');
+  box.style.marginTop = '8px';
+  box.style.padding = '10px 12px';
+  box.style.borderRadius = '12px';
+  box.style.border = '1px solid rgba(88,166,255,0.45)';
+  box.style.background = 'rgba(88,166,255,0.08)';
+
+  const render = () => {
+    box.replaceChildren();
+    const head = el('div', 'asi-row');
+    head.style.justifyContent = 'space-between';
+    head.style.alignItems = 'center';
+    head.appendChild(
+      el('strong', null, card.prUrl ? '✅ GitHub PR 저장 완료' : card.prBlocked ? '⚠️ GitHub PR 저장 차단' : '💾 GitHub PR 자동 저장')
+    );
+    if (card.branch) head.appendChild(el('span', 'asi-chip trace', card.branch));
+    box.appendChild(head);
+
+    if (card.prUrl) {
+      const link = document.createElement('a');
+      link.href = card.prUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = card.prUrl;
+      link.style.display = 'inline-block';
+      link.style.marginTop = '6px';
+      link.style.wordBreak = 'break-all';
+      box.appendChild(link);
+    }
+    if (Array.isArray(card.files) && card.files.length) {
+      const filesEl = el('div', null, '저장된 파일: ' + card.files.join(', '));
+      filesEl.style.marginTop = '4px';
+      filesEl.style.fontSize = '12px';
+      filesEl.style.wordBreak = 'break-all';
+      box.appendChild(filesEl);
+    }
+    if (card.reason) {
+      const reasonEl = el('div', null, '사유: ' + card.reason);
+      reasonEl.style.marginTop = '4px';
+      reasonEl.style.fontSize = '12px';
+      box.appendChild(reasonEl);
+    }
+    if (!card.prUrl && card.codeSaveAvailable) {
+      const btn = el('button', 'asi-mini-btn', card.inFlight ? 'PR 저장 중…' : 'GitHub PR로 저장');
+      btn.type = 'button';
+      btn.disabled = Boolean(card.inFlight);
+      btn.style.marginTop = '8px';
+      btn.addEventListener('click', async () => {
+        if (card.inFlight) return;
+        card.inFlight = true;
+        card.reason = '';
+        render();
+        try {
+          const user = await ensureSignedIn();
+          if (!user) throw new Error('Google 로그인이 필요합니다.');
+          const idToken = await user.getIdToken();
+          const resp = await fetch('/api/asi/code-pr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
+            body: JSON.stringify({ prompt: card.prompt || '', createPr: true, targetRepo: card.targetRepo || '' }),
+          });
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'HTTP ' + resp.status);
+          }
+          if (data.prCreated && data.pr) {
+            card.prUrl = data.pr.url || '';
+            card.branch = data.pr.branch || card.branch;
+            card.files =
+              data.proposal && Array.isArray(data.proposal.files)
+                ? data.proposal.files.map((f) => f.path).filter(Boolean)
+                : card.files;
+            card.codeSaveAvailable = false;
+            toast('GitHub PR 생성 완료');
+          } else {
+            card.reason = data.prBlockReason || data.message || 'PR이 생성되지 않았습니다.';
+            if (data.prBlocked) card.codeSaveAvailable = false;
+            toast('PR 미생성: ' + card.reason);
+          }
+        } catch (err) {
+          card.reason = 'PR 저장 실패: ' + (err && err.message ? err.message : String(err));
+          toast(card.reason);
+        } finally {
+          card.inFlight = false;
+          render();
+        }
+      });
+      box.appendChild(btn);
+    }
+  };
+  render();
+  return box;
 }
 
 function renderMessages() {
@@ -2055,6 +2178,9 @@ async function submitText(raw, forcedMode) {
 
   try {
     const reply = await routeMessage(sanitized.clean, traceId, autoMode || null);
+    if (reply && reply.prCard) {
+      prCardsByTrace.set(traceId, { ...reply.prCard, prompt: sanitized.clean });
+    }
     const guarded = redactSecrets(reply.text);
     if (guarded.redacted > 0) {
       recordShieldLog('output_leak_guard', [`redacted:${guarded.redacted}`]);
