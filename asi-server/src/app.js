@@ -1642,12 +1642,22 @@ function buildPrCardEl(card) {
   return box;
 }
 
+function scrollChatToBottom(box) {
+  if (!box) return;
+  box.scrollTop = box.scrollHeight;
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      box.scrollTop = box.scrollHeight;
+    });
+  }
+}
+
 function renderMessages() {
   const box = document.getElementById('asi-messages');
   box.replaceChildren();
   const list = currentUser && persistedMessages.length ? persistedMessages : sessionPreviewMessages;
   list.forEach((m) => box.appendChild(buildMessageEl(m)));
-  box.scrollTop = box.scrollHeight;
+  scrollChatToBottom(box);
 }
 
 function renderMemoryPane() {
