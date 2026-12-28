@@ -1500,10 +1500,10 @@ body::before{
     lines.push('• 현재 활성 라우터: ' + ROUTE_TEXT[currentMode] + ' (' + currentMode + ')');
     if(!url){
       lines.push('• 로컬 서버 URL: 미설정 → 아직 연결되지 않은 상태입니다.');
-      lines.push('• 설정 방법: 오른쪽 [설정] 탭 → 엔드포인트 URL 입력 → 저장 → 상단 라우터 [로컬 서버(127.0.0.1)] 선택');
+      lines.push('• 설정 방법: 오른쪽 [설정] 탭 → 엔드포인트 URL 입력 → 저장 (자동 모드에서 질문하면 설정된 로컬 서버로 연결됩니다)');
       lines.push('• 예) 로컬 브릿지: python3 asi_engine/asi_local_bridge.py --port 8787 → http://127.0.0.1:8787/v1/chat/completions');
       lines.push('• 예) Ollama: http://127.0.0.1:11434/v1/chat/completions');
-      lines.push('• 참고: 규칙 즉시 모드는 서버 연결 없이 즉시 명령·기억 저장과 무료 공개 API 기반 실시간 조회(YouTube oEmbed·GitHub 공개 API)가 동작합니다. 자유 대화·요약은 로컬 서버 또는 API 연동이 필요합니다.');
+      lines.push('• 참고: 서버 연결 없이도 즉시 명령·기억 저장·무료 공개 API 실시간 조회(YouTube oEmbed·GitHub 공개 API)와 자유 대화(의도 분류 + 개인 기억 RAG)가 동작합니다. 더 깊은 대화·요약은 로컬 서버 또는 API 연동을 설정하면 이어집니다.');
       return { text: lines.join('\n'), gate: 1, memTier: 'procedural', route: currentMode };
     }
     lines.push('• 설정된 로컬 서버 URL: ' + url);
@@ -1514,7 +1514,7 @@ body::before{
     const probe = await probeLocalServer(url);
     if(probe.ok){
       lines.push('• 결과: 연결됨 — GET ' + probe.endpoint + ' 응답 HTTP ' + probe.status);
-      lines.push('• 안내: 브라우저가 "로컬 네트워크 접근" 권한을 묻는다면 [허용]을 눌러 주세요. 대화 전송은 상단 라우터를 [로컬 서버(127.0.0.1)]로 선택하세요.');
+      lines.push('• 안내: 브라우저가 "로컬 네트워크 접근" 권한을 묻는다면 [허용]을 눌러 주세요. 자동 모드에서 질문하면 설정된 로컬 서버로 연결됩니다.');
       return { text: lines.join('\n'), gate: 0, memTier: 'procedural', route: 'local' };
     }
     const reason = (probe.error && probe.error.name === 'AbortError') ? '2.5초 타임아웃' : ((probe.error && probe.error.message) || '헬스 엔드포인트(/health, /api/tags) 응답 없음');
@@ -1744,7 +1744,7 @@ body::before{
     const lines = [];
     if(intent.key === 'greeting'){
       lines.push('안녕하세요! JARVIS LUNA Personal ASI v2.3입니다. 😊');
-      lines.push('지금은 서버·키 없이 바로 응답하는 [규칙 즉시] 모드예요. 편하게 말 걸어 주시면 의도와 개인 기억(RAG)을 연결해 답할게요.');
+      lines.push('지금은 서버·키 없이도 바로 응답하는 자유 대화 모드예요. 편하게 말 걸어 주시면 의도와 개인 기억(RAG)을 연결해 답할게요.');
       lines.push('• 의도 분류: 인사');
     } else if(intent.key === 'thanks'){
       lines.push('천만에요! 도움이 됐다니 기뻐요. 🙌');
@@ -1758,11 +1758,11 @@ body::before{
       lines.push('• 의도 분류: 아이디어·질문');
     } else if(intent.key === 'question'){
       lines.push('"' + quoted + '" — 질문으로 읽었어요. ❓');
-      lines.push('규칙 즉시 모드에서도 3계층 개인 기억·카탈로그 TF-IDF RAG를 자동 검색해 근거를 함께 제시해요. 깊은 멀티 에이전트 추론은 아래 ⚡ 클라우드 허브에서 이어갈 수 있어요.');
+      lines.push('3계층 개인 기억·카탈로그 TF-IDF RAG를 자동 검색해 근거를 함께 제시해요. 더 깊은 추론이 필요하면 아래 ⚡ 클라우드 허브에서 이어갈 수 있어요.');
       lines.push('• 의도 분류: 질문');
     } else {
       lines.push('"' + quoted + '" — 잘 받았어요. 🤝');
-      lines.push('규칙 즉시 모드라서 의도를 분류하고 관련 개인 기억(RAG)을 함께 찾았어요. 깊은 대화는 아래 ⚡ 클라우드 허브에서, 기록 보관은 📝 기억에 저장을 눌러 주세요.');
+      lines.push('의도를 분류하고 관련 개인 기억(RAG)을 함께 찾았어요. 깊은 대화는 아래 ⚡ 클라우드 허브에서, 기록 보관은 📝 기억에 저장을 눌러 주세요.');
       lines.push('• 의도 분류: 자유 대화');
     }
     if(ragHits.length){
@@ -2425,7 +2425,7 @@ body::before{
         '무료 실시간 조회는 YouTube 링크(youtu.be·watch?v=·shorts/·live/·embed/)와 GitHub 공개 저장소 링크(github.com/{owner}/{repo})에서 동작합니다. 이 링크는 해당 형식이 아니어서 제목·내용을 자동 조회하지 않았습니다.',
         '• 기억에 저장: "기억해줘 ' + link + '" 입력',
         '• 의도 분류: 링크 (이 형식은 자동 조회 대상이 아닙니다)',
-        '• 내용 요약·대화가 필요하면 상단 라우터에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.'
+        '• 내용 요약·대화가 필요하면 설정 탭에서 로컬 서버(127.0.0.1) 또는 API 연동을 설정해 주세요. 로컬 연결 상태는 "/연결"로 점검할 수 있습니다.'
       ];
       return { text: lines.join('\n'), gate: 1, memTier: 'episodic', route: 'rules' };
     }
@@ -2452,7 +2452,7 @@ body::before{
     if(wantsFeatures){
       return {
         text: [
-          '규칙 즉시 모드 제한을 해제했습니다 — 무료·공개 API(API 키·결제 0원)로 지금 바로 되는 실시간 조회:',
+          '지금 바로 되는 기능 — 무료·공개 API(API 키·결제 0원) 실시간 조회와 자유 대화:',
           '1) YouTube 링크(youtu.be / watch?v= / shorts/ / live/ / embed/) — 실제 영상 제목·채널·썸네일을 실시간 조회해 말풍선을 업데이트하고, 에피소드 기억에 중복 체크 후 자동 저장합니다.',
           '2) GitHub 공개 저장소 링크(github.com/{owner}/{repo}) — 저장소 설명·스타 수·주 언어·최근 업데이트를 실시간 조회하고 기억에 자동 저장합니다.',
           '3) 즉시 명령 — /도움말 · /상태 · /기억 · /감사 · /초기화, "기억해줘 <내용>", "규칙 기억 <내용>"',

@@ -687,6 +687,7 @@ async function handleRuleCommand(cleanText, traceId) {
         '• /가중치 · /가중치 추론 <문장> — Weight-Space Programming 무학습 2층 ReLU 가중치 컴파일·추론',
         '• /오픈스카이 · /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
         '• ✨ 자동 모드(기본): /명령·기억 저장은 규칙 즉시, 집 PC 작업은 릴레이(온라인 시), 자연어 질문·대화는 멀티 에이전트로 자동 라우팅',
+        '• 자유 대화: 고정 명령에 해당하지 않는 자연어는 버튼 전환 없이 즉시 멀티 에이전트 자유 대화로 처리됩니다',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
@@ -1091,19 +1092,23 @@ async function handleRuleCommand(cleanText, traceId) {
 
   if (t.includes('안녕') || lower === 'hi' || lower === 'hello') {
     return {
-      text: '안녕하세요. JARVIS LUNA Personal ASI입니다. /도움말, /상태, /기억, /감사 즉시 명령은 물론 상단 [멀티 에이전트] 모드에서 개인 기억 RAG + MoE 자율 추론을 실행할 수 있습니다.',
+      text: '안녕하세요. JARVIS LUNA Personal ASI입니다. /도움말, /상태, /기억, /감사 즉시 명령도 있지만, 무엇이든 자유롭게 말 걸어 주세요. 개인 기억 RAG + MoE 자율 추론으로 바로 답합니다.',
       gate: 0,
       memTier: 'episodic',
       route: 'rules',
     };
   }
 
-  return {
-    text: `규칙 즉시 모드에서 "${t}"에 해당하는 고정 명령을 찾지 못했습니다.\n• 기억 저장: "기억해줘 ${t}"\n• 멀티 에이전트 자율 추론: 상단 라우터에서 [멀티 에이전트] 선택 후 전송하세요.`,
-    gate: 1,
-    memTier: 'episodic',
-    route: 'rules',
-  };
+  // 고정 명령에 걸리지 않은 자유 자연어는 버튼 전환 없이 즉시 멀티 에이전트 자유 대화로 위임한다.
+  if (t.startsWith('/')) {
+    return {
+      text: `"${t}"는 등록되지 않은 명령입니다. /도움말 로 사용할 수 있는 명령을 확인해 주세요.`,
+      gate: 1,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+  return runMultiAgentOrchestrator(t, traceId);
 }
 
 async function runMultiAgentOrchestrator(cleanText, traceId) {
@@ -1272,7 +1277,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
         reply = fallback;
       } else {
         reply = {
-          text: 'HTTPS 환경에서는 혼합 콘텐츠 정책으로 HTTP 로컬 서버 직접 호출이 차단됩니다. 로컬 브릿지(HTTPS) 또는 [멀티 에이전트] 모드를 사용해 주세요.',
+          text: 'HTTPS 환경에서는 혼합 콘텐츠 정책으로 HTTP 로컬 서버 직접 호출이 차단됩니다. 127.0.0.1/localhost 로컬 브릿지(HTTPS)를 사용하거나 자동 모드에서 자유롭게 질문해 주세요.',
           gate: 1,
           memTier: 'procedural',
           route: 'local',
@@ -1322,7 +1327,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
     const model = (sessionConfig.apiModel || 'gemini-2.5-flash').trim();
     if (!url || !key) {
       reply = {
-        text: '외부 API 엔드포인트와 키를 [설정] 탭에 입력하거나, [멀티 에이전트] / [규칙 즉시] 모드를 사용해 주세요.',
+        text: '외부 API 엔드포인트와 키를 [설정] 탭에 입력하거나, 자동 모드에서 자유롭게 질문해 주세요.',
         gate: 1,
         memTier: 'procedural',
         route: 'api',
@@ -1475,7 +1480,7 @@ function renderAgentRunsPane() {
         'div',
         'asi-empty',
         currentUser
-          ? '아직 멀티 에이전트 실행 이력이 없습니다. 상단에서 [멀티 에이전트] 모드로 질문을 보내보세요.'
+          ? '아직 멀티 에이전트 실행 이력이 없습니다. 자유롭게 질문하면 자동으로 실행됩니다.'
           : 'Google 로그인 후 멀티 에이전트 실행 트레이스가 기록됩니다.'
       )
     );
@@ -1878,7 +1883,7 @@ function updateModeButtons() {
     auto: lastAutoRoute
       ? `모드: ✨ 자동 의도 라우팅 (방금 선택 → ${ROUTE_TEXT[lastAutoRoute] || lastAutoRoute})`
       : '모드: ✨ 자동 의도 라우팅 (명령=규칙 · 작업=릴레이/API/로컬 · 대화=멀티에이전트)',
-    rules: '모드: 규칙 즉시 (<5ms, API 키 없이 즉시 동작)',
+    rules: '모드: 규칙 즉시 (<5ms, API 키 없이 즉시 동작 · 자연어는 자유 대화로 자동 위임)',
     agents: '모드: 멀티 에이전트 자율 루프 (Shield → RAG → MoE → Reasoner → Critic)',
     relay: '모드: 집 PC 아웃바운드 릴레이 (포트포워딩 없음 · 위험 작업 모바일 승인 후 실행)',
     local: `모드: 로컬 오픈소스 LLM (${sessionConfig.localModel || 'qwen2.5:7b'})`,
