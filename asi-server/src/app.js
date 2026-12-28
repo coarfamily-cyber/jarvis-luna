@@ -1262,8 +1262,26 @@ async function runHomePcRelayTurn(cleanText, traceId) {
         nodeId: selectedRelayNodeId || '',
       }),
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok) {
+      const serverMessage =
+        data && typeof data.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : data && typeof data.message === 'string' && data.message.trim()
+          ? data.message.trim()
+          : 'HTTP ' + resp.status;
+      // ASI v2.9.4: 무상태(stateless) 클라우드에서 릴레이를 쓸 수 없을 때는 서버의 친절한 안내를 그대로 보여준다.
+      if (data && data.code === 'relay_unavailable_stateless') {
+        switchTab('relay');
+        return {
+          text: serverMessage,
+          gate: 1,
+          memTier: 'procedural',
+          route: 'relay',
+        };
+      }
+      throw new Error(serverMessage);
+    }
     switchTab('relay');
     return {
       text:

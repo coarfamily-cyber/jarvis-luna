@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * JARVIS LUNA · 영상→코드 제안→GitHub 자동 PR 연동 회귀 테스트 (ASI v2.9.3)
+ * JARVIS LUNA · 영상→코드 제안→GitHub 자동 PR 연동 회귀 테스트 (ASI v2.9.4)
  *
  * 검증 범위:
  *  1) validateGeneratedFilePath — 정상 경로 허용 vs 경로 트래버설·절대경로·.github/workflows·.env·
  *     secret/token 경로·*.pem/*.key·node_modules·package-lock.json 차단
- *  2) /api/health — version 2.9.3 · githubPrReady boolean(값만 노출) · capabilities(video-to-code-proposal, github-auto-pr) · 키/토큰 미노출
+ *  2) /api/health — version 2.9.4 · githubPrReady boolean(값만 노출) · capabilities(video-to-code-proposal, github-auto-pr) · 키/토큰 미노출
  *  3) POST /api/asi/code-pr — 무인증 401, GEMINI_API_KEY 없음 200 안전 응답(외부 호출 0)
  *  4) mock Gemini JSON + createPr:false → 구조화 미리보기만 반환(prCreated:false, GitHub 호출 0)
  *  5) mock Gemini + mock GitHub REST API + createPr:true → 새 브랜치 생성 → 파일 커밋 → PR 생성 순서,
@@ -44,7 +44,7 @@ assert.ok(serverSrc.includes('process.env.GITHUB_ALLOWED_REPOS'), 'server.js mus
 assert.ok(serverSrc.includes('https://api.github.com'), 'server.js must call GitHub REST API');
 assert.ok(serverSrc.includes("'X-GitHub-Api-Version': '2022-11-28'"), 'server.js must send GitHub API version header');
 assert.ok(serverSrc.includes("responseMimeType: 'application/json'"), 'code proposal must request JSON response');
-assert.ok(serverSrc.includes("version: '2.9.3'"), 'health version must be 2.9.3');
+assert.ok(serverSrc.includes("version: '2.9.4'"), 'health version must be 2.9.4');
 assert.ok(serverSrc.includes("'video-to-code-proposal'"), 'health must advertise video-to-code-proposal');
 assert.ok(serverSrc.includes("'github-auto-pr'"), 'health must advertise github-auto-pr');
 assert.ok(serverSrc.includes('githubPrReady: hasGitHubToken()'), 'health must expose githubPrReady boolean');
@@ -339,7 +339,7 @@ try {
   });
   const healthNoToken = await request('GET', '/api/health');
   assert.equal(healthNoToken.status, 200);
-  assert.equal(healthNoToken.json.version, '2.9.3', 'health version must be 2.9.3');
+  assert.equal(healthNoToken.json.version, '2.9.4', 'health version must be 2.9.4');
   assert.equal(healthNoToken.json.githubPrReady, false, 'githubPrReady must be false without GITHUB_TOKEN');
   assert.equal(typeof healthNoToken.json.githubPrReady, 'boolean');
   assert.ok(healthNoToken.json.capabilities.includes('video-to-code-proposal'));
@@ -405,7 +405,7 @@ try {
   assert.equal(previewRes.status, 200, 'preview code-pr must return 200');
   assert.equal(previewRes.json.ok, true);
   assert.equal(previewRes.json.llmMode, 'gemini');
-  assert.equal(previewRes.json.llmModel, 'gemini-2.5-flash');
+  assert.equal(previewRes.json.llmModel, 'gemini-3.5-flash-lite');
   assert.equal(previewRes.json.prRequested, false);
   assert.equal(previewRes.json.prCreated, false);
   assert.equal(previewRes.json.prBlocked, false);
@@ -434,7 +434,7 @@ try {
   assert.equal(geminiCallPreview.method, 'POST');
   assert.equal(
     geminiCallPreview.url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
   );
   assert.equal(geminiCallPreview.url.includes('key='), false, 'Gemini key must not be in URL query');
   assert.equal(geminiCallPreview.url.includes(DUMMY_GEMINI_KEY), false, 'Gemini key must not be in URL');
@@ -442,7 +442,7 @@ try {
   const codeBody = JSON.parse(geminiCallPreview.body);
   assert.equal(codeBody.generationConfig.responseMimeType, 'application/json', 'structured JSON response must be requested');
   assert.equal(codeBody.generationConfig.maxOutputTokens, 8192);
-  assert.deepEqual(codeBody.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  assert.equal(codeBody.generationConfig.thinkingConfig, undefined, 'thinkingConfig is only sent for gemini-2.5-flash models');
   const codeSysText = codeBody.systemInstruction.parts[0].text;
   const codeUserText = codeBody.contents[0].parts[0].text;
   assert.ok(codeSysText.includes('JSON 스키마'), 'code system prompt must define JSON schema');
@@ -847,7 +847,7 @@ try {
   assert.equal(fetchCalls.every((c) => c.url.startsWith('https://www.youtube.com/')), true);
 
   console.log(
-    'ASI video→code→GitHub PR verification PASS: validateGeneratedFilePath (7 valid / 31 malicious) · health 2.9.3 (githubPrReady boolean, no secret) · code-pr 401/auth · no-key 200 safe (0 fetch) · preview createPr:false (no GitHub) · createPr:true new branch→commits→PR order (no main push, existing sha kept) · repo allowlist 403 + direct block · secret-suspect & forbidden-path PR block (secret redacted) · 429/JSON/network 200 fallback · orchestrate codingIntent + explicit PR flow (no token guidance / token PR / blocked repo)'
+    'ASI video→code→GitHub PR verification PASS: validateGeneratedFilePath (7 valid / 31 malicious) · health 2.9.4 (githubPrReady boolean, no secret) · code-pr 401/auth · no-key 200 safe (0 fetch) · preview createPr:false (no GitHub) · createPr:true new branch→commits→PR order (no main push, existing sha kept) · repo allowlist 403 + direct block · secret-suspect & forbidden-path PR block (secret redacted) · 429/JSON/network 200 fallback · orchestrate codingIntent + explicit PR flow (no token guidance / token PR / blocked repo)'
   );
 } finally {
   for (const [k, v] of Object.entries(savedEnv)) {

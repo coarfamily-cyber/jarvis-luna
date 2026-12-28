@@ -90,6 +90,11 @@ function ensureFirestoreCredential() {
 // 첫 요청 지연을 줄이기 위해 부팅 시 비동기로 확인을 시작한다(서버 시작을 막지 않음).
 ensureFirestoreCredential();
 
+// ASI v2.9.4: 무상태(stateless) 환경에서 집 PC 릴레이(Firestore 큐 필요) 호출 시 500 대신 명확한 안내를 반환한다.
+const RELAY_STATELESS_CODE = 'relay_unavailable_stateless';
+const RELAY_STATELESS_MESSAGE =
+  '현재 클라우드 무상태(stateless) 모드라 집 PC 릴레이 큐를 사용할 수 없습니다. 일반 자유 대화(자동 모드)나 GitHub PR 연동을 이용하세요.';
+
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
 // Cloud Run (K_SERVICE) and Render (RENDER=true) require binding to 0.0.0.0 so the platform port scan reaches the app.
@@ -679,6 +684,14 @@ async function requireRelayAgent(req, res, next) {
   if (!rawToken || rawToken.length < 24 || rawToken.length > 200) {
     return res.status(401).json({ error: 'Malformed relay agent token.' });
   }
+  if (!(await ensureFirestoreCredential())) {
+    return res.status(503).json({
+      ok: false,
+      code: RELAY_STATELESS_CODE,
+      error: RELAY_STATELESS_MESSAGE,
+      storageMode: 'stateless',
+    });
+  }
   try {
     const tokenHash = sha256Hex(rawToken);
     const snap = await db.collection('asi_relay_secrets').where('tokenHash', '==', tokenHash).limit(1).get();
@@ -698,6 +711,19 @@ async function requireRelayAgent(req, res, next) {
     console.error('Relay agent auth error:', err);
     return res.status(500).json({ error: 'Relay authentication failed.' });
   }
+}
+
+// Firestore 자격증명이 없는 무상태(stateless) 호스팅에서는 릴레이 큐 읽기/쓰기를 시도하지 않고
+// 503 + relay_unavailable_stateless 안내 JSON을 즉시 반환한다(인증 경계는 requireAuth가 먼저 검사).
+async function requireRelayStorage(req, res, next) {
+  const ready = await ensureFirestoreCredential();
+  if (ready) return next();
+  return res.status(503).json({
+    ok: false,
+    code: RELAY_STATELESS_CODE,
+    error: RELAY_STATELESS_MESSAGE,
+    storageMode: 'stateless',
+  });
 }
 
 /* ================= Weight-Space Programming (WSP) Zero-Training Compiler (ASI v2.5) ================= */
@@ -827,11 +853,20 @@ function decompileWspNetwork(net) {
 
 const DEFAULT_WSP_NET = compileWspNetwork(DEFAULT_WSP_RULES);
 
-/* ================= Free Gemini Chat & YouTube Link Analysis (ASI v2.9.2) ================= */
+/* ================= Free Gemini Chat & YouTube Link Analysis (ASI v2.9.2 → v2.9.4 자동 재시도·보조 모델 폴백) ================= */
 // 무료 Gemini API(process.env.GEMINI_API_KEY)와 공개 유튜브 링크(oEmbed/설명/자막) 분석을
 // /api/asi/orchestrate 에 연결한다. 키 값은 절대 코드·로그·응답에 노출하지 않는다.
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+// 기본 모델은 신규 사용자에서도 404 없이 동작하는 무료 Flash-Lite 모델이다(기존 gemini-2.5-flash는 신규 사용자 404).
+const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+// 기본 모델이 503/429/5xx/일시 타임아웃으로 실패하면 중복을 제외한 순서로 폴백할 무료 보조 모델 후보.
+const GEMINI_FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash'];
+const GEMINI_RETRY_BACKOFF_MS = 600;
+const GEMINI_MAX_ATTEMPTS_PER_MODEL = 2; // 최초 시도 1회 + 짧은 백오프 후 재시도 1회
+// 자유대화 전체 요청 예산(재시도·폴백 포함 18~20초 이내). 코드 제안(최대 8192 토큰)은 단일 호출 30초 예산을 보장하는 상한.
+const GEMINI_TOTAL_BUDGET_MS = 19000;
+const GEMINI_CODE_TOTAL_BUDGET_MS = 45000;
+const GEMINI_MIN_ATTEMPT_MS = 1200;
 const GEMINI_TIMEOUT_MS = 15000;
 const GEMINI_MAX_OUTPUT_TOKENS = 2048;
 
@@ -853,6 +888,121 @@ function getGeminiModel() {
   const raw = String(process.env.GEMINI_MODEL || '').trim();
   if (/^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/.test(raw)) return raw;
   return GEMINI_DEFAULT_MODEL;
+}
+
+// 기본 모델(GEMINI_MODEL 또는 gemini-3.5-flash-lite) + 무료 보조 모델 후보를 중복 없이 순서대로 반환한다.
+function getGeminiModelChain() {
+  const chain = [];
+  for (const candidate of [getGeminiModel(), ...GEMINI_FALLBACK_MODELS]) {
+    const model = String(candidate || '').trim();
+    if (model && !chain.includes(model)) chain.push(model);
+  }
+  return chain;
+}
+
+function geminiHttpFailureReason(status) {
+  if (status === 429) return '무료 할당량 초과(429)';
+  if (status === 401 || status === 403) return `API 키 인증 실패(${status})`;
+  if (status >= 500) return `Gemini 서버 오류(${status})`;
+  if (status === 400) return '요청 형식 오류(400)';
+  if (status === 404) return '모델을 찾을 수 없음(404)';
+  return `HTTP ${status}`;
+}
+
+// 단일 모델 호출(1회 시도). 키는 URL 쿼리가 아닌 x-goog-api-key 헤더로만 전달한다.
+async function requestGeminiGenerateContent({ model, requestBody, apiKey, timeoutMs }) {
+  const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, Number(timeoutMs) || 1));
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(requestBody),
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (!res || !res.ok) {
+      const status = res ? res.status : 0;
+      return {
+        ok: false,
+        status,
+        reason: geminiHttpFailureReason(status),
+        transient: status === 429 || status >= 500,
+        modelUnavailable: status === 404,
+      };
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch (_) {
+      return { ok: false, status: res.status, reason: '응답 JSON 파싱 실패', transient: false, modelUnavailable: false };
+    }
+    return { ok: true, status: res.status, data };
+  } catch (err) {
+    const aborted = Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
+    return {
+      ok: false,
+      status: 0,
+      reason: aborted ? `요청 시간 초과(${Math.round((Number(timeoutMs) || 0) / 1000)}초)` : '네트워크 오류',
+      transient: true,
+      modelUnavailable: false,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ASI v2.9.4: Gemini 일시 오류(HTTP 503/429/5xx, 일시 타임아웃, 네트워크 오류) 시
+// ① 짧은 백오프(600ms) 후 같은 모델 1회 재시도 → ② 무료 보조 모델(gemini-flash-lite-latest, gemini-3.5-flash) 순서로 폴백.
+// 전체 소요 시간은 totalBudgetMs 이내로 관리하며, 모델 체인은 중복 없이 순서를 유지한다.
+async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeoutMs, totalBudgetMs }) {
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return { ok: false, llmMode: 'template-fallback', reason: 'GEMINI_API_KEY 미설정', model: null, attempts: [] };
+  }
+  const chain = getGeminiModelChain();
+  const budget = Math.max(100, Number(totalBudgetMs) || GEMINI_TOTAL_BUDGET_MS);
+  const deadline = Date.now() + budget;
+  const attempts = [];
+  let lastFailure = null;
+  for (const model of chain) {
+    for (let attemptNo = 1; attemptNo <= GEMINI_MAX_ATTEMPTS_PER_MODEL; attemptNo += 1) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      // 첫 시도는 예산이 작아도 수행하고, 재시도·폴백은 예산이 최소 시도 시간 이상 남았을 때만 이어간다.
+      if (attempts.length > 0 && remaining < GEMINI_MIN_ATTEMPT_MS) break;
+      const timeoutMs = Math.min(perAttemptTimeoutMs, remaining);
+      const res = await requestGeminiGenerateContent({
+        model,
+        requestBody: buildRequestBody(model),
+        apiKey,
+        timeoutMs,
+      });
+      attempts.push({ model, attempt: attemptNo, ok: Boolean(res.ok), status: res.status || 0 });
+      if (res.ok) return { ...res, model, attempts };
+      lastFailure = { model, status: res.status || 0, reason: res.reason || '알 수 없는 오류' };
+      if (!res.transient) {
+        // 400/401/403 등은 재시도·폴백 없이 즉시 종료. 단 404(모델 없음)는 재시도 없이 다음 보조 모델로 폴백한다.
+        if (res.modelUnavailable) break;
+        return { ok: false, llmMode: 'gemini-error-fallback', ...lastFailure, attempts };
+      }
+      if (attemptNo >= GEMINI_MAX_ATTEMPTS_PER_MODEL) break;
+      const backoff = Math.min(GEMINI_RETRY_BACKOFF_MS, Math.max(0, deadline - Date.now() - GEMINI_MIN_ATTEMPT_MS));
+      if (backoff > 0) await new Promise((resolve) => setTimeout(resolve, backoff));
+    }
+  }
+  return {
+    ok: false,
+    llmMode: 'gemini-error-fallback',
+    model: lastFailure ? lastFailure.model : getGeminiModel(),
+    status: lastFailure ? lastFailure.status : 0,
+    reason: lastFailure ? lastFailure.reason : '요청 시간 초과',
+    attempts,
+  };
 }
 
 // 응답 본문에 설정된 Gemini 키 문자열이 그대로 섞여 나오는 경우까지 방어적으로 마스킹한다.
@@ -1231,84 +1381,61 @@ function buildGeminiUserText({ prompt, youtubeContext }) {
 }
 
 async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentMemories, codingIntent = false, prRequested = false }) {
-  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
-    return { ok: false, llmMode: 'template-fallback', reason: 'GEMINI_API_KEY 미설정' };
-  }
-  const model = getGeminiModel();
-  const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
-  const requestBody = {
-    systemInstruction: { parts: [{ text: buildGeminiSystemPrompt({ expert, recentMemories, codingIntent, prRequested }) }] },
-    contents: [{ role: 'user', parts: [{ text: buildGeminiUserText({ prompt, youtubeContext }) }] }],
-    generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
-    },
-  };
-  if (/^gemini-2\.5-flash/i.test(model)) {
-    requestBody.generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
-  try {
-    // 키는 URL 쿼리가 아닌 x-goog-api-key 헤더로만 전달한다.
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(requestBody),
-      redirect: 'error',
-      signal: controller.signal,
-    });
-    if (!res || !res.ok) {
-      const status = res ? res.status : 0;
-      let reason = `HTTP ${status}`;
-      if (status === 429) reason = '무료 할당량 초과(429)';
-      else if (status === 401 || status === 403) reason = `API 키 인증 실패(${status})`;
-      else if (status >= 500) reason = `Gemini 서버 오류(${status})`;
-      else if (status === 400) reason = '요청 형식 오류(400)';
-      return { ok: false, llmMode: 'gemini-error-fallback', reason, status };
-    }
-    let data;
-    try {
-      data = await res.json();
-    } catch (_) {
-      return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 JSON 파싱 실패' };
-    }
-    const parts =
-      data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      Array.isArray(data.candidates[0].content.parts)
-        ? data.candidates[0].content.parts
-        : [];
-    let text = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
-    if (!text) {
-      const blockReason = data && data.promptFeedback && data.promptFeedback.blockReason;
-      return {
-        ok: false,
-        llmMode: 'gemini-error-fallback',
-        reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
+  const systemPrompt = buildGeminiSystemPrompt({ expert, recentMemories, codingIntent, prRequested });
+  const userText = buildGeminiUserText({ prompt, youtubeContext });
+  const res = await callGeminiWithRetryFallback({
+    perAttemptTimeoutMs: GEMINI_TIMEOUT_MS,
+    totalBudgetMs: GEMINI_TOTAL_BUDGET_MS,
+    buildRequestBody: (model) => {
+      const requestBody = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+        },
       };
-    }
-    text = maskConfiguredSecret(text).slice(0, 7500);
-    return { ok: true, llmMode: 'gemini', model, text };
-  } catch (err) {
-    const aborted = Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
+      if (/^gemini-2\.5-flash/i.test(model)) {
+        requestBody.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+      return requestBody;
+    },
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      llmMode: res.llmMode || 'gemini-error-fallback',
+      reason: res.reason || '알 수 없는 오류',
+      status: res.status || 0,
+      model: res.model || null,
+      attempts: res.attempts || [],
+    };
+  }
+  const data = res.data || {};
+  const parts =
+    data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    Array.isArray(data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts
+      : [];
+  let text = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
+  if (!text) {
+    const blockReason = data && data.promptFeedback && data.promptFeedback.blockReason;
     return {
       ok: false,
       llmMode: 'gemini-error-fallback',
-      reason: aborted ? '요청 시간 초과(15초)' : '네트워크 오류',
+      reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
+      model: res.model || null,
+      attempts: res.attempts || [],
     };
-  } finally {
-    clearTimeout(timer);
   }
+  text = maskConfiguredSecret(text).slice(0, 7500);
+  return { ok: true, llmMode: 'gemini', model: res.model, text, attempts: res.attempts || [] };
 }
 
-/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3) ================= */
+/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.4) ================= */
 // 유튜브/일반 코딩 요청 → 무료 Gemini 구조화 코드 제안 → 경로·시크릿 검증 → (명시 요청 시) 새 브랜치 + PR 생성.
 // 원칙: main/master 직접 푸시 금지, 허용 레포 화이트리스트, 시크릿 값은 코드·커밋·로그·응답 어디에도 노출하지 않는다.
 const GITHUB_API_BASE = 'https://api.github.com';
@@ -1513,95 +1640,75 @@ function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
 }
 
 async function callGeminiCodeProposal({ prompt, youtubeContext, targetRepo, allowedFiles } = {}) {
-  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
-    return { ok: false, llmMode: 'template-fallback', reason: 'GEMINI_API_KEY 미설정' };
-  }
-  const model = getGeminiModel();
-  const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
-  const requestBody = {
-    systemInstruction: { parts: [{ text: buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) }] },
-    contents: [{ role: 'user', parts: [{ text: buildGeminiCodeUserText({ prompt, youtubeContext }) }] }],
-    generationConfig: {
-      temperature: 0.3,
-      maxOutputTokens: GEMINI_CODE_MAX_OUTPUT_TOKENS,
-      responseMimeType: 'application/json',
-    },
-  };
-  if (/^gemini-2\.5-flash/i.test(model)) {
-    requestBody.generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_CODE_TIMEOUT_MS);
-  try {
-    // 키는 URL 쿼리가 아닌 x-goog-api-key 헤더로만 전달한다.
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(requestBody),
-      redirect: 'error',
-      signal: controller.signal,
-    });
-    if (!res || !res.ok) {
-      const status = res ? res.status : 0;
-      let reason = `HTTP ${status}`;
-      if (status === 429) reason = '무료 할당량 초과(429)';
-      else if (status === 401 || status === 403) reason = `API 키 인증 실패(${status})`;
-      else if (status >= 500) reason = `Gemini 서버 오류(${status})`;
-      else if (status === 400) reason = '요청 형식 오류(400)';
-      return { ok: false, llmMode: 'gemini-error-fallback', reason, status };
-    }
-    let data;
-    try {
-      data = await res.json();
-    } catch (_) {
-      return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 JSON 파싱 실패' };
-    }
-    const parts =
-      data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      Array.isArray(data.candidates[0].content.parts)
-        ? data.candidates[0].content.parts
-        : [];
-    let text = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
-    if (!text) {
-      const blockReason = data && data.promptFeedback && data.promptFeedback.blockReason;
-      return {
-        ok: false,
-        llmMode: 'gemini-error-fallback',
-        reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
+  const systemPrompt = buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles });
+  const userText = buildGeminiCodeUserText({ prompt, youtubeContext });
+  const res = await callGeminiWithRetryFallback({
+    perAttemptTimeoutMs: GEMINI_CODE_TIMEOUT_MS,
+    totalBudgetMs: GEMINI_CODE_TOTAL_BUDGET_MS,
+    buildRequestBody: (model) => {
+      const requestBody = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: GEMINI_CODE_MAX_OUTPUT_TOKENS,
+          responseMimeType: 'application/json',
+        },
       };
-    }
-    if (Buffer.byteLength(text, 'utf8') > 640 * 1024) {
-      return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 크기 초과' };
-    }
-    if (apiKey.length >= 8 && text.includes(apiKey)) text = text.split(apiKey).join('[REDACTED_SECRET]');
-    const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    if (fenced) text = fenced[1];
-    let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (_) {
-      return { ok: false, llmMode: 'gemini-error-fallback', reason: '구조화 JSON 파싱 실패' };
-    }
-    const proposal = normalizeCodeProposal(parsed, { fallbackTitleSeed: prompt });
-    if (!proposal) return { ok: false, llmMode: 'gemini-error-fallback', reason: '코드 제안 형식 오류' };
-    return { ok: true, llmMode: 'gemini', model, proposal };
-  } catch (err) {
-    const aborted = Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
+      if (/^gemini-2\.5-flash/i.test(model)) {
+        requestBody.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+      return requestBody;
+    },
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      llmMode: res.llmMode || 'gemini-error-fallback',
+      reason: res.reason || '알 수 없는 오류',
+      status: res.status || 0,
+      model: res.model || null,
+      attempts: res.attempts || [],
+    };
+  }
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const data = res.data || {};
+  const parts =
+    data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    Array.isArray(data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts
+      : [];
+  let text = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
+  if (!text) {
+    const blockReason = data && data.promptFeedback && data.promptFeedback.blockReason;
     return {
       ok: false,
       llmMode: 'gemini-error-fallback',
-      reason: aborted ? '요청 시간 초과(30초)' : '네트워크 오류',
+      reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
+      model: res.model || null,
+      attempts: res.attempts || [],
     };
-  } finally {
-    clearTimeout(timer);
   }
+  if (Buffer.byteLength(text, 'utf8') > 640 * 1024) {
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 크기 초과', model: res.model || null, attempts: res.attempts || [] };
+  }
+  if (apiKey.length >= 8 && text.includes(apiKey)) text = text.split(apiKey).join('[REDACTED_SECRET]');
+  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenced) text = fenced[1];
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (_) {
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '구조화 JSON 파싱 실패', model: res.model || null, attempts: res.attempts || [] };
+  }
+  const proposal = normalizeCodeProposal(parsed, { fallbackTitleSeed: prompt });
+  if (!proposal) {
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '코드 제안 형식 오류', model: res.model || null, attempts: res.attempts || [] };
+  }
+  return { ok: true, llmMode: 'gemini', model: res.model, proposal, attempts: res.attempts || [] };
 }
 
 function sanitizeGitHubErrorMessage(message, token) {
@@ -1767,7 +1874,7 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } =
       prBodyRaw || 'AI가 생성한 코드 제안입니다. 병합 전 코드 리뷰가 필요합니다.',
       '',
       '---',
-      `JARVIS LUNA v2.9.3 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
+      `JARVIS LUNA v2.9.4 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
     ].join('\n');
     const prRes = await call(`/repos/${repoNorm}/pulls`, {
       method: 'POST',
@@ -1971,11 +2078,12 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.9.3',
+    version: '2.9.4',
     timestamp: new Date().toISOString(),
     storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
     llmMode: hasGeminiKey() ? 'gemini' : 'template',
     llmModel: hasGeminiKey() ? getGeminiModel() : null,
+    llmModels: hasGeminiKey() ? getGeminiModelChain() : [],
     githubPrReady: hasGitHubToken(),
     capabilities: [
       'multi-agent-orchestration',
@@ -1998,6 +2106,7 @@ app.get('/api/health', (_req, res) => {
       'defensive-patch-verify-loop',
       'blue-team-ai-intrusion-detection',
       'gemini-free-chat',
+      'gemini-retry-fallback',
       'youtube-link-analysis',
       'video-to-code-proposal',
       'github-auto-pr',
@@ -2292,7 +2401,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
 });
 
 /* ================= Layer 6 Outbound Relay: User Control Endpoints ================= */
-app.post('/api/relay/nodes', requireAuth, async (req, res) => {
+app.post('/api/relay/nodes', requireAuth, requireRelayStorage, async (req, res) => {
   try {
     const rawName = sanitizeInput((req.body && req.body.name) || 'My Home PC').clean.slice(0, 80);
     const name = rawName || 'My Home PC';
@@ -2340,7 +2449,7 @@ app.post('/api/relay/nodes', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/relay/nodes/:nodeId', requireAuth, async (req, res) => {
+app.delete('/api/relay/nodes/:nodeId', requireAuth, requireRelayStorage, async (req, res) => {
   try {
     const nodeId = String(req.params.nodeId || '').trim();
     if (!nodeId) return res.status(400).json({ error: 'nodeId가 필요합니다.' });
@@ -2360,7 +2469,7 @@ app.delete('/api/relay/nodes/:nodeId', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/relay/turns', requireAuth, async (req, res) => {
+app.post('/api/relay/turns', requireAuth, requireRelayStorage, async (req, res) => {
   try {
     const body = req.body || {};
     const shield = sanitizeInput(body.prompt || '');
@@ -2430,7 +2539,7 @@ app.post('/api/relay/turns', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/relay/turns/:turnId/approve', requireAuth, async (req, res) => {
+app.post('/api/relay/turns/:turnId/approve', requireAuth, requireRelayStorage, async (req, res) => {
   try {
     const turnId = String(req.params.turnId || '').trim();
     const decision = String((req.body && req.body.decision) || 'approve').toLowerCase();
@@ -3005,7 +3114,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
   }
 });
 
-/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3) ================= */
+/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.4) ================= */
 app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
   try {
     const body = req.body || {};
@@ -3239,6 +3348,8 @@ module.exports = {
   fetchYouTubeContext,
   callGeminiFreeChat,
   getGeminiModel,
+  getGeminiModelChain,
+  callGeminiWithRetryFallback,
   validateGeneratedFilePath,
   callGeminiCodeProposal,
   createGitHubCodingPR,

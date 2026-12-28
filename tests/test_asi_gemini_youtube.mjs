@@ -5,7 +5,7 @@
  * 검증 범위:
  *  1) extractYouTubeVideoId — 정상 형식(watch/youtu.be/shorts/live/embed/music)과
  *     악성 SSRF URL(내부 IP, localhost, file://, 타 도메인, userinfo, 포트, 경로 트래버설) 차단
- *  2) /api/health — version 2.9.3 · llmMode(template/gemini) · capabilities(gemini-free-chat, youtube-link-analysis) · 키 미노출
+ *  2) /api/health — version 2.9.4 · llmMode(template/gemini) · capabilities(gemini-free-chat, youtube-link-analysis) · 키 미노출
  *  3) GEMINI_API_KEY 미설정 시 /api/asi/orchestrate 200 · llmMode 'template-fallback' · 유튜브 컨텍스트 메타 포함
  *  4) GEMINI_API_KEY 설정 + mock fetch 시
  *     - x-goog-api-key 헤더 사용(URL에 키 없음)
@@ -47,7 +47,7 @@ assert.equal(serverSrc.includes('?key='), false, 'Gemini key must never be place
 assert.equal(/AIza[0-9A-Za-z_-]{20,}/.test(serverSrc), false, 'server.js must not contain a hard-coded API key');
 assert.ok(serverSrc.includes("'gemini-free-chat'"), 'health must advertise gemini-free-chat capability');
 assert.ok(serverSrc.includes("'youtube-link-analysis'"), 'health must advertise youtube-link-analysis capability');
-assert.ok(serverSrc.includes("version: '2.9.3'"), 'health version must be 2.9.3');
+assert.ok(serverSrc.includes("version: '2.9.4'"), 'health version must be 2.9.4');
 assert.ok(serverSrc.includes("llmMode: hasGeminiKey() ? 'gemini' : 'template'"), 'health must report llmMode');
 
 /* ================= 1. 테스트 환경 준비(무자격증명 + mock fetch) ================= */
@@ -237,7 +237,7 @@ try {
   });
   const healthNoKey = await request('GET', '/api/health');
   assert.equal(healthNoKey.status, 200, '/api/health must be 200');
-  assert.equal(healthNoKey.json.version, '2.9.3', 'health version must be 2.9.3');
+  assert.equal(healthNoKey.json.version, '2.9.4', 'health version must be 2.9.4');
   assert.equal(healthNoKey.json.llmMode, 'template', 'health llmMode must be template without GEMINI_API_KEY');
   assert.equal(healthNoKey.json.llmModel, null, 'health llmModel must be null without GEMINI_API_KEY');
   assert.ok(healthNoKey.json.capabilities.includes('gemini-free-chat'), 'health must list gemini-free-chat');
@@ -248,7 +248,12 @@ try {
   const healthKey = await request('GET', '/api/health');
   assert.equal(healthKey.status, 200);
   assert.equal(healthKey.json.llmMode, 'gemini', 'health llmMode must be gemini when GEMINI_API_KEY is set');
-  assert.equal(healthKey.json.llmModel, 'gemini-2.5-flash', 'default Gemini model must be gemini-2.5-flash');
+  assert.equal(healthKey.json.llmModel, 'gemini-3.5-flash-lite', 'default Gemini model must be gemini-3.5-flash-lite');
+  assert.deepEqual(
+    healthKey.json.llmModels,
+    ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
+    'health must expose the deduplicated model + fallback chain'
+  );
   assertNoSecretInText(DUMMY_KEY, healthKey.raw, '/api/health response');
 
   process.env.GEMINI_MODEL = 'gemini-2.5-flash-lite';
@@ -256,7 +261,7 @@ try {
   assert.equal(healthModelOverride.json.llmModel, 'gemini-2.5-flash-lite', 'GEMINI_MODEL must override the default model');
   process.env.GEMINI_MODEL = 'bad model?x';
   const healthModelInvalid = await request('GET', '/api/health');
-  assert.equal(healthModelInvalid.json.llmModel, 'gemini-2.5-flash', 'invalid GEMINI_MODEL must fall back to default');
+  assert.equal(healthModelInvalid.json.llmModel, 'gemini-3.5-flash-lite', 'invalid GEMINI_MODEL must fall back to default');
   delete process.env.GEMINI_MODEL;
   assert.equal(fetchCalls.length, 0, 'health endpoint must never call fetch');
 
@@ -334,7 +339,7 @@ try {
   });
   assert.equal(gemRes.status, 200, 'Gemini-backed orchestrate must return 200');
   assert.equal(gemRes.json.llmMode, 'gemini', 'llmMode must be gemini on success');
-  assert.equal(gemRes.json.llmModel, 'gemini-2.5-flash');
+  assert.equal(gemRes.json.llmModel, 'gemini-3.5-flash-lite');
   assert.equal(gemRes.json.finalAnswer.includes('유튜브 영상 요약: 테스트 영상 제목'), true, 'Gemini text must be reflected in finalAnswer');
   assert.equal(gemRes.json.finalAnswer.includes('[JARVIS LUNA 멀티 에이전트 자율 추론 브리핑'), false, 'template briefing must not be used on Gemini success');
   assert.equal(gemRes.json.gate, 0, 'Gemini answer without contradictions must use gate 0');
@@ -346,7 +351,7 @@ try {
   assert.equal(geminiCall.method, 'POST');
   assert.equal(
     geminiCall.url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
     'Gemini REST endpoint must use the fixed v1beta generateContent path'
   );
   assert.equal(geminiCall.url.includes('key='), false, 'Gemini key must not appear in the URL query');
@@ -355,7 +360,7 @@ try {
   assert.equal(geminiCall.headers.Authorization, undefined, 'Gemini call must not use Bearer Authorization');
   const gemBody = JSON.parse(geminiCall.body);
   assert.equal(gemBody.generationConfig.maxOutputTokens, 2048, 'maxOutputTokens must be bounded');
-  assert.deepEqual(gemBody.generationConfig.thinkingConfig, { thinkingBudget: 0 }, '2.5-flash thinking budget must be disabled');
+  assert.equal(gemBody.generationConfig.thinkingConfig, undefined, 'thinkingConfig must only be sent for gemini-2.5-flash models (default is gemini-3.5-flash-lite)');
   const sysText = gemBody.systemInstruction.parts[0].text;
   const userText = gemBody.contents[0].parts[0].text;
   assert.ok(sysText.includes('JARVIS LUNA'), 'system prompt must define JARVIS LUNA persona');
@@ -507,7 +512,7 @@ try {
   assert.equal(fetchCalls.length, 3, 'without captionTracks only oEmbed + watch + Gemini are fetched');
 
   console.log(
-    'ASI Gemini/YouTube verification PASS: extractYouTubeVideoId (12 valid / 25 malicious) · health 2.9.3 (template/gemini, key hidden) · template-fallback with YouTube meta · Gemini success via x-goog-api-key header + prompt context + GEMINI_MODEL override · 429/network 200 fallback · secret leak guard · SSRF blocked · YouTube failure 200 · auth 401 kept'
+    'ASI Gemini/YouTube verification PASS: extractYouTubeVideoId (12 valid / 25 malicious) · health 2.9.4 (template/gemini/fallback chain, key hidden) · template-fallback with YouTube meta · Gemini success via x-goog-api-key header + prompt context + GEMINI_MODEL override · 429/network 200 fallback · secret leak guard · SSRF blocked · YouTube failure 200 · auth 401 kept'
   );
 } finally {
   if (savedGeminiKey !== undefined) process.env.GEMINI_API_KEY = savedGeminiKey;
