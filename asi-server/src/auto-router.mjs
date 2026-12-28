@@ -7,7 +7,18 @@
 export const AUTO_ROUTE_MODES = ['rules', 'relay', 'api', 'local', 'agents'];
 
 // 즉시 실행 규칙 명령(시스템 명령) 패턴: 슬래시 명령, 자연어 기억 저장
-const SYSTEM_MEMORY_SAVE_RE = /^(?:기억해줘|기억해|메모해줘|규칙\s*기억|절차\s*기억)(?:\s|$)/;
+//  - 구분자로 공백 외 `:`/`：` 허용, 존댓말 `-요` 허용 (JL-AUTO-006·007)
+const SYSTEM_MEMORY_SAVE_RE = /^(?:기억해줘요?|기억해요?|메모해줘요?|메모해요?|규칙\s*기억(?:해요?)?|절차\s*기억(?:해요?)?)(?:[\s:：]|$)/;
+
+// 로컬 LLM 연결 상태 점검 질의 (정적 페이지 isLocalConnectQuery와 동등 · JL-AUTO-028)
+const LOCAL_CONNECT_QUERY_RE = /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|확인)/i;
+
+export function isLocalConnectQuery(cleanText) {
+  const text = String(cleanText == null ? '' : cleanText).trim();
+  if (!text || text.length > 40) return false;
+  if (text === '/연결' || text === '/로컬') return true;
+  return LOCAL_CONNECT_QUERY_RE.test(text);
+}
 
 export function isSystemRuleCommand(cleanText) {
   const text = String(cleanText == null ? '' : cleanText).trim();
@@ -24,13 +35,20 @@ export function hasExternalUrl(cleanText) {
 
 // 집 PC 릴레이 작업 의도 (코드·파일·수정·적용·실행·git·경로·읽어·로컬 등)
 const RELAY_CLI_RE = /^(?:git|ls|cat|cd|pwd|npm|npx|yarn|pnpm|python3?|node|bash|sh|zsh|docker|kubectl|curl|wget|grep|rg|find|sed|awk|make|pytest|pip3?)\b/i;
-const RELAY_ACTION_RE = /(수정|고쳐|고치|적용|실행|돌려|읽어|읽어줘|읽어봐|열어|열어줘|만들어|삭제|지워|추가해|설치|배포|커밋|푸시|패치|빌드|테스트|리팩터|저장해|옮겨|복사|검사|디버그|보여줘|fix|apply|run|edit|modify|patch|build|test|read|open|install|deploy|commit|push|exec)/i;
+const RELAY_ACTION_RE = /(수정|고쳐|고치|적용|실행|돌려|읽어|읽어줘|읽어봐|열어|열어줘|만들어|삭제|지워|추가해|설치|배포|커밋|푸시|패치|빌드|테스트|리팩터|저장해|옮겨|복사|검사|디버그|보여줘|봐줘|봐봐|살펴봐|fix|apply|run|edit|modify|patch|build|test|read|open|install|deploy|commit|push|exec)/i;
 const RELAY_TARGET_RE = /(코드|파일|폴더|디렉터리|경로|스크립트|\.(?:js|mjs|cjs|ts|tsx|jsx|py|json|html|css|md|yml|yaml|sh|txt|log)\b|git\b|레포|repository|\brepo\b|저장소|브랜치|커밋|터미널|명령어|프로젝트|워크스페이스|workspace|로컬|집\s*pc|홈\s*pc|home\s*pc|서버|테스트|빌드|npm\b|python\b|node\b|bash\b|shell\b|diff\b|로그\b)/i;
 const RELAY_IMPERATIVE_RE = /(실행해|수정해|고쳐줘|적용해|읽어줘|열어줘|패치해|배포해|커밋해|푸시해|테스트해|빌드해|설치해)/;
+// 질문·설명 요청(예: "코드 적용 방법 알려줘", "어떻게 적용해?")은 집 PC 릴레이 작업이 아니다 (JL-AUTO-014)
+const RELAY_QUESTION_RE = /(방법|어떻게|어찌|알려줘|알려주세요|가르쳐|설명해|설명을|설명이|뜻|의미|차이|이유|궁금)/;
+// 현황·상태 등 정보 조회를 단순히 "보여줘"로 요청하는 문장은 릴레이 작업이 아니다 (JL-AUTO-013)
+const RELAY_INFO_QUERY_RE = /(현황|상태|개요|요약|목록|진행\s*(?:상황|상태|률|현황)|리포트|보고서)/;
+const RELAY_SHOW_RE = /(보여줘|보여\s*줘|보여주세요|보여줘요)/;
 
 export function isRelayWorkIntent(cleanText) {
   const text = String(cleanText == null ? '' : cleanText).trim();
   if (!text) return false;
+  if (RELAY_QUESTION_RE.test(text)) return false;
+  if (RELAY_INFO_QUERY_RE.test(text) && RELAY_SHOW_RE.test(text) && !RELAY_IMPERATIVE_RE.test(text)) return false;
   if (RELAY_CLI_RE.test(text)) return true;
   if (RELAY_TARGET_RE.test(text) && RELAY_ACTION_RE.test(text)) return true;
   if (RELAY_IMPERATIVE_RE.test(text)) return true;
@@ -53,6 +71,9 @@ export function classifyAutoMode(cleanText, ctx = {}) {
 
   // 1) 슬래시 명령·기억 저장 같은 시스템 명령은 항상 규칙 즉시
   if (isSystemRuleCommand(text)) return 'rules';
+
+  // 1-b) 로컬 연결 상태 점검 질의는 규칙 즉시(연결 점검 응답) — 정적 페이지와 동일 계약 (JL-AUTO-028)
+  if (isLocalConnectQuery(text)) return 'rules';
 
   // 2) 집 PC 릴레이가 실제 온라인일 때만 작업 의도를 릴레이로 보냄
   if (ctx.relayOnline && isRelayWorkIntent(text)) return 'relay';
