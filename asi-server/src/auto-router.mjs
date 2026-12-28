@@ -39,7 +39,15 @@ const RELAY_ACTION_RE = /(수정|고쳐|고치|적용|실행|돌려|읽어|읽�
 const RELAY_TARGET_RE = /(코드|파일|폴더|디렉터리|경로|스크립트|\.(?:js|mjs|cjs|ts|tsx|jsx|py|json|html|css|md|yml|yaml|sh|txt|log)\b|git\b|레포|repository|\brepo\b|저장소|브랜치|커밋|터미널|명령어|프로젝트|워크스페이스|workspace|로컬|집\s*pc|홈\s*pc|home\s*pc|서버|테스트|빌드|npm\b|python\b|node\b|bash\b|shell\b|diff\b|로그\b)/i;
 const RELAY_IMPERATIVE_RE = /(실행해|수정해|고쳐줘|적용해|읽어줘|열어줘|패치해|배포해|커밋해|푸시해|테스트해|빌드해|설치해)/;
 // 질문·설명 요청(예: "코드 적용 방법 알려줘", "어떻게 적용해?")은 집 PC 릴레이 작업이 아니다 (JL-AUTO-014)
-const RELAY_QUESTION_RE = /(방법|어떻게|어찌|알려줘|알려주세요|가르쳐|설명해|설명을|설명이|뜻|의미|차이|이유|궁금)/;
+// 한국어 개념 질문형 종결(뭔가요/뭐예요/무엇인가요/무엇인지 …)도 포함한다 — "git commit이 뭔가요?", "docker compose가 뭐예요?" (JL-HOLD-002·JL-HOLD2-006)
+const RELAY_QUESTION_RE = /(방법|어떻게|어찌|알려줘|알려주세요|가르쳐|설명해|설명을|설명이|뜻|의미|차이|이유|궁금|뭔가요|뭐예요|뭐인가요|뭐죠|무엇인가요|무엇인지|무엇인가|뭔지|뭐인지)/;
+// 우선순위·순서·방향을 묻는 복합 조언 질문형(예: "코드 리팩토링이랑 테스트 뭐부터 해야 해?")은 릴레이 작업이 아니다 (JL-HOLD-010)
+//  - 실행 지시("리팩토링 실행해줘", "git push 해줘")는 이 가드에 걸리지 않는다.
+const RELAY_ADVICE_QUESTION_RE = /(뭐부터|무엇부터|어디부터|뭘\s*먼저|뭐를\s*먼저|무엇을\s*먼저|뭐가\s*먼저|어떤\s*순서|순서가?\s*어떻게|어떻게\s*해야|어떻게\s*하면)/;
+// 작업 맥락이 동반된 "찾아줘"만 릴레이 작업으로 본다 (JL-HOLD-011·JL-HOLD2-016)
+//  - "좋은 자료 찾아줘", "최근 AI 뉴스 찾아줘" 같은 일반 탐색은 작업 맥락 토큰이 없어 제외(과교정 방지).
+const RELAY_SEARCH_ACTION_RE = /(찾아\s*(?:줘|봐|주세요))/;
+const RELAY_WORK_CONTEXT_RE = /(코드|버그|에러|오류|로그|파일|함수|메서드|모듈|변수|원인|커밋|테스트|스크립트|빌드|리팩토|리팩터|디버그|예외|스택\s*트레이스|traceback|exception|\.(?:js|mjs|cjs|ts|tsx|jsx|py|json|html|css|md|yml|yaml|sh|txt)\b|git\b|레포|저장소|브랜치|터미널|명령어|diff\b|소스|클래스|쿼리|sql)/i;
 // 현황·상태 등 정보 조회를 단순히 "보여줘"로 요청하는 문장은 릴레이 작업이 아니다 (JL-AUTO-013)
 const RELAY_INFO_QUERY_RE = /(현황|상태|개요|요약|목록|진행\s*(?:상황|상태|률|현황)|리포트|보고서)/;
 const RELAY_SHOW_RE = /(보여줘|보여\s*줘|보여주세요|보여줘요)/;
@@ -47,10 +55,12 @@ const RELAY_SHOW_RE = /(보여줘|보여\s*줘|보여주세요|보여줘요)/;
 export function isRelayWorkIntent(cleanText) {
   const text = String(cleanText == null ? '' : cleanText).trim();
   if (!text) return false;
-  if (RELAY_QUESTION_RE.test(text)) return false;
+  if (RELAY_QUESTION_RE.test(text) || RELAY_ADVICE_QUESTION_RE.test(text)) return false;
   if (RELAY_INFO_QUERY_RE.test(text) && RELAY_SHOW_RE.test(text) && !RELAY_IMPERATIVE_RE.test(text)) return false;
   if (RELAY_CLI_RE.test(text)) return true;
   if (RELAY_TARGET_RE.test(text) && RELAY_ACTION_RE.test(text)) return true;
+  // "찾아줘"는 작업 맥락 토큰이 함께 있을 때만 릴레이 작업(조건부) — 일반 탐색 질의 오탐 방지
+  if (RELAY_SEARCH_ACTION_RE.test(text) && RELAY_WORK_CONTEXT_RE.test(text)) return true;
   if (RELAY_IMPERATIVE_RE.test(text)) return true;
   return false;
 }

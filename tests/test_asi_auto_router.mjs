@@ -59,6 +59,20 @@ for (const w of relayWork) {
   assert.equal(classifyAutoMode(w, cloudCtx({ relayOnline: true })), 'relay', `relay online + work → relay: ${w}`);
   assert.equal(classifyAutoMode(w, cloudCtx({ relayOnline: false })), 'agents', `relay offline + work → agents: ${w}`);
 }
+// held-out v1 미달 3건 보완 경계 (JL-HOLD-002·010·011): 질문형은 agents, 실행 지시는 relay 유지
+for (const q of ['git commit이 뭔가요?', 'docker compose가 뭐예요?', '코드 리팩토링이랑 테스트 뭐부터 해야 해?', '에러 로그 볼 때 뭐부터 봐야 해?']) {
+  assert.equal(isRelayWorkIntent(q), false, `question boundary must not be relay work: ${q}`);
+  assert.equal(classifyAutoMode(q, cloudCtx({ relayOnline: true })), 'agents', `relay online + question boundary → agents: ${q}`);
+}
+for (const w of ['git push 해줘', '리팩토링 실행해줘', '테스트 파일 수정해줘', '이 코드에서 버그 원인 찾아줘', '이 함수에서 에러 원인 찾아줘']) {
+  assert.equal(isRelayWorkIntent(w), true, `relay work must stay relay (no over-correction): ${w}`);
+  assert.equal(classifyAutoMode(w, cloudCtx({ relayOnline: true })), 'relay', `relay online + work boundary → relay: ${w}`);
+}
+for (const q of ['좋은 자료 찾아줘', '최근 AI 뉴스 찾아줘']) {
+  assert.equal(isRelayWorkIntent(q), false, `plain search without work context must not be relay: ${q}`);
+  assert.equal(classifyAutoMode(q, cloudCtx({ relayOnline: true })), 'agents', `relay online + plain search → agents: ${q}`);
+}
+
 // 릴레이가 오프라인이면 코드 작업도 멀티 에이전트로 (릴레이 강제 안 함)
 assert.equal(classifyAutoMode('파일 수정해줘', cloudCtx({ relayOnline: false, apiConfigured: true })), 'api', '오프라인 릴레이 + API 설정 시 자연어는 API로');
 // 릴레이 > API > 로컬 > 에이전트 우선순위
