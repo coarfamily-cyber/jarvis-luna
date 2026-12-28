@@ -1,0 +1,28 @@
+# JARVIS LUNA Personal ASI — Cloud Hub (asi-server) Render Blueprint
+# Render Free 플랜(0원) 전용 구성입니다. 유료 리소스(디스크·DB·유료 플랜)는 포함하지 않습니다.
+# Blueprint 배포 링크: https://render.com/deploy?repo=https://github.com/coarfamily-cyber/jarvis-luna
+#
+# 참고 제약(Render Free):
+#   - 15분 동안 인바운드 트래픽이 없으면 절전(spin down)되고, 다음 요청 시 약 1분 내에 깨어납니다.
+#   - 파일시스템은 휘발성(재배포·재시작·절전 시 변경 사항 소실)이며 영구 디스크를 붙일 수 없습니다.
+#   - 월 750 인스턴스 시간이 한도입니다.
+#
+# 선택 환경변수(대시보드 > Environment 에서 추가, 기본값 없음):
+#   - FIREBASE_SERVICE_ACCOUNT_JSON : Firebase 서비스 계정 키 JSON 문자열.
+#     없으면 공개 엔드포인트(정적 UI·/api/health·/api/asi/*)만 동작하고, Firestore를 쓰는 로그인/기억/오케스트레이션 API는 실패합니다.
+#   - 값을 여기에 적지 마세요. 비밀 값은 Render 대시보드에서만 입력합니다.
+
+services:
+  - type: web
+    name: jarvis-luna-asi
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: asi-server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"

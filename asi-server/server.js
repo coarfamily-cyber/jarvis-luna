@@ -13,9 +13,41 @@ const ROOT_DIR = __dirname;
 const FIREBASE_CONFIG_PATH = path.join(ROOT_DIR, 'firebase-applet-config.json');
 const firebaseConfig = JSON.parse(fs.readFileSync(FIREBASE_CONFIG_PATH, 'utf8'));
 
+// Optional: on hosts without Google Application Default Credentials (e.g. Render),
+// provide a Firebase service account key JSON through the FIREBASE_SERVICE_ACCOUNT_JSON env var.
+// Never hardcode credentials in the repository.
+function loadFirebaseServiceAccount() {
+  const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.private_key !== 'string' || typeof parsed.client_email !== 'string') {
+      console.error('FIREBASE_SERVICE_ACCOUNT_JSON is missing private_key/client_email; falling back to default credentials.');
+      return null;
+    }
+    if (parsed.private_key.includes('\\n')) {
+      parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+    }
+    return parsed;
+  } catch (_) {
+    console.error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON; falling back to default credentials.');
+    return null;
+  }
+}
+
+const firebaseServiceAccount = loadFirebaseServiceAccount();
 if (!admin.apps.length) {
+  let firebaseCredential = null;
+  if (firebaseServiceAccount) {
+    try {
+      firebaseCredential = admin.credential.cert(firebaseServiceAccount);
+    } catch (_) {
+      console.error('FIREBASE_SERVICE_ACCOUNT_JSON could not be loaded; falling back to default credentials.');
+    }
+  }
   admin.initializeApp({
     projectId: firebaseConfig.projectId,
+    ...(firebaseCredential ? { credential: firebaseCredential } : {}),
   });
 }
 
@@ -25,7 +57,8 @@ const adminAuth = getAuth(adminApp);
 
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
-const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+// Cloud Run (K_SERVICE) and Render (RENDER=true) require binding to 0.0.0.0 so the platform port scan reaches the app.
+const HOST = process.env.HOST || (process.env.K_SERVICE || process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 
 const ALLOWED_ORIGINS = new Set([
   'https://coarfamily-cyber.github.io',
@@ -41,7 +74,7 @@ app.use(
       if (
         !origin ||
         ALLOWED_ORIGINS.has(origin) ||
-        /^https:\/\/[a-z0-9-]+\.(run\.app|cloud\.run)$/i.test(origin) ||
+        /^https:\/\/[a-z0-9-]+\.(run\.app|cloud\.run|onrender\.com)$/i.test(origin) ||
         /^http:\/\/localhost(:\d+)?$/i.test(origin)
       ) {
         return callback(null, true);
