@@ -1571,6 +1571,10 @@ function buildPrCardEl(card) {
       link.style.display = 'inline-block';
       link.style.marginTop = '6px';
       link.style.wordBreak = 'break-all';
+      // ASI v2.9.6: 다크 카드 배경에서 기본 파란 링크가 어두워 잘 안 보이던 문제 수정 — 밝은 하늘색·밑줄·굵게
+      link.style.color = '#7dd3fc';
+      link.style.textDecoration = 'underline';
+      link.style.fontWeight = '600';
       box.appendChild(link);
     }
     if (Array.isArray(card.files) && card.files.length) {

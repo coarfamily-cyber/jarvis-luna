@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * JARVIS LUNA · 코드 생성 요청 → GitHub 자동 PR 저장 연결 회귀 테스트 (ASI v2.9.5)
+ * JARVIS LUNA · 코드 생성 요청 → GitHub 자동 PR 저장 연결 회귀 테스트 (ASI v2.9.6)
  *
  * 검증 범위:
- *  1) 정적 계약 — version 2.9.5 · detectCodeIntent/isQuestionOrExplainRequest · app.js PR 카드([GitHub PR로 저장] → /api/asi/code-pr)
+ *  1) 정적 계약 — version 2.9.6 · detectCodeIntent/isQuestionOrExplainRequest · app.js PR 카드([GitHub PR로 저장] → /api/asi/code-pr)
  *  2) githubPrReady:true 시스템 프롬프트 — "집 PC에 직접 복사해 저장하세요" 안내 금지 + 새 브랜치 PR 자동 저장 안내 포함
  *  3) 질문형("~가능한가?", "~어때?", "?") → 자동 PR 미생성(설명만 · GitHub 호출 0) + codeSaveAvailable:true
  *  4) 실행·생성·저장 지시(유튜브 없이) → mock GitHub 새 브랜치(ai/code-*) → 파일 커밋 → PR 자동 생성 + 응답 prUrl/prBranch/prFiles/본문에 PR 링크·브랜치·저장 파일 표시
@@ -38,7 +38,7 @@ const DUMMY_LEAK_SECRET = ['sk', 'testAutoSaveLeakPattern', '0123456789abcdefghi
 /* ================= 0. 정적 계약 확인 ================= */
 assert.ok(serverSrc.includes('function detectCodeIntent(text)'), 'server.js must define detectCodeIntent');
 assert.ok(serverSrc.includes('function isQuestionOrExplainRequest(text)'), 'server.js must define isQuestionOrExplainRequest');
-assert.ok(serverSrc.includes("version: '2.9.5'"), 'health version must be 2.9.5');
+assert.ok(serverSrc.includes("version: '2.9.6'"), 'health version must be 2.9.6');
 assert.ok(serverSrc.includes('집 PC에 직접 복사해 저장하세요'), 'system prompt must contain the no-home-PC-save guidance');
 assert.ok(hubApp.includes('GitHub PR로 저장'), 'app.js must render the one-click GitHub PR save button');
 assert.ok(hubApp.includes("'/api/asi/code-pr'"), 'app.js must call POST /api/asi/code-pr');

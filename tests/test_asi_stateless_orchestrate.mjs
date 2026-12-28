@@ -101,7 +101,7 @@ try {
   /* ---------- 1-1. /api/health ---------- */
   const health = await request('GET', '/api/health');
   assert.equal(health.status, 200, '/api/health must be 200');
-  assert.equal(health.json.version, '2.9.5', 'health version must be 2.9.5');
+  assert.equal(health.json.version, '2.9.6', 'health version must be 2.9.6');
   assert.equal(health.json.llmMode, 'template', 'health llmMode must be template without GEMINI_API_KEY');
   assert.ok(health.json.capabilities.includes('gemini-free-chat'), 'health must list gemini-free-chat');
   assert.ok(health.json.capabilities.includes('youtube-link-analysis'), 'health must list youtube-link-analysis');

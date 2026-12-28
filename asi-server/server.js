@@ -1442,7 +1442,7 @@ async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentMemori
   return { ok: true, llmMode: 'gemini', model: res.model, text, attempts: res.attempts || [] };
 }
 
-/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.5) ================= */
+/* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.6) ================= */
 // 유튜브/일반 코딩 요청 → 무료 Gemini 구조화 코드 제안 → 경로·시크릿 검증 → (명시 요청 시) 새 브랜치 + PR 생성.
 // 원칙: main/master 직접 푸시 금지, 허용 레포 화이트리스트, 시크릿 값은 코드·커밋·로그·응답 어디에도 노출하지 않는다.
 const GITHUB_API_BASE = 'https://api.github.com';
@@ -1458,7 +1458,7 @@ const GEMINI_CODE_MAX_OUTPUT_TOKENS = 8192;
 const CODING_INTENT_RE = /(?:^|[^A-Za-z])(?:PR|pull\s*request)(?:[^A-Za-z]|$)|풀\s*리퀘스트|코딩|만들어|구현|적용|올려|작성/i;
 const PR_REQUEST_RE = /(?:(?:PR|풀\s*리퀘스트|pull\s*request)[^\n]{0,16}(?:만들어|올려|생성|보내|제출|해줘|해)|(?:만들어|올려|생성|보내|제출)[^\n]{0,10}(?:PR|풀\s*리퀘스트|pull\s*request))/i;
 
-// ASI v2.9.5: 유튜브 링크가 없어도 코드/모듈/기능 + 실행·저장 지시면 자동 GitHub PR 저장을 시도한다.
+// ASI v2.9.5~2.9.6: 유튜브 링크가 없어도 코드/모듈/기능 + 실행·저장 지시면 자동 GitHub PR 저장을 시도한다.
 // 질문·설명형("~가능한가?", "~뭐야?", "~어때?", "알려줘")은 PR을 열지 않고 설명/코드 제안만 반환한다(폭주 방지).
 const CODE_TARGET_RE = /코드|코딩|모듈|함수|스크립트|클래스|컴포넌트|파일|프로그램|기능|에이전트|서버|(?<![a-z])api(?![a-z])|웹\s*(?:앱|페이지|사이트)|페이지|라우트|엔드포인트|봇|파이프라인|워크플로|대시보드|html|css|javascript|typescript|(?<![a-z])python(?![a-z])|(?<![a-z])node(?![a-z])|리액트|(?<![a-z])react(?![a-z])|\.(?:js|mjs|cjs|ts|tsx|jsx|py|html|css|json|md)(?![a-z])|(?<![a-z])PR(?![a-z])|풀\s*리퀘스트|pull\s*request/i;
 const CODE_EXEC_VERB_RE = /만들|구현|추가|생성|작성|개선|업그레이드|고도화|고쳐|수정|저장|적용|설치|연결|올려|빌드|리팩터|리팩토링|짜줘|짤래|넣어|붙여|합쳐|분리|제거|바꿔|변경|커밋|푸시|이식/;
@@ -1583,6 +1583,341 @@ function scanGeneratedFileForSecrets(content) {
   return { suspicious: uniq.length > 0, reasons: uniq };
 }
 
+/* ================= ASI v2.9.6: PR 코드 품질 게이트(정적 자동 검증) ================= */
+// 모델이 만든 코드 제안을 PR 생성 직전에 서버가 자동 검사한다.
+//  - 명백한 버그/구문 오류(always-true `=== 'true' || true`, 괄호·문자열 불균형)는 prBlocked로 차단
+//  - 가짜 모델명·숫자 파싱 0 손실·고립된 미연결 파일은 qualityWarnings로 경고 + PR 본문 자동 리포트
+// 외부 실행(동적 코드 실행·외부 프로세스 호출) 없이 순수 문자열 스캔만 사용한다.
+const QUALITY_ENTRY_FILES = ['asi-server/server.js', 'asi-server/src/app.js', 'asi-server/src/auto-router.mjs'];
+const ALWAYS_TRUE_BUG_RE = /(?:===?|!==?)\s*(['"])(?:true|false)\1\s*\|\|\s*true\b/;
+const FAKE_MODEL_PATTERNS = [
+  /\bada-high-performance\b/i,
+  /\b(?:gpt|gemini|claude|llama)[a-z0-9.-]*(?:high-performance|ultra-performance|asi-max)\b/i,
+];
+const NUMERIC_FALLBACK_BUG_RE = /parse(?:Float|Int)\s*\([^)]*\)\s*\|\|\s*(?!0(?:\.0+)?\b)[0-9]*\.?[0-9]+/;
+const OMISSION_MARKER_RE = /(?:이하\s*생략|생략\s*\.\.\.|\.\.\.\s*생략|rest\s+of\s+code\s+omitted)/i;
+
+function isQualityTestPath(p) {
+  return /^tests\/(?:.*\/)?test_[^/]+\.(?:mjs|js|cjs|py)$/i.test(String(p || ''));
+}
+
+function isQualityEntryPath(p) {
+  return QUALITY_ENTRY_FILES.includes(String(p || ''));
+}
+
+// fromPath 파일에서 targetPath 파일을 require/import 할 때 쓰는 상대 모듈 경로(./ 또는 ../로 시작)
+function relativeModuleSpecifier(fromPath, targetPath) {
+  const fromDir = String(fromPath || '').split('/').slice(0, -1);
+  const targetParts = String(targetPath || '').split('/');
+  if (!targetParts.length || !targetParts[targetParts.length - 1]) return '';
+  let common = 0;
+  while (common < fromDir.length && common < targetParts.length - 1 && fromDir[common] === targetParts[common]) common++;
+  const up = fromDir.length - common;
+  const rest = targetParts.slice(common).join('/');
+  const rel = `${'../'.repeat(up)}${rest}`;
+  return rel.startsWith('.') ? rel : `./${rel}`;
+}
+
+function contentReferencesModule(sourceContent, fromPath, targetPath) {
+  if (!fromPath || !targetPath || fromPath === targetPath) return false;
+  const src = String(sourceContent || '');
+  const spec = relativeModuleSpecifier(fromPath, targetPath);
+  if (!spec) return false;
+  const noExt = spec.replace(/\.(?:mjs|cjs|js|jsx)$/i, '');
+  return src.includes(spec) || (noExt !== spec && src.includes(noExt));
+}
+
+// 안전한 JS 구문 최소 검증: 문자열·주석·정규식 리터럴을 건너뛰며 (), [], {} 균형과 미종료 문자열/주석만 확인.
+function checkJsSyntaxSanity(content) {
+  const text = String(content == null ? '' : content);
+  const stack = [];
+  const pairs = { ')': '(', ']': '[', '}': '{' };
+  const issues = [];
+  let state = 'code';
+  let line = 1;
+  let lastSig = '';
+  let lastWord = '';
+  let regexClass = false;
+  let word = '';
+  const regexKeywordRe = /^(?:return|typeof|case|delete|void|instanceof|in|of|new|else|do|yield|await|throw)$/;
+  const canStartRegex = (sig, w) => sig === '' || '=(:,[!&|?{};+-*%^~<>'.includes(sig) || regexKeywordRe.test(w);
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (ch === '\n') line++;
+    if (state === 'code') {
+      if (ch === '/' && next === '/') {
+        state = 'line';
+        i++;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        state = 'block';
+        i++;
+        continue;
+      }
+      if (ch === "'") {
+        state = 'sq';
+        i++;
+        continue;
+      }
+      if (ch === '"') {
+        state = 'dq';
+        i++;
+        continue;
+      }
+      if (ch === '`') {
+        state = 'tpl';
+        i++;
+        continue;
+      }
+      if (ch === '/' && canStartRegex(lastSig, lastWord)) {
+        state = 'regex';
+        regexClass = false;
+        i++;
+        continue;
+      }
+      if (ch === '(' || ch === '[' || ch === '{') stack.push({ ch, line });
+      else if (ch === ')' || ch === ']' || ch === '}') {
+        const top = stack.pop();
+        if (!top || top.ch !== pairs[ch]) issues.push(`괄호 불일치 '${ch}' (${line}행)`);
+      }
+      if (!/\s/.test(ch)) {
+        if (/[A-Za-z0-9_$]/.test(ch)) word += ch;
+        else word = '';
+        lastWord = word;
+        lastSig = ch;
+      }
+    } else if (state === 'sq' || state === 'dq') {
+      const quote = state === 'sq' ? "'" : '"';
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === '\n') {
+        issues.push(`문자열이 닫히지 않음 (${line - 1}행)`);
+        state = 'code';
+      } else if (ch === quote) state = 'code';
+    } else if (state === 'tpl') {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === '`') state = 'code';
+    } else if (state === 'line') {
+      if (ch === '\n') state = 'code';
+    } else if (state === 'block') {
+      if (ch === '*' && next === '/') {
+        state = 'code';
+        i++;
+      }
+    } else if (state === 'regex') {
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === '\n') {
+        state = 'code';
+        continue;
+      }
+      if (ch === '[') regexClass = true;
+      else if (ch === ']') regexClass = false;
+      else if (ch === '/' && !regexClass) state = 'code';
+    }
+  }
+  if (state === 'block') issues.push('블록 주석이 닫히지 않음');
+  if (state === 'sq' || state === 'dq') issues.push('문자열이 닫히지 않음');
+  if (state === 'tpl') issues.push('템플릿 문자열이 닫히지 않음');
+  if (stack.length) issues.push(`괄호가 닫히지 않음 '${stack[stack.length - 1].ch}' (${stack[stack.length - 1].line}행)`);
+  return { ok: issues.length === 0, issues: [...new Set(issues)].slice(0, 6) };
+}
+
+function validateCodeProposalQuality(files) {
+  const list = (Array.isArray(files) ? files : [])
+    .filter((f) => f && typeof f === 'object')
+    .map((f) => ({
+      path: String(f.path || '').replace(/[\r\n]/g, ' ').trim().slice(0, 240),
+      content: typeof f.content === 'string' ? f.content : '',
+      action: f.action === 'update' ? 'update' : 'create',
+    }));
+  const blockReasons = [];
+  const warnings = [];
+  const checks = [];
+
+  const alwaysTrueHits = [];
+  const fakeModelHits = [];
+  const numericFallbackHits = [];
+  const omissionHits = [];
+  const syntaxIssues = [];
+  const secretHits = [];
+
+  for (const f of list) {
+    if (ALWAYS_TRUE_BUG_RE.test(f.content)) alwaysTrueHits.push(f.path);
+    if (FAKE_MODEL_PATTERNS.some((re) => re.test(f.content))) fakeModelHits.push(f.path);
+    if (NUMERIC_FALLBACK_BUG_RE.test(f.content)) numericFallbackHits.push(f.path);
+    if (OMISSION_MARKER_RE.test(f.content)) omissionHits.push(f.path);
+    if (scanGeneratedFileForSecrets(f.content).suspicious) secretHits.push(f.path);
+    if (/\.(?:js|mjs|cjs|jsx)$/i.test(f.path)) {
+      const syn = checkJsSyntaxSanity(f.content);
+      for (const issue of syn.issues) syntaxIssues.push(`${f.path}: ${issue}`);
+    } else if (/\.json$/i.test(f.path)) {
+      try {
+        JSON.parse(f.content);
+      } catch (_) {
+        syntaxIssues.push(`${f.path}: JSON 구문 오류`);
+      }
+    }
+  }
+
+  // 1) 항상 참 버그 → 차단
+  if (alwaysTrueHits.length) {
+    blockReasons.push(
+      `항상 참(always-true) 버그 패턴 감지: ${alwaysTrueHits.join(', ')} — "=== 'true' || true" 같은 비교 결과는 항상 true가 됩니다.`
+    );
+  }
+  checks.push({
+    id: 'always_true_bug',
+    label: '항상 참(|| true) 버그 없음',
+    passed: alwaysTrueHits.length === 0,
+    detail: alwaysTrueHits.length ? `${alwaysTrueHits.join(', ')}에서 always-true 패턴 감지` : '',
+  });
+
+  // 2) JS 구문 최소 검증(괄호·문자열·주석 균형) → 명백한 구문 오류는 차단
+  if (syntaxIssues.length) {
+    blockReasons.push(`JS 구문 기본 검증 실패: ${syntaxIssues.slice(0, 3).join(' / ')}`);
+  }
+  checks.push({
+    id: 'syntax_sanity',
+    label: 'JS 구문 기본 검증(괄호·문자열·주석 균형)',
+    passed: syntaxIssues.length === 0,
+    detail: syntaxIssues.length ? syntaxIssues.slice(0, 3).join(' / ') : '',
+  });
+
+  // 3) 가짜/미지원 모델명 → 경고
+  if (fakeModelHits.length) {
+    warnings.push(
+      `가짜/미지원 모델명 하드코딩 의심(ada-high-performance 등): ${fakeModelHits.join(', ')} — 실제 무료 API 모델명 또는 환경변수를 사용하세요.`
+    );
+  }
+  checks.push({
+    id: 'fake_model_name',
+    label: '가짜/미지원 모델명 없음',
+    passed: fakeModelHits.length === 0,
+    detail: fakeModelHits.length ? `${fakeModelHits.join(', ')}에서 의심 모델명 감지` : '',
+  });
+
+  // 4) 숫자 파싱 `|| 기본값` 0 손실 버그 → 경고
+  if (numericFallbackHits.length) {
+    warnings.push(
+      `숫자 파싱 0 보존 버그 의심(parseFloat/parseInt ... || 기본값): ${numericFallbackHits.join(', ')} — Number.isFinite로 검사해 0을 보존하세요.`
+    );
+  }
+  checks.push({
+    id: 'numeric_finite_parse',
+    label: '숫자 파싱 0 보존(Number.isFinite)',
+    passed: numericFallbackHits.length === 0,
+    detail: numericFallbackHits.length ? `${numericFallbackHits.join(', ')}에서 || 기본값 파싱 감지` : '',
+  });
+
+  if (omissionHits.length) {
+    warnings.push(`코드 생략 표시 감지: ${omissionHits.join(', ')} — 생략 없는 실행 가능한 전체 코드가 필요합니다.`);
+  }
+  checks.push({
+    id: 'no_omission',
+    label: '코드 생략(placeholder) 없음',
+    passed: omissionHits.length === 0,
+    detail: omissionHits.length ? `${omissionHits.join(', ')}에서 생략 표시 감지` : '',
+  });
+
+  // 5) 시크릿 하드코딩 여부(실제 커밋 차단은 scanGeneratedFileForSecrets 단계에서 이미 수행)
+  checks.push({
+    id: 'no_hardcoded_secret',
+    label: '하드코딩 시크릿·키 없음',
+    passed: secretHits.length === 0,
+    detail: secretHits.length ? `${secretHits.join(', ')}에서 시크릿 패턴 감지` : '',
+  });
+
+  // 6) 고립된 미연결 신규 파일 — 실제 진입점(server.js/app.js) 또는 tests/ 테스트와 연결되어야 한다
+  const anchored = list.filter((f) => isQualityEntryPath(f.path) || isQualityTestPath(f.path));
+  const isReferencedByAnchor = (target) =>
+    list.some(
+      (g) =>
+        g.path !== target.path && anchored.includes(g) && contentReferencesModule(g.content, g.path, target.path)
+    );
+  const connectedFiles = list
+    .filter((f) => isQualityEntryPath(f.path) || isQualityTestPath(f.path) || isReferencedByAnchor(f))
+    .map((f) => f.path);
+  const isolatedFiles = list
+    .filter(
+      (f) =>
+        !isQualityEntryPath(f.path) && !isQualityTestPath(f.path) && f.action !== 'update' && !isReferencedByAnchor(f)
+    )
+    .map((f) => f.path);
+  const isolatedOnly = connectedFiles.length === 0 && isolatedFiles.length > 0;
+  if (isolatedOnly) {
+    warnings.push(
+      `고립된 미연결 파일만 ${isolatedFiles.length}개 제안됨(${isolatedFiles.join(', ')}) — 진입점(asi-server/server.js, asi-server/src/app.js) 또는 tests/ 테스트와 import/require 연결이 전혀 없습니다.`
+    );
+  } else if (isolatedFiles.length) {
+    warnings.push(
+      `진입점/테스트에서 참조되지 않는 신규 파일: ${isolatedFiles.join(', ')} — 진입점에서 require/import 하거나 테스트를 함께 제안하세요.`
+    );
+  }
+  checks.push({
+    id: 'file_connection',
+    label: '진입점(server.js/app.js) 또는 tests/ 연결 확인',
+    passed: isolatedFiles.length === 0,
+    detail: isolatedOnly
+      ? `고립된 파일만 제안: ${isolatedFiles.join(', ')}`
+      : isolatedFiles.length
+      ? `미연결 신규 파일: ${isolatedFiles.join(', ')}`
+      : '',
+  });
+
+  const recommendedCommands = [];
+  for (const f of list) {
+    if (isQualityTestPath(f.path) && /\.(?:mjs|js|cjs)$/i.test(f.path)) recommendedCommands.push(`node ${f.path}`);
+    else if (/^asi-server\/.+\.(?:mjs|js|cjs)$/i.test(f.path)) recommendedCommands.push(`node --check ${f.path}`);
+  }
+  recommendedCommands.push('node --check asi-server/server.js');
+  if (!recommendedCommands.some((c) => c.startsWith('node tests/'))) {
+    recommendedCommands.push('node tests/test_asi_video_code_pr.mjs');
+    recommendedCommands.push('node tests/test_asi_auto_save_pr.mjs');
+  }
+
+  return {
+    ok: blockReasons.length === 0,
+    blocked: blockReasons.length > 0,
+    blockReasons,
+    warnings: [...new Set(warnings)],
+    isolatedFiles,
+    connectedFiles,
+    checks,
+    recommendedCommands: [...new Set(recommendedCommands)].slice(0, 6),
+  };
+}
+
+function buildQualityReportSection(quality) {
+  if (!quality || !Array.isArray(quality.checks)) return '';
+  const lines = ['## 🛡️ 자동 품질 검증 리포트 (JARVIS LUNA v2.9.6)', ''];
+  for (const c of quality.checks) {
+    lines.push(`- [${c.passed ? 'x' : ' '}] ${c.label}${!c.passed && c.detail ? ` — ${c.detail}` : ''}`);
+  }
+  lines.push('', '### ⚠️ 품질 경고');
+  if (Array.isArray(quality.warnings) && quality.warnings.length) {
+    for (const w of quality.warnings) lines.push(`- ${w}`);
+  } else {
+    lines.push('- 없음');
+  }
+  lines.push('', `### 품질 게이트 판정: ${quality.blocked ? '차단(blocked)' : '통과(passed)'}`);
+  if (Array.isArray(quality.blockReasons) && quality.blockReasons.length) {
+    for (const r of quality.blockReasons) lines.push(`- ⛔ ${r}`);
+  }
+  lines.push('', '### 권장 테스트 명령어');
+  for (const cmd of quality.recommendedCommands || []) lines.push(`- \`${cmd}\``);
+  return lines.join('\n');
+}
+
 function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
   const lines = [
     "당신은 'JARVIS LUNA' 코드 제안 에이전트입니다. 사용자 요청(유튜브 영상 포함 가능)을 바탕으로 실제 적용 가능한 코드/파일 패치를 설계합니다.",
@@ -1605,6 +1940,26 @@ function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
     '- API 키·비밀번호·토큰·개인키 같은 실제 비밀값을 파일 내용에 넣지 마세요. 환경변수는 process.env.GEMINI_API_KEY / process.env.GITHUB_TOKEN 처럼 참조만 하세요.',
     '- content에는 생략(// ... 이하 생략) 없이 복사해서 바로 저장할 수 있는 전체 코드를 넣으세요. 경로·시크릿 검증을 통과하면 서버가 새 브랜치에 커밋해 GitHub PR을 자동 생성합니다(기본 브랜치 main에는 직접 커밋하지 않음).',
     '- 확실하지 않으면 파일 수를 줄이고, limitations에 모르는 점을 정직하게 적으세요.',
+    '',
+    '[레포 구조 맵 — 반드시 참고]',
+    '- asi-server/server.js : Express API 서버 · Gemini 무료 연동 · 코드 제안→GitHub PR 엔진 (실제 진입점)',
+    '- asi-server/src/app.js : 프론트엔드 UI (esbuild로 asi-server/public/bundle.js 번들)',
+    '- asi-server/src/auto-router.mjs : 의도 라우터(resolveRouteMode)',
+    '- tests/ : Node 회귀 테스트(*.mjs, 실행: node tests/test_*.mjs) + auto_router_ratchet.mjs',
+    '- 실제 소스는 asi-server/ 아래에 있습니다. 레포 루트에 없는 src/config/..., src/utils/... 같은 경로를 지어내지 마세요.',
+    '',
+    '[연결 필수 — 고립된 껍데기 파일 금지]',
+    '- 어디에서도 require/import 되지 않는 고립된 새 파일(src/config/..., src/utils/... 등)을 만들지 마세요.',
+    '- 새 모듈을 추가하면 반드시 실제 진입점(asi-server/server.js 또는 asi-server/src/app.js)에서 require/import 하도록 해당 파일을 함께 수정하거나,',
+    '- 최소 1개 이상의 실행 가능한 단위 테스트(tests/test_*.mjs)를 함께 제안해 새 모듈을 import 해 검증하세요.',
+    '- 설정·유틸 껍데기 파일만 담고 진입점·테스트 연결이 전혀 없는 제안은 자동 품질 게이트에서 경고됩니다.',
+    '',
+    '[안티버그 체크리스트 — 위반 금지]',
+    "- process.env.X === 'true' || true 같은 항상 참(always-true) 버그를 쓰지 마세요. 환경변수 불리언은 === 'true'처럼 명시 비교만 하고, 기본값이 필요하면 별도 변수로 처리하세요.",
+    '- 숫자 파싱은 parseFloat(...) || 기본값 / parseInt(...) || 기본값 대신 Number.isFinite(...)로 검사해 0 값을 보존하세요. (예: const raw = Number.parseFloat(x); const v = Number.isFinite(raw) ? raw : 0.2;)',
+    '- 실제 무료 API에 없는 가짜 모델명(ada-high-performance 등)을 하드코딩하지 마세요. 모델명은 환경변수나 기존 상수(getGeminiModel 등)를 참조하세요.',
+    '- 하드코딩된 시크릿·API 키·토큰을 넣지 마세요(process.env 참조만).',
+    '- 문법이 완전한 실행 가능한 코드만 작성하고, 미완성 자리표시자(... 이하 생략)를 넣지 마세요.',
     '',
     `- 대상 레포지토리: ${targetRepo || getDefaultTargetRepo()}`,
   ];
@@ -1754,7 +2109,7 @@ function sanitizeBranchPrefix(prefix) {
   return GITHUB_BRANCH_PREFIX_DEFAULT;
 }
 
-async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } = {}) {
+async function createGitHubCodingPR({ repo, title, body, files, branchPrefix, quality } = {}) {
   const token = String(process.env.GITHUB_TOKEN || '').trim();
   if (!token) return { created: false, reason: 'GITHUB_TOKEN 미설정' };
   const repoNorm = String(repo || getDefaultTargetRepo()).trim().toLowerCase();
@@ -1782,6 +2137,17 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } =
       return { created: false, blocked: true, reason: `시크릿 의심 파일 감지: ${check.path}` };
     }
     validated.push({ path: check.path, content, action: f.action });
+  }
+
+  // ASI v2.9.6: PR 생성 직전 자동 정적 품질 게이트 — 명백한 버그/구문 패턴은 커밋 전 차단한다.
+  const qualityReport = quality && Array.isArray(quality.checks) ? quality : validateCodeProposalQuality(validated);
+  if (qualityReport.blocked) {
+    return {
+      created: false,
+      blocked: true,
+      reason: `자동 품질 게이트 차단: ${qualityReport.blockReasons[0] || '품질 검증 실패'}`,
+      quality: qualityReport,
+    };
   }
 
   const now = new Date();
@@ -1898,11 +2264,14 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } =
         .replace(/[\r\n]+/g, ' ')
         .trim() || 'AI 코드 제안';
     const prBodyRaw = sanitizeGeneratedOutputText(body || '', 5600).trim();
+    const qualitySection = buildQualityReportSection(qualityReport);
     const prBodySafe = [
       prBodyRaw || 'AI가 생성한 코드 제안입니다. 병합 전 코드 리뷰가 필요합니다.',
       '',
+      qualitySection,
+      '',
       '---',
-      `JARVIS LUNA v2.9.5 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
+      `JARVIS LUNA v2.9.6 자동 코드 제안 · 파일 ${filesCommitted}개 · 브랜치 \`${branch}\``,
     ].join('\n');
     const prRes = await call(`/repos/${repoNorm}/pulls`, {
       method: 'POST',
@@ -1918,6 +2287,7 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix } =
       filesCommitted,
       prUrl: (prRes.data && prRes.data.html_url) || '',
       prNumber: (prRes.data && prRes.data.number) || null,
+      qualityWarnings: qualityReport.warnings,
     };
   } catch (_) {
     return { created: false, reason: 'GitHub PR 생성 처리 중 오류' };
@@ -1950,6 +2320,8 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
     prBlocked: false,
     prBlockReason: '',
     pr: null,
+    quality: null,
+    qualityWarnings: [],
   };
   if (!gem.ok) {
     const message = !hasGeminiKey()
@@ -1997,6 +2369,9 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
   const secretSuspicious = flaggedFiles.length > 0;
   if (secretSuspicious) allValid = false;
 
+  // ASI v2.9.6: 정적 품질 게이트 — always-true 버그·구문 오류는 차단, 가짜 모델명·고립 파일 등은 경고
+  const quality = validateCodeProposalQuality(proposal.files);
+
   const safeProposal = {
     summary: sanitizeGeneratedOutputText(proposal.summary, 2000),
     designNotes: proposal.designNotes.map((n) => sanitizeGeneratedOutputText(n, 600)),
@@ -2019,6 +2394,16 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
     proposal: safeProposal,
     fileValidation,
     secretScan: { suspicious: secretSuspicious, flaggedFiles },
+    quality: {
+      ok: quality.ok,
+      blocked: quality.blocked,
+      blockReasons: quality.blockReasons,
+      warnings: quality.warnings,
+      isolatedFiles: quality.isolatedFiles,
+      checks: quality.checks,
+      recommendedCommands: quality.recommendedCommands,
+    },
+    qualityWarnings: quality.warnings,
   };
   if (!createPr) {
     result.prBlockReason = 'createPr=false — 미리보기만 반환(GitHub 호출 없음)';
@@ -2031,6 +2416,11 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
       : '파일 경로/크기/개수 검증 실패로 PR 커밋 거부';
     return result;
   }
+  if (quality.blocked) {
+    result.prBlocked = true;
+    result.prBlockReason = `자동 품질 게이트 차단: ${quality.blockReasons[0] || '품질 검증 실패'}`;
+    return result;
+  }
   if (!hasGitHubToken()) {
     result.prBlockReason = 'GITHUB_TOKEN 미설정 — PR을 생성하지 않고 미리보기만 반환';
     return result;
@@ -2040,6 +2430,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
     title: safeProposal.prTitle,
     body: safeProposal.prBody,
     files: proposal.files,
+    quality,
     // 유튜브 기반 제안은 기존 브랜치 접두(ai/video-code), 일반 코드 생성 요청은 ai/code 접두를 쓴다.
     branchPrefix: youtubeContext ? GITHUB_BRANCH_PREFIX_DEFAULT : 'ai/code',
   });
@@ -2111,6 +2502,18 @@ function formatCodePrAnswer(result) {
   if (result.githubPrReady && result.prCreated) {
     lines.push('• 화면의 응답 카드에서도 PR 링크·브랜치·저장된 파일을 확인할 수 있습니다.');
   }
+  if (result.quality && Array.isArray(result.quality.checks)) {
+    const passedChecks = result.quality.checks.filter((c) => c.passed).length;
+    lines.push(
+      `• 자동 품질 게이트: ${result.quality.blocked ? '차단' : '통과'} (${passedChecks}/${result.quality.checks.length} 체크) — ${result.quality.checks
+        .map((c) => `${c.passed ? '✅' : '⚠️'} ${c.label}`)
+        .join(' · ')}`
+    );
+  }
+  if (Array.isArray(result.qualityWarnings) && result.qualityWarnings.length) {
+    lines.push('', '5) 자동 품질 경고');
+    result.qualityWarnings.slice(0, 6).forEach((w) => lines.push(`• ${w}`));
+  }
   return lines.join('\n').slice(0, 7500);
 }
 
@@ -2119,7 +2522,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
-    version: '2.9.5',
+    version: '2.9.6',
     timestamp: new Date().toISOString(),
     storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
     llmMode: hasGeminiKey() ? 'gemini' : 'template',
@@ -2151,6 +2554,7 @@ app.get('/api/health', (_req, res) => {
       'youtube-link-analysis',
       'video-to-code-proposal',
       'github-auto-pr',
+      'pr-quality-gate',
     ],
   });
 });
@@ -2968,6 +3372,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
               autoSaved: !prRequested,
               prBlocked: Boolean(flow.prBlocked),
               prBlockReason: flow.prBlockReason || '',
+              qualityWarnings: Array.isArray(flow.qualityWarnings) ? flow.qualityWarnings : [],
             };
           } else {
             finalAnswer = [
@@ -3198,7 +3603,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
   }
 });
 
-/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.5) ================= */
+/* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.6) ================= */
 app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
   try {
     const body = req.body || {};
@@ -3442,4 +3847,7 @@ module.exports = {
   hasGitHubToken,
   isAllowedGitHubRepo,
   scanGeneratedFileForSecrets,
+  validateCodeProposalQuality,
+  checkJsSyntaxSanity,
+  buildQualityReportSection,
 };
