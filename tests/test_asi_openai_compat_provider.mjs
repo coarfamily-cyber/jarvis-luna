@@ -538,6 +538,111 @@ try {
     assert.equal(res.raw.includes(DUMMY_GEMINI_KEY), false, 'Gemini key must not leak');
   }
 
+  // 2-2b. 구조화 JSON 파싱 회귀: (a) prBody 내부 ``` 코드블록, (b) <think>+외곽 펜스+내부 펜스, (c) 미이스케이프 개행/정규식/후행쉼표, (d) 잘린 JSON 1회 자가수정 재시도→PR 성공
+  {
+    resetRequests();
+    process.env.LLM_PROVIDER = 'openai-compat';
+    process.env.LLM_BASE_URL = stubBase;
+    process.env.LLM_MODEL = 'openai/gpt-oss-20b';
+    process.env.LLM_STRONG_MODEL = 'openai/gpt-oss-120b';
+    process.env.LLM_API_KEY = DUMMY_LLM_API_KEY;
+    process.env.GEMINI_API_KEY = DUMMY_GEMINI_KEY;
+    process.env.GITHUB_TOKEN = DUMMY_GITHUB_TOKEN;
+    process.env.GITHUB_ALLOWED_REPOS = 'coarfamily-cyber/jarvis-luna';
+
+    const embeddedFenceProposal = {
+      ...GOOD_PROPOSAL,
+      prBody: '## 테스트 실행\n```bash\nnode tests/test_openai_compat_helper.mjs\n```\n완료',
+    };
+
+    // (a) 순수 유효 JSON 안에 ```bash 코드블록이 있어도 stripJsonCodeFence가 망가뜨리지 않고 즉시 PR 생성
+    llmQueue = [openAiStubReply(JSON.stringify(embeddedFenceProposal))];
+    githubResponder = makeGitHubHandler({ prNumber: 302 });
+    const resEmbedded = await request('POST', '/api/asi/code-pr', {
+      token: VALID_TOKEN,
+      body: { prompt: '헬퍼 모듈 PR 생성해줘', targetRepo: 'coarfamily-cyber/jarvis-luna', createPr: true },
+    });
+    assert.equal(resEmbedded.status, 200);
+    assert.equal(resEmbedded.json.prCreated, true, 'valid JSON containing inner ``` fence in prBody must not fail JSON parsing: ' + resEmbedded.json.reason);
+    assert.equal(resEmbedded.json.pr.number, 302);
+    assert.equal(stub.requests.length, 1);
+
+    // (b) <think>...</think> + 외곽 ```json 펜스 + 내부 ```bash 펜스 + 앞뒤 설명 문장 모두 복구
+    resetRequests();
+    const wrappedWithThink =
+      '<think>Let me craft the JSON carefully.</think>\n여기 제안입니다:\n```json\n' +
+      JSON.stringify(embeddedFenceProposal) +
+      '\n```\n감사합니다.';
+    llmQueue = [openAiStubReply(wrappedWithThink)];
+    githubResponder = makeGitHubHandler({ prNumber: 303 });
+    const resThink = await request('POST', '/api/asi/code-pr', {
+      token: VALID_TOKEN,
+      body: { prompt: '헬퍼 모듈 PR 생성해줘', targetRepo: 'coarfamily-cyber/jarvis-luna', createPr: true },
+    });
+    assert.equal(resThink.status, 200);
+    assert.equal(resThink.json.prCreated, true, 'think-tagged fenced JSON with inner fence must parse cleanly: ' + resThink.json.reason);
+    assert.equal(resThink.json.pr.number, 303);
+    assert.equal(stub.requests.length, 1);
+
+    // (c) 문자열 내부 날 개행 + 정규식 백슬래시(\d+) + 후행 쉼표 자동 복구
+    resetRequests();
+    const dirtyJson =
+      '{\n' +
+      '  "summary": "정규식 헬퍼\n개행 포함",\n' +
+      '  "designNotes": ["테스트",],\n' +
+      '  "files": [\n' +
+      '    {"path": "asi-server/src/regex-helper.mjs", "content": "export function isDigits(s) { return /^\\d+$/.test(String(s)); }\n", "action": "create"},\n' +
+      '    {"path": "tests/test_regex_helper.mjs", "content": "import assert from \'node:assert/strict\';\nimport { isDigits } from \'../asi-server/src/regex-helper.mjs\';\nassert.equal(isDigits(\'42\'), true);\n", "action": "create"},\n' +
+      '  ],\n' +
+      '  "prTitle": "feat: 정규식 헬퍼 추가",\n' +
+      '  "prBody": "테스트 완료",\n' +
+      '  "limitations": [],\n' +
+      '}';
+    llmQueue = [openAiStubReply(dirtyJson)];
+    githubResponder = makeGitHubHandler({ prNumber: 304 });
+    const resDirty = await request('POST', '/api/asi/code-pr', {
+      token: VALID_TOKEN,
+      body: { prompt: '정규식 헬퍼 PR 올려줘', targetRepo: 'coarfamily-cyber/jarvis-luna', createPr: true },
+    });
+    assert.equal(resDirty.status, 200);
+    assert.equal(resDirty.json.prCreated, true, 'dirty JSON (raw newline + \\d + trailing comma) must be repaired and create PR: ' + resDirty.json.reason);
+    assert.equal(resDirty.json.pr.number, 304);
+
+    // (d) 1차 응답이 max_tokens로 중간에 잘림(finish_reason: length) → 1회 자가수정 재시도 → 2차 정상 JSON으로 PR 생성
+    resetRequests();
+    llmQueue = [
+      {
+        status: 200,
+        body: {
+          id: 'chatcmpl-trunc',
+          object: 'chat.completion',
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: '{"summary": "잘린 응답", "files": [{"path": "asi-server/src/x.mjs", "content": "export const x = ' },
+              finish_reason: 'length',
+            },
+          ],
+        },
+      },
+      openAiStubReply(JSON.stringify(GOOD_PROPOSAL)),
+    ];
+    githubResponder = makeGitHubHandler({ prNumber: 305 });
+    const resRetry = await request('POST', '/api/asi/code-pr', {
+      token: VALID_TOKEN,
+      body: { prompt: '헬퍼 모듈 PR 생성해줘', targetRepo: 'coarfamily-cyber/jarvis-luna', createPr: true },
+    });
+    assert.equal(resRetry.status, 200);
+    assert.equal(resRetry.json.prCreated, true, 'truncated JSON on attempt 1 must self-repair on attempt 2: ' + resRetry.json.reason);
+    assert.equal(resRetry.json.pr.number, 305);
+    assert.equal(resRetry.json.qualityRetry.attempted, true);
+    assert.equal(resRetry.json.qualityRetry.attempts, 2);
+    assert.equal(resRetry.json.qualityRetry.resolved, true);
+    assert.equal(stub.requests.length, 2, 'must perform 1 self-repair retry after truncated JSON');
+    const retryMsg = JSON.parse(stub.requests[1].body).messages[1].content;
+    assert.ok(retryMsg.includes('구조화 JSON 파싱에 실패'), 'retry prompt must explain JSON parse/truncation failure');
+  }
+
   // 2-3. 어댑터 직접 호출: strong 503 → light 모델 1회 폴백
   {
     resetRequests();

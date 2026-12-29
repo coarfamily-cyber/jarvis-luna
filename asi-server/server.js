@@ -1303,6 +1303,11 @@ function openAiCompatHttpFailureReason(status) {
   return `HTTP ${status}`;
 }
 
+function extractOpenAiCompatFinishReason(data) {
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  return choice && typeof choice.finish_reason === 'string' ? choice.finish_reason.trim().toLowerCase() : '';
+}
+
 // 모델 응답 content 추출(문자열 또는 [{type:'text', text:...}] 파트 배열 모두 지원).
 function extractOpenAiCompatContent(data) {
   const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
@@ -1324,30 +1329,181 @@ function extractOpenAiCompatContent(data) {
   return '';
 }
 
-// 마크다운 코드펜스(```json ... ```)로 감싸인 JSON도 순수 JSON 텍스트로 정리한다.
+// 추론 모델(gpt-oss-120b·DeepSeek·Qwen3 등)이 앞에 붙이는 <think>/<analysis> 블록을 제거한다.
+function stripReasoningTags(rawText) {
+  return String(rawText == null ? '' : rawText)
+    .replace(/^\uFEFF/, '')
+    .replace(/<(?:think|analysis|reasoning)>[\s\S]*?<\/(?:think|analysis|reasoning)>/gi, '')
+    .trim();
+}
+
+// 바깥 마크다운 코드펜스(```json ... ```)만 안전하게 벗긴다.
+// 주의: prBody/content 문자열 내부에 ```bash ... ``` 같은 펜스가 있어도 중간에서 자르지 않도록 탐욕적 외곽 매칭만 사용한다.
 function stripJsonCodeFence(rawText) {
-  const text = String(rawText == null ? '' : rawText).trim();
-  const fence = text.match(/^```[A-Za-z0-9_-]*\s*\n?([\s\S]*?)\n?\s*```$/);
-  if (fence) return fence[1].trim();
-  const embedded = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/i);
-  if (embedded) return embedded[1].trim();
+  const text = stripReasoningTags(rawText);
+  const outerFence = text.match(/^```[A-Za-z0-9_-]*\s*\r?\n?([\s\S]*)\r?\n?\s*```$/);
+  if (outerFence) return outerFence[1].trim();
   return text;
 }
 
-function parseOpenAiCompatJson(rawText) {
-  const cleaned = stripJsonCodeFence(rawText);
-  try {
-    return { json: JSON.parse(cleaned), jsonParseError: '' };
-  } catch (_) {
-    // 로컬 모델이 앞뒤에 설명 문장을 섞은 경우 가장 바깥 { ... } 구간으로 한 번 더 시도한다.
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      try {
-        return { json: JSON.parse(cleaned.slice(start, end + 1)), jsonParseError: '' };
-      } catch (_) {}
+// 문자열 리터럴·이스케이프 상태를 추적하며 가장 바깥쪽의 균형 잡힌 { ... } JSON 객체 1개를 추출한다.
+function extractBalancedJsonObject(rawText) {
+  const text = String(rawText == null ? '' : rawText);
+  const start = text.indexOf('{');
+  if (start < 0) return '';
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return text.slice(start, i + 1);
     }
   }
+  return '';
+}
+
+// LLM 코드 생성 JSON에서 흔한 3가지 문법 결함을 문자열 경계를 지키며 안전 복구한다:
+//  1) JSON 문자열 리터럴 내부의 날 개행/탭/제어문자(\n, \r, \t) 이스케이프
+//  2) 정규식(\d, \s, \w, \. 등)에서 유래한 비유효 단일 백슬래시 이스케이프 보정
+//  3) 문자열 외부의 후행 쉼표(, } / , ]) 제거
+function repairLlmJsonText(rawText) {
+  const text = String(rawText == null ? '' : rawText);
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === '\\') {
+        const next = text[i + 1];
+        if (next === undefined) {
+          out += '\\\\';
+          break;
+        }
+        if ('"\\/bfnrt'.includes(next)) {
+          out += '\\' + next;
+          i += 1;
+          continue;
+        }
+        if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) {
+          out += text.slice(i, i + 6);
+          i += 5;
+          continue;
+        }
+        // 비유효 백슬래시(\d, \s, \w, \. 등)를 유효한 \\로 보정
+        out += '\\\\';
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+        out += ch;
+        continue;
+      }
+      const code = ch.charCodeAt(0);
+      if (ch === '\n') {
+        out += '\\n';
+      } else if (ch === '\r') {
+        out += '\\r';
+      } else if (ch === '\t') {
+        out += '\\t';
+      } else if (code < 0x20) {
+        out += '\\u' + code.toString(16).padStart(4, '0');
+      } else {
+        out += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j += 1;
+      if (text[j] === '}' || text[j] === ']') continue; // 후행 쉼표 제거
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function tryJsonParseCandidate(candidate) {
+  if (!candidate || typeof candidate !== 'string') return { ok: false, value: null };
+  try {
+    return { ok: true, value: JSON.parse(candidate) };
+  } catch (_) {
+    return { ok: false, value: null };
+  }
+}
+
+function parseOpenAiCompatJson(rawText) {
+  const trimmed = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').trim();
+  if (!trimmed) return { json: null, jsonParseError: '구조화 JSON 파싱 실패' };
+
+  // 1) 이미 순수 유효 JSON이면(내부 prBody에 ``` 코드블록이 있어도) 절대로 건드리지 않고 즉시 파싱한다.
+  const direct = tryJsonParseCandidate(trimmed);
+  if (direct.ok) return { json: direct.value, jsonParseError: '' };
+
+  const noThink = stripReasoningTags(trimmed);
+  const outerUnfenced = stripJsonCodeFence(noThink);
+
+  const candidates = [];
+  const pushUnique = (s) => {
+    const v = typeof s === 'string' ? s.trim() : '';
+    if (v && !candidates.includes(v)) candidates.push(v);
+  };
+
+  pushUnique(noThink);
+  pushUnique(outerUnfenced);
+
+  // 2) 앞뒤 설명 문장이 섞였거나 ```json 뒤에 JSON이 시작하는 경우 균형 중괄호 스캐너로 추출한다.
+  const fencedStart = noThink.match(/```(?:json)?\s*\r?\n?/i);
+  if (fencedStart && typeof fencedStart.index === 'number') {
+    const afterFence = noThink.slice(fencedStart.index + fencedStart[0].length);
+    pushUnique(extractBalancedJsonObject(afterFence));
+  }
+  pushUnique(extractBalancedJsonObject(outerUnfenced));
+  pushUnique(extractBalancedJsonObject(noThink));
+
+  // 기존 최외곽 { ... } 폴백 후보도 추가
+  const firstBrace = outerUnfenced.indexOf('{');
+  const lastBrace = outerUnfenced.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    pushUnique(outerUnfenced.slice(firstBrace, lastBrace + 1));
+  }
+
+  // 3) 원문 후보들을 먼저 시도하고, 실패하면 문자열 인지 복구기(repairLlmJsonText)를 거쳐 재시도한다.
+  for (const c of candidates) {
+    const res = tryJsonParseCandidate(c);
+    if (res.ok) return { json: res.value, jsonParseError: '' };
+  }
+  for (const c of candidates) {
+    const repaired = repairLlmJsonText(c);
+    const res = tryJsonParseCandidate(repaired);
+    if (res.ok) return { json: res.value, jsonParseError: '' };
+    const balancedAfterRepair = extractBalancedJsonObject(repaired);
+    if (balancedAfterRepair && balancedAfterRepair !== repaired) {
+      const res2 = tryJsonParseCandidate(balancedAfterRepair);
+      if (res2.ok) return { json: res2.value, jsonParseError: '' };
+    }
+  }
+
   return { json: null, jsonParseError: '구조화 JSON 파싱 실패' };
 }
 
@@ -1465,9 +1621,18 @@ async function callOpenAiCompatChat({ messages, tier = 'light', temperature, max
       attempts.push({ model, attempt: attempts.length + 1, ok: Boolean(res.ok), status: res.status || 0 });
       if (res.ok) {
         const rawText = extractOpenAiCompatContent(res.data);
+        const finishReason = extractOpenAiCompatFinishReason(res.data);
         if (!rawText) {
           attempts[attempts.length - 1].ok = false;
-          lastFailure = { model, status: res.status || 0, reason: '빈 응답' };
+          lastFailure = {
+            model,
+            status: res.status || 0,
+            reason: finishReason === 'length' ? '출력 길이 제한(max_tokens)으로 응답 미완성' : '빈 응답',
+          };
+          if (i + 1 < modelsToTry.length) {
+            fallbackFrom = model;
+            break;
+          }
           break;
         }
         const text = maskConfiguredSecret(rawText);
@@ -1477,13 +1642,19 @@ async function callOpenAiCompatChat({ messages, tier = 'light', temperature, max
           model,
           modelTier,
           text,
+          finishReason,
           attempts,
           ...(fallbackFrom ? { fallbackFrom } : {}),
         };
         if (responseFormatJson) {
           const parsed = parseOpenAiCompatJson(text);
           result.json = parsed.json;
-          result.jsonParseError = parsed.jsonParseError;
+          result.jsonParseError =
+            parsed.json || !parsed.jsonParseError
+              ? parsed.jsonParseError
+              : finishReason === 'length'
+                ? '출력 길이 제한(max_tokens)으로 JSON이 중간에 잘림'
+                : parsed.jsonParseError;
         }
         return result;
       }
@@ -2858,6 +3029,7 @@ function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
     '- 다음 경로는 절대 제안하지 마세요: .github/** (워크플로 포함), .env*, 파일명/경로에 secret·token이 들어간 파일, *.pem, *.key, node_modules/**, package-lock.json.',
     '- API 키·비밀번호·토큰·개인키 같은 실제 비밀값을 파일 내용에 넣지 마세요. 환경변수는 process.env.GEMINI_API_KEY / process.env.GITHUB_TOKEN 처럼 참조만 하세요.',
     '- content에는 생략(// ... 이하 생략) 없이 복사해서 바로 저장할 수 있는 전체 코드를 넣으세요. 경로·시크릿 검증을 통과하면 서버가 새 브랜치에 커밋해 GitHub PR을 자동 생성합니다(기본 브랜치 main에는 직접 커밋하지 않음).',
+    '- JSON 문자열 내부의 줄바꿈은 반드시 \\n, 백슬래시는 \\\\, 큰따옴표는 \\"로 이스케이프하고, prBody 안에 마크다운 코드펜스(```)를 넣지 마세요. 파일은 핵심 모듈+테스트 중심으로 간결하게 유지해 출력 길이 제한으로 JSON이 잘리지 않게 하세요.',
     '- 확실하지 않으면 파일 수를 줄이고, limitations에 모르는 점을 정직하게 적으세요.',
     '',
     '',
@@ -3027,13 +3199,18 @@ async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, t
     return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 크기 초과', model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
   }
   if (apiKey.length >= 8 && text.includes(apiKey)) text = text.split(apiKey).join('[REDACTED_SECRET]');
-  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  if (fenced) text = fenced[1];
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (_) {
-    return { ok: false, llmMode: 'gemini-error-fallback', reason: '구조화 JSON 파싱 실패', model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
+  const finishReason =
+    data && data.candidates && data.candidates[0] && typeof data.candidates[0].finishReason === 'string'
+      ? data.candidates[0].finishReason.trim().toUpperCase()
+      : '';
+  const parsedRes = parseOpenAiCompatJson(text);
+  const parsed = parsedRes.json;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const parseErr =
+      finishReason === 'MAX_TOKENS'
+        ? '출력 길이 제한(max_tokens)으로 JSON이 중간에 잘림'
+        : parsedRes.jsonParseError || '구조화 JSON 파싱 실패';
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: parseErr, model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
   }
   const proposal = normalizeCodeProposal(parsed, { fallbackTitleSeed: prompt });
   if (!proposal) {
@@ -3474,6 +3651,40 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
     const attemptTier = gem.modelTier || 'strong';
     const compatCodePr = gem.llmMode === 'openai-compat';
     if (!gem.ok) {
+      const failReason = String(gem.reason || '');
+      const retryableFormatErr =
+        /구조화 JSON 파싱 실패|코드 제안 형식 오류|중간에 잘림|응답 미완성|빈 응답/.test(failReason);
+      const remainingTotalMs = GEMINI_CODE_SELF_REPAIR_TOTAL_BUDGET_MS - (Date.now() - flowStartedAt);
+      if (
+        retryableFormatErr &&
+        attempt <= CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES &&
+        remainingTotalMs >= GEMINI_CODE_SELF_REPAIR_MIN_RETRY_BUDGET_MS
+      ) {
+        recordBranchMemoryEntry({
+          status: 'failed',
+          stage: 'json_parse',
+          model: attemptModel,
+          modelTier: attemptTier,
+          reasons: [failReason],
+          attempt,
+          repo: repoNorm,
+          resolvedByRetry: false,
+        });
+        branchMemoryCount += 1;
+        if (attempt === 1) {
+          qualityRetry.attempted = true;
+          qualityRetry.firstFailureReasons = [failReason];
+        }
+        repairFeedback = [
+          `직전 응답이 구조화 JSON 파싱에 실패했습니다(${failReason}). 마크다운 설명·<think> 태그·바깥 코드펜스 없이 유효한 순수 JSON 객체 1개만 출력하세요.`,
+          'prBody 안에도 백틱 코드펜스(```)를 쓰지 말고 일반 글머리 기호만 사용하며, 문자열 내부 줄바꿈은 \\n, 백슬래시는 \\\\로 정확히 이스케이프하세요.',
+          '출력 길이 제한으로 JSON이 중간에 잘리지 않도록 핵심 파일 1~2개와 간결한 단위 테스트 중심으로 작성하세요.',
+        ];
+        continue;
+      }
+      if (qualityRetry.attempted) {
+        qualityRetry.finalFailureReasons = [failReason || '구조화 JSON 파싱 실패'];
+      }
       const llmProvider = getLlmProvider();
       const compatCfg = getOpenAiCompatConfig();
       let message;
@@ -3495,6 +3706,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
         proposal: null,
         fileValidation: [],
         secretScan: { suspicious: false, flaggedFiles: [] },
+        branchMemoryCount,
       };
     }
     const proposal = gem.proposal;
