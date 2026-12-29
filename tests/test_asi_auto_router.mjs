@@ -14,6 +14,7 @@ import {
   classifyAutoMode,
   resolveRouteMode,
   isSystemRuleCommand,
+  isLocalConnectQuery,
   isRelayWorkIntent,
   hasExternalUrl,
 } from '../asi-server/src/auto-router.mjs';
@@ -41,6 +42,16 @@ for (const cmd of ['/도움말', '/상태', '/감사', '/침투탐지', '/패치
 }
 assert.equal(classifyAutoMode('기억해줘 내일 오전 9시 회의', cloudCtx({ apiConfigured: true })), 'rules', '자연어 기억 저장은 규칙 즉시');
 assert.equal(classifyAutoMode('규칙 기억 배포 전 감사 실행', cloudCtx()), 'rules', '규칙 기억 저장은 규칙 즉시');
+
+// 로컬 연결 상태 점검 경계 (JL-AUTO-028·JL-HOLD-017·JL-HOLD2-010·011): 상태 질의는 rules, 실행 요청은 local 유지
+for (const q of ['로컬연결되었지', '로컬 모델 연결 상태 어때?', '로컬 서버 상태 확인해줘', '로컬 모델 꺼졌나요?', '로컬 모델 꺼진 상태야?']) {
+  assert.equal(isLocalConnectQuery(q), true, `local connect query: ${q}`);
+  assert.equal(classifyAutoMode(q, cloudCtx({ localActivated: true })), 'rules', `local connect query → rules: ${q}`);
+}
+for (const q of ['로컬 모델로 요약해줘', '로컬로 번역해줘']) {
+  assert.equal(isLocalConnectQuery(q), false, `local execution request must not be connect query: ${q}`);
+  assert.equal(classifyAutoMode(q, cloudCtx({ localActivated: true })), 'local', `local execution request must stay local: ${q}`);
+}
 
 // 자연어 질문·분석·대화·설계 → 멀티 에이전트 (기본 localUrl만 채워진 상태에서 local 오발동 금지)
 for (const q of ['오늘 날씨 어때?', '안녕 반가워', '이번 주 고도화 전략 세워줘', '코드 설명해줘', '프로젝트 현황 분석해줘']) {
@@ -243,6 +254,9 @@ const apiWithLocal = runStaticPage({ jarvis_asi_v1_config: localConfig });
 assert.equal(apiWithLocal.classifyAutoMode('오늘 날씨 어때?'), 'local', 'static local configured natural language → local');
 assert.equal(apiWithLocal.classifyAutoMode('/도움말'), 'rules', 'static slash stays rules with local configured');
 assert.equal(apiWithLocal.classifyAutoMode('로컬연결되었지'), 'rules', 'static local connect query stays rules');
+assert.equal(apiWithLocal.classifyAutoMode('로컬 모델 꺼졌나요?'), 'rules', 'static local off-state query → rules (JL-HOLD2-010)');
+assert.equal(apiWithLocal.classifyAutoMode('로컬 모델로 요약해줘'), 'local', 'static local execution request stays local');
+assert.equal(apiWithLocal.classifyAutoMode('로컬로 번역해줘'), 'local', 'static local translate request stays local');
 
 // 3-5. 정적 페이지 자동 라우팅 실행(routeMessage): auto 칩 표시용 auto=true, 실패 시 규칙 폴백해도 auto 모드 유지
 const tid = 'JL-20261228-ABCDEF';

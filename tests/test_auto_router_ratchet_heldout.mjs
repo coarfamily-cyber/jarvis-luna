@@ -76,5 +76,5 @@ try {
 }
 
 console.log(
-  'PASS test_auto_router_ratchet_heldout.mjs — golden_v1 64/64 accept · held-out v1 36/36 accept · held-out v2 37/39 accept · JL-FOO id exit 2'
+  `PASS test_auto_router_ratchet_heldout.mjs — golden_v1 ${base.after.weighted_points}/${base.after.weighted_total} accept · held-out v1 ${hold1.after.weighted_points}/${hold1.after.weighted_total} accept · held-out v2 ${hold2.after.weighted_points}/${hold2.after.weighted_total} accept · JL-FOO id exit 2`
 );

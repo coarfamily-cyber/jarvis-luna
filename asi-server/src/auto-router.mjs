@@ -11,7 +11,8 @@ export const AUTO_ROUTE_MODES = ['rules', 'relay', 'api', 'local', 'agents'];
 const SYSTEM_MEMORY_SAVE_RE = /^(?:기억해줘요?|기억해요?|메모해줘요?|메모해요?|규칙\s*기억(?:해요?)?|절차\s*기억(?:해요?)?)(?:[\s:：]|$)/;
 
 // 로컬 LLM 연결 상태 점검 질의 (정적 페이지 isLocalConnectQuery와 동등 · JL-AUTO-028)
-const LOCAL_CONNECT_QUERY_RE = /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|확인)/i;
+//  - 꺼졌/꺼진 상태 질의 포함, 실행 요청("로컬 모델로 요약해줘")은 제외 (JL-HOLD2-010)
+const LOCAL_CONNECT_QUERY_RE = /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|꺼졌|꺼진|확인)/i;
 
 export function isLocalConnectQuery(cleanText) {
   const text = String(cleanText == null ? '' : cleanText).trim();

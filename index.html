@@ -1505,7 +1505,7 @@ body::before{
     const t = String(raw || '').trim();
     if(!t || t.length > 40) return false;
     if(t === '/연결' || t === '/로컬') return true;
-    return /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|확인)/i.test(t);
+    return /^(?:로컬|127\.0\.0\.1|localhost)\s*(?:서버|llm|모델)?\s*(?:연결|연동|상태|준비|됐|되었|켜|꺼졌|꺼진|확인)/i.test(t);
   }
 
   async function probeLocalServer(url){
