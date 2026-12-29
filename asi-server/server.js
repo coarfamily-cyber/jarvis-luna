@@ -1311,6 +1311,52 @@ async function fetchYouTubeContext(videoId) {
   return context;
 }
 
+/* ================= 현재 서버·레포 실제 상태 프롬프트 주입 (2026-12-29 overwrite-guard 사고 대응) ================= */
+// 2026-12-29 라이브 사고: GEMINI_API_KEY와 GITHUB_TOKEN이 이미 연결돼 있는데도 LLM이 자기 현재 상태를 몰라
+// "실제 Gemini API 연동 대신 기본 에코 응답 모의 로직 포함" 같은 모의 스텁을 생성하고, 수천 줄짜리
+// asi-server/server.js·asi-server/src/app.js를 1KB 남짓 요약 스텁으로 통째 update 덮어쓰려 했다.
+// 그래서 매 프롬프트에 실제 연결 상태와 대형 파일 덮어쓰기 금지 규칙을 사실 그대로 주입한다.
+const PROMPT_GUARDED_BIG_FILES = [
+  { path: 'asi-server/server.js', label: 'Express API 서버·실제 진입점' },
+  { path: 'asi-server/src/app.js', label: '프론트엔드 UI 원본' },
+  { path: 'index.html', label: '정적 대시보드' },
+];
+
+function measureRepoFileBytes(relPath) {
+  try {
+    // relPath는 레포 루트 기준 경로(예: asi-server/server.js) — ROOT_DIR는 asi-server 폴더다.
+    return fs.statSync(path.join(ROOT_DIR, '..', ...String(relPath).split('/'))).size;
+  } catch (_) {
+    return null;
+  }
+}
+
+function buildRuntimeRepoStateLines({ includeBigFiles = true } = {}) {
+  const geminiReady = hasGeminiKey();
+  const ghReady = hasGitHubToken();
+  const lines = [
+    '[현재 서버·레포 실제 상태 — 반드시 전제로 삼으세요]',
+    geminiReady
+      ? `- GEMINI_API_KEY: 이미 연결됨 (무료 Gemini 모델: ${getGeminiModel()}). 실제 LLM 호출이 동작 중이므로 "API 미연동" 가정의 모의 스텁 코드를 만들지 마세요.`
+      : '- GEMINI_API_KEY: 미설정 — LLM 호출 불가 상태입니다.',
+    ghReady
+      ? '- GITHUB_TOKEN(자동 PR): 이미 활성화됨 — 새 브랜치 커밋 → GitHub PR 자동 생성이 실제로 동작합니다.'
+      : '- GITHUB_TOKEN(자동 PR): 미설정 — GitHub PR 자동 생성 불가 상태입니다.',
+    '- "실제 Gemini API 연동 대신 기본 에코 응답 모의 로직" 같은 가짜 스텁·데모·mock 응답 금지 — 이미 연결된 실제 API와 환경변수(process.env.GEMINI_API_KEY, process.env.GITHUB_TOKEN)를 참조하세요.',
+  ];
+  if (includeBigFiles) {
+    const bigFiles = PROMPT_GUARDED_BIG_FILES.map((f) => {
+      const bytes = measureRepoFileBytes(f.path);
+      return `${f.path}(${f.label}${bytes !== null ? `, ${bytes} bytes` : ''})`;
+    });
+    lines.push(
+      `- 기존 거대 파일: ${bigFiles.join(', ')} — 이 파일들을 요약본·모의 스텁으로 통째 update 덮어쓰기 절대 금지.`,
+      '- 기존 파일(2000 bytes 이상)을 기존 크기의 50% 미만으로 급감시키는 update 제안은 전체 덮어쓰기 위험으로 서버가 자동 차단합니다. 새 기능은 독립 모듈(create, 예: asi-server/src/<기능>.mjs)로 추가하고 진입점(asi-server/server.js·asi-server/src/app.js)의 연결 지점만 명시하세요.'
+    );
+  }
+  return lines;
+}
+
 function buildGeminiSystemPrompt({ expert, recentMemories, codingIntent = false, prRequested = false }) {
   const lines = [
     "당신은 'JARVIS LUNA' — 수뽕 님의 개인 AI 비서(개인 ASI 어시스턴트)입니다.",
@@ -1334,6 +1380,8 @@ function buildGeminiSystemPrompt({ expert, recentMemories, codingIntent = false,
     '- 사용자 메시지에 유튜브 컨텍스트가 있으면 제공된 제목·채널·실제로 추출된 설명/자막만 근거로 요약·분석하세요.',
     '- 추출되지 않은 내용(영상 장면, 자막에 없는 발언 등)은 추측하지 말고 "제공된 설명/자막에서 확인되지 않음"이라고 정직하게 밝히세요.',
     '- 자막이 없으면 제목·설명만으로 요약하고 그 한계를 명시하세요.',
+    '',
+    ...buildRuntimeRepoStateLines({ includeBigFiles: true }),
     '',
     '[구현·코딩 요청 처리]',
     '- 구현·코딩 요청이면 바로 복사해 쓸 수 있는 코드, 설계, 파일 구조를 제안하세요.',
@@ -1596,6 +1644,10 @@ const FAKE_MODEL_PATTERNS = [
 ];
 const NUMERIC_FALLBACK_BUG_RE = /parse(?:Float|Int)\s*\([^)]*\)\s*\|\|\s*(?!0(?:\.0+)?\b)[0-9]*\.?[0-9]+/;
 const OMISSION_MARKER_RE = /(?:이하\s*생략|생략\s*\.\.\.|\.\.\.\s*생략|rest\s+of\s+code\s+omitted)/i;
+// 2026-12-29 overwrite guard: GitHub에 이미 존재하는 파일(2000 bytes 이상)을 제안 코드가 50% 미만 크기로
+// 통째 update 하려 하면 커밋 전에 자동 차단한다(사고: 164KB asi-server/server.js → 1.5KB 에코 모의 스텁).
+const OVERWRITE_GUARD_MIN_EXISTING_BYTES = 2000;
+const OVERWRITE_GUARD_MIN_RATIO = 0.5;
 
 function isQualityTestPath(p) {
   return /^tests\/(?:.*\/)?test_[^/]+\.(?:mjs|js|cjs|py)$/i.test(String(p || ''));
@@ -1897,6 +1949,50 @@ function validateCodeProposalQuality(files) {
   };
 }
 
+// 기존 파일 크기 대비 제안 크기가 50% 미만으로 급감하는 위험한 전체 덮어쓰기인지 판정한다(순수 함수).
+//  - GitHub에 이미 존재하는 파일(existingBytes 확인)이 2000 bytes 이상일 때만 적용해 작은 설정 파일 오탐을 막는다.
+//  - action === 'update' 또는 GitHub에 이미 존재하는 파일(create로 기존 파일을 덮어쓰는 경우 포함) 모두 대상.
+function assessOverwriteShrink({ path: filePath, action, content, existingBytes } = {}) {
+  const proposedBytes = Buffer.byteLength(typeof content === 'string' ? content : '', 'utf8');
+  const hasExisting = typeof existingBytes === 'number' && Number.isFinite(existingBytes) && existingBytes >= 0;
+  const appliesTo = action === 'update' || hasExisting;
+  const withinGuard = hasExisting && appliesTo && existingBytes >= OVERWRITE_GUARD_MIN_EXISTING_BYTES;
+  if (!hasExisting || !withinGuard) {
+    return {
+      path: String(filePath || ''),
+      checked: withinGuard,
+      blocked: false,
+      existingBytes: hasExisting ? existingBytes : null,
+      proposedBytes,
+      ratioPercent: hasExisting && existingBytes > 0 ? Number(((proposedBytes / existingBytes) * 100).toFixed(2)) : null,
+      reason: '',
+    };
+  }
+  const ratio = existingBytes > 0 ? proposedBytes / existingBytes : 1;
+  const ratioText = (ratio * 100).toFixed(2);
+  const ratioPercent = Number(ratioText);
+  if (ratio < OVERWRITE_GUARD_MIN_RATIO) {
+    return {
+      path: String(filePath || ''),
+      checked: true,
+      blocked: true,
+      existingBytes,
+      proposedBytes,
+      ratioPercent,
+      reason: `${String(filePath || '')}: 기존 파일(${existingBytes} bytes) 대비 제안(${proposedBytes} bytes, ${ratioText}%)이 너무 작아 전체 덮어쓰기 위험으로 차단됨 — 새 모듈 create 또는 패치 단위 변경을 사용하세요`,
+    };
+  }
+  return {
+    path: String(filePath || ''),
+    checked: true,
+    blocked: false,
+    existingBytes,
+    proposedBytes,
+    ratioPercent,
+    reason: '',
+  };
+}
+
 function buildQualityReportSection(quality) {
   if (!quality || !Array.isArray(quality.checks)) return '';
   const lines = ['## 🛡️ 자동 품질 검증 리포트 (JARVIS LUNA v2.9.6)', ''];
@@ -1940,6 +2036,9 @@ function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
     '- API 키·비밀번호·토큰·개인키 같은 실제 비밀값을 파일 내용에 넣지 마세요. 환경변수는 process.env.GEMINI_API_KEY / process.env.GITHUB_TOKEN 처럼 참조만 하세요.',
     '- content에는 생략(// ... 이하 생략) 없이 복사해서 바로 저장할 수 있는 전체 코드를 넣으세요. 경로·시크릿 검증을 통과하면 서버가 새 브랜치에 커밋해 GitHub PR을 자동 생성합니다(기본 브랜치 main에는 직접 커밋하지 않음).',
     '- 확실하지 않으면 파일 수를 줄이고, limitations에 모르는 점을 정직하게 적으세요.',
+    '',
+    '',
+    ...buildRuntimeRepoStateLines({ includeBigFiles: true }),
     '',
     '[레포 구조 맵 — 반드시 참고]',
     '- asi-server/server.js : Express API 서버 · Gemini 무료 연동 · 코드 제안→GitHub PR 엔진 (실제 진입점)',
@@ -2220,6 +2319,76 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix, qu
         : '';
     if (!baseSha) return { created: false, reason: failure(baseRef, '기본 브랜치 SHA 조회 실패') };
 
+    // 1.5) 기존 파일 조회 + 위험한 축소 덮어쓰기 자동 차단 (2026-12-29 overwrite guard)
+    //      - 기본 브랜치 기준 SHA(baseSha)로 각 파일의 기존 내용·크기를 조회해 새 브랜치 생성 전에 판정한다.
+    //      - 200(bytes/내용 있음) = 기존 파일, 404 = 신규 파일(정상 통과).
+    //      - 기존 파일(2000 bytes 이상)을 50% 미만 크기로 통째 update 하려 하면 브랜치·커밋 없이 차단한다.
+    //      - 이 조회 결과의 existingSha를 3)단계 커밋에 그대로 재사용한다(추가 GitHub 호출 없음).
+    const existingLookups = [];
+    const overwriteResults = [];
+    const overwriteWarnings = [];
+    for (const file of validated) {
+      const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
+      const lookup = await call(`/repos/${repoNorm}/contents/${encodedPath}?ref=${encodeURIComponent(baseSha)}`, {
+        okStatuses: [200, 404],
+      });
+      if (!lookup.ok) {
+        return {
+          created: false,
+          filesCommitted: 0,
+          reason: failure(lookup, `기존 파일 크기 조회 실패(${file.path})`),
+        };
+      }
+      let existingSha = null;
+      let existingBytes = null;
+      if (lookup.status === 200 && lookup.data && typeof lookup.data.sha === 'string') {
+        existingSha = lookup.data.sha;
+        if (typeof lookup.data.size === 'number' && Number.isFinite(lookup.data.size)) {
+          existingBytes = lookup.data.size;
+        } else if (typeof lookup.data.content === 'string' && lookup.data.content) {
+          const raw = lookup.data.content.replace(/\s+/g, '');
+          existingBytes =
+            lookup.data.encoding === 'base64'
+              ? Buffer.from(raw, 'base64').length
+              : Buffer.byteLength(lookup.data.content, 'utf8');
+        }
+        if (existingBytes === null) {
+          overwriteWarnings.push(`${file.path}: 기존 파일 크기를 확인할 수 없어 축소 덮어쓰기 검증을 건너뜀`);
+        }
+      }
+      existingLookups.push({ ...file, existingSha, existingBytes });
+      overwriteResults.push(
+        assessOverwriteShrink({ path: file.path, action: file.action, content: file.content, existingBytes })
+      );
+    }
+    const overwriteBlocked = overwriteResults.filter((r) => r.blocked);
+    const overwriteGuard = {
+      passed: overwriteBlocked.length === 0,
+      minExistingBytes: OVERWRITE_GUARD_MIN_EXISTING_BYTES,
+      minRatioPercent: OVERWRITE_GUARD_MIN_RATIO * 100,
+      results: overwriteResults.map((r) => ({
+        path: r.path,
+        checked: r.checked,
+        blocked: r.blocked,
+        existingBytes: r.existingBytes,
+        proposedBytes: r.proposedBytes,
+        ratioPercent: r.ratioPercent,
+      })),
+      warnings: overwriteWarnings,
+    };
+    if (overwriteBlocked.length) {
+      return {
+        created: false,
+        blocked: true,
+        filesCommitted: 0,
+        reason: `기존 파일 축소 덮어쓰기 자동 차단: ${overwriteBlocked
+          .map((r) => r.reason)
+          .slice(0, 2)
+          .join(' / ')}`,
+        overwriteGuard,
+      };
+    }
+
     // 2) 새 작업 브랜치 생성 (기본 브랜치에는 절대 쓰지 않는다)
     const refCreate = await call(`/repos/${repoNorm}/git/refs`, {
       method: 'POST',
@@ -2228,18 +2397,11 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix, qu
     });
     if (!refCreate.ok) return { created: false, reason: failure(refCreate, '새 브랜치 생성 실패') };
 
-    // 3) 검증된 파일만 새 브랜치에 커밋
+    // 3) 검증된 파일만 새 브랜치에 커밋 (1.5단계에서 조회한 기존 SHA를 그대로 사용)
     let filesCommitted = 0;
-    for (const file of validated) {
+    for (const file of existingLookups) {
       const encodedPath = file.path.split('/').map(encodeURIComponent).join('/');
-      const lookup = await call(`/repos/${repoNorm}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`, {
-        okStatuses: [200, 404],
-      });
-      if (!lookup.ok) {
-        return { created: false, branch, filesCommitted, reason: failure(lookup, `기존 파일 SHA 조회 실패(${file.path})`) };
-      }
-      let existingSha = null;
-      if (lookup.status === 200 && lookup.data && typeof lookup.data.sha === 'string') existingSha = lookup.data.sha;
+      const existingSha = file.existingSha;
       const commitMessage = `chore(ai): ${sanitizeGitHubErrorMessage(String(title || 'AI 코드 제안'), '')} — ${file.path}`.slice(0, 200);
       const putPayload = {
         message: commitMessage,
@@ -2288,6 +2450,7 @@ async function createGitHubCodingPR({ repo, title, body, files, branchPrefix, qu
       prUrl: (prRes.data && prRes.data.html_url) || '',
       prNumber: (prRes.data && prRes.data.number) || null,
       qualityWarnings: qualityReport.warnings,
+      overwriteGuard,
     };
   } catch (_) {
     return { created: false, reason: 'GitHub PR 생성 처리 중 오류' };
@@ -2322,6 +2485,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
     pr: null,
     quality: null,
     qualityWarnings: [],
+    overwriteGuard: null,
   };
   if (!gem.ok) {
     const message = !hasGeminiKey()
@@ -2436,6 +2600,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
   });
   if (prResult.created) {
     result.prCreated = true;
+    result.overwriteGuard = prResult.overwriteGuard || null;
     result.pr = {
       url: prResult.prUrl,
       number: prResult.prNumber,
@@ -2447,6 +2612,21 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, targetRepo, all
   } else {
     result.prBlocked = Boolean(prResult.blocked);
     result.prBlockReason = prResult.reason || 'PR 생성 실패';
+    if (prResult.overwriteGuard) {
+      result.overwriteGuard = prResult.overwriteGuard;
+      if (prResult.overwriteGuard.passed === false) {
+        // 축소 덮어쓰기 차단도 품질 게이트 차단과 같은 형태로 노출한다(응답 카드·본문에서 이유 확인 가능).
+        result.quality.blocked = true;
+        result.quality.ok = false;
+        result.quality.blockReasons = [...(result.quality.blockReasons || []), prResult.reason];
+        result.quality.checks.push({
+          id: 'overwrite_shrink_guard',
+          label: '기존 파일 축소 덮어쓰기 방지(2000 bytes 이상·50% 미만 차단)',
+          passed: false,
+          detail: prResult.reason,
+        });
+      }
+    }
     if (prResult.branch) {
       result.pr = {
         url: '',
@@ -2555,6 +2735,8 @@ app.get('/api/health', (_req, res) => {
       'video-to-code-proposal',
       'github-auto-pr',
       'pr-quality-gate',
+      'overwrite-shrink-guard',
+      'repo-state-prompt',
     ],
   });
 });
@@ -3850,4 +4032,6 @@ module.exports = {
   validateCodeProposalQuality,
   checkJsSyntaxSanity,
   buildQualityReportSection,
+  assessOverwriteShrink,
+  buildRuntimeRepoStateLines,
 };
