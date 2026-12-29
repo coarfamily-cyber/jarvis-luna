@@ -1241,25 +1241,46 @@ function buildRecentContextForServer(limit = 6, perMessage = 1000, maxTotal = 32
   return kept;
 }
 
-function getOrCreateGuestId() {
-  try {
-    let gid = typeof localStorage !== 'undefined' ? localStorage.getItem('jarvis_guest_id') : null;
-    if (!gid || !/^[a-zA-Z0-9_-]{8,32}$/.test(gid)) {
-      gid = 'g_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-      if (typeof localStorage !== 'undefined') localStorage.setItem('jarvis_guest_id', gid);
-    }
-    return gid;
-  } catch (_) {
-    return 'g_' + Math.random().toString(36).slice(2, 10);
-  }
+let guestTokenCache = { token: '', guestId: '', expiresAtMs: 0 };
+
+function getCachedGuestToken() {
+  if (!guestTokenCache.token) return '';
+  // 만료 30초 전부터는 캐시를 버리고 서버에서 재발급받는다.
+  if (guestTokenCache.expiresAtMs && guestTokenCache.expiresAtMs - 30000 <= Date.now()) return '';
+  return guestTokenCache.token;
 }
 
-function getGuestToken() {
-  return 'guest-token-' + getOrCreateGuestId();
+async function fetchGuestTokenFromServer() {
+  const resp = await fetch('/api/asi/guest-token', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok || !data || typeof data.token !== 'string' || !data.token.startsWith('guest-token-')) {
+    const msg = data && typeof data.error === 'string' && data.error.trim() ? data.error.trim() : 'HTTP ' + resp.status;
+    throw new Error(msg);
+  }
+  const parsedExpiry = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : NaN;
+  guestTokenCache = {
+    token: data.token,
+    guestId: typeof data.guestId === 'string' ? data.guestId : '',
+    expiresAtMs: Number.isFinite(parsedExpiry) ? parsedExpiry : 0,
+  };
+  return guestTokenCache.token;
+}
+
+async function getGuestToken(options) {
+  const forceRefresh = Boolean(options && options.forceRefresh);
+  if (!forceRefresh) {
+    const cached = getCachedGuestToken();
+    if (cached) return cached;
+  }
+  return fetchGuestTokenFromServer();
 }
 
 async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
   let idToken = null;
+  let isGuestRequest = false;
   const user = auth && auth.currentUser;
   if (user) {
     try {
@@ -1269,24 +1290,41 @@ async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
     }
   }
   if (!idToken) {
-    idToken = getGuestToken();
+    isGuestRequest = true;
+    try {
+      idToken = await getGuestToken();
+    } catch (guestErr) {
+      switchTab('agents');
+      return buildLocalMultiAgentReply(cleanText, traceId, guestErr && guestErr.message ? guestErr.message : String(guestErr));
+    }
   }
   try {
-    const resp = await fetch('/api/asi/orchestrate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + idToken,
-      },
-      body: JSON.stringify({
-        prompt: cleanText,
-        traceId,
-        recentContext: Array.isArray(recentContext) ? recentContext : buildRecentContextForServer(),
-        externalUrl: sessionConfig.apiUrl || '',
-        externalModel: sessionConfig.apiModel || '',
-        externalKey: sessionConfig.apiKey || '',
-      }),
-    });
+    const sendOrchestrate = (token) =>
+      fetch('/api/asi/orchestrate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + token,
+        },
+        body: JSON.stringify({
+          prompt: cleanText,
+          traceId,
+          recentContext: Array.isArray(recentContext) ? recentContext : buildRecentContextForServer(),
+          externalUrl: sessionConfig.apiUrl || '',
+          externalModel: sessionConfig.apiModel || '',
+          externalKey: sessionConfig.apiKey || '',
+        }),
+      });
+    let resp = await sendOrchestrate(idToken);
+    if (resp.status === 401 && isGuestRequest) {
+      // 게스트 토큰 만료·서버 재시작(비밀키 재생성) 등 → 서버에서 1회 재발급 후 재시도
+      try {
+        idToken = await getGuestToken({ forceRefresh: true });
+      } catch (_) {
+        idToken = '';
+      }
+      if (idToken) resp = await sendOrchestrate(idToken);
+    }
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'HTTP ' + resp.status);
     switchTab('agents');
@@ -1829,11 +1867,14 @@ function renderBoldAndLinks(container, text) {
 
 function renderLinksOnly(container, text) {
   if (!text) return;
-  const urlRegex = /(https?:\/\/[^\s<>"'`]+)/g;
-  const parts = text.split(urlRegex);
+  const urlSplitRegex = /(https?:\/\/[^\s<>"'`]+)/g;
+  // 검사용으로는 전역(/g) 플래그가 없는 정규식을 쓴다 — 전역 정규식은 .test() 마다 lastIndex 가
+  // 전진해 같은 문단의 뒤따르는 URL 을 놓치므로, 분리(urlSplitRegex)와 검사(isUrl)를 분리한다.
+  const isUrl = /^https?:\/\/[^\s<>"'`]+$/i;
+  const parts = text.split(urlSplitRegex);
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
-    if (urlRegex.test(part)) {
+    if (isUrl.test(part)) {
       const link = document.createElement('a');
       link.href = part;
       link.target = '_blank';
