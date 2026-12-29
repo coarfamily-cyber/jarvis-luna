@@ -1199,7 +1199,49 @@ function buildLocalMultiAgentReply(cleanText, traceId, reason) {
   };
 }
 
-async function runMultiAgentOrchestrator(cleanText, traceId) {
+// ASI v2.9.6: 직전 대화 맥락을 서버(/api/asi/orchestrate · /api/asi/code-pr)로 전달해
+// "설계도 코딩후 pr해줘" 같은 후속 요청이 앞선 유튜브 링크·설계 내용을 잇게 한다.
+//  - 최근 6개 메시지, 메시지당 최대 1000자, 총 3200자 이내
+//  - 비밀번호·토큰·API 키·Bearer 등 민감 문자열은 전송 전 마스킹한다.
+function maskSecretsForRecentContext(text) {
+  let out = String(text == null ? '' : text);
+  out = out.replace(
+    /((?:api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|token|secret|password|passwd|비밀번호|토큰|시크릿)\s*[:=]\s*)([^\s,;'"]{4,})/gi,
+    '$1[REDACTED]'
+  );
+  out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*/gi, 'Bearer [REDACTED]');
+  out = out.replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, '[REDACTED]');
+  out = out.replace(/AIza[0-9A-Za-z_-]{30,45}/g, '[REDACTED]');
+  out = out.replace(/\bsk-[A-Za-z0-9_-]{20,}/g, '[REDACTED]');
+  return out;
+}
+
+function buildRecentContextForServer(limit = 6, perMessage = 1000, maxTotal = 3200) {
+  const sourceList =
+    typeof persistedMessages !== 'undefined' && Array.isArray(persistedMessages) && persistedMessages.length
+      ? persistedMessages
+      : typeof sessionPreviewMessages !== 'undefined' && Array.isArray(sessionPreviewMessages)
+      ? sessionPreviewMessages
+      : [];
+  const items = [];
+  for (const m of sourceList) {
+    if (!m || m.role === 'system' || typeof m.text !== 'string') continue;
+    const text = maskSecretsForRecentContext(m.text).replace(/\s+/g, ' ').trim().slice(0, perMessage);
+    if (!text) continue;
+    items.push({ role: m.role === 'user' ? 'user' : 'assistant', text });
+  }
+  const recent = items.slice(-limit);
+  const kept = [];
+  let total = 0;
+  for (let i = recent.length - 1; i >= 0; i -= 1) {
+    total += recent[i].text.length;
+    if (kept.length && total > maxTotal) break;
+    kept.unshift(recent[i]);
+  }
+  return kept;
+}
+
+async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
   const user = await ensureSignedIn();
   if (!user) {
     return {
@@ -1220,6 +1262,7 @@ async function runMultiAgentOrchestrator(cleanText, traceId) {
       body: JSON.stringify({
         prompt: cleanText,
         traceId,
+        recentContext: Array.isArray(recentContext) ? recentContext : buildRecentContextForServer(),
         externalUrl: sessionConfig.apiUrl || '',
         externalModel: sessionConfig.apiModel || '',
         externalKey: sessionConfig.apiKey || '',
@@ -1357,7 +1400,7 @@ function classifyAutoMode(cleanText) {
   return resolved.mode;
 }
 
-async function routeMessage(cleanText, traceId, presetAutoMode) {
+async function routeMessage(cleanText, traceId, presetAutoMode, recentContext) {
   const autoRouted = currentMode === 'auto';
   const resolved = autoRouted
     ? { mode: presetAutoMode || classifyAutoMode(cleanText), autoRouted: true }
@@ -1368,7 +1411,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
   if (cleanText.startsWith('/') || effectiveMode === 'rules') {
     reply = await handleRuleCommand(cleanText, traceId);
   } else if (effectiveMode === 'agents') {
-    reply = await runMultiAgentOrchestrator(cleanText, traceId);
+    reply = await runMultiAgentOrchestrator(cleanText, traceId, recentContext);
   } else if (effectiveMode === 'relay') {
     const onlineId = pickOnlineRelayNodeId();
     if (onlineId) {
@@ -1376,7 +1419,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
       reply = await runHomePcRelayTurn(cleanText, traceId);
     } else if (autoRouted) {
       // 자동 라우팅 중 오프라인으로 바뀐 경우 안전하게 멀티 에이전트로 폴백
-      reply = await runMultiAgentOrchestrator(cleanText, traceId);
+      reply = await runMultiAgentOrchestrator(cleanText, traceId, recentContext);
     } else {
       reply = await runHomePcRelayTurn(cleanText, traceId);
     }
@@ -1385,7 +1428,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
     const model = (sessionConfig.localModel || 'qwen2.5:7b').trim();
     if (!url) {
       if (autoRouted) {
-        reply = await runMultiAgentOrchestrator(cleanText, traceId);
+        reply = await runMultiAgentOrchestrator(cleanText, traceId, recentContext);
       } else {
         reply = {
           text: '로컬 LLM 엔드포인트가 비어 있습니다. [설정] 탭에서 Ollama/vLLM URL을 입력해 주세요.',
@@ -1396,7 +1439,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
       }
     } else if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
       if (autoRouted) {
-        const fallback = await runMultiAgentOrchestrator(cleanText, traceId);
+        const fallback = await runMultiAgentOrchestrator(cleanText, traceId, recentContext);
         fallback.text = '[로컬 LLM 연결 불가(HTTPS 혼합 콘텐츠) → 멀티 에이전트 자동 폴백]\n' + fallback.text;
         reply = fallback;
       } else {
@@ -1432,7 +1475,7 @@ async function routeMessage(cleanText, traceId, presetAutoMode) {
         if (autoRouted) {
           // 자동 선택된 로컬 LLM 연결 실패 → 멀티 에이전트로 안전 폴백(다음 자동 메시지에서도 로컬 재선택 방지)
           localLlmActivated = false;
-          const fallback = await runMultiAgentOrchestrator(cleanText, traceId);
+          const fallback = await runMultiAgentOrchestrator(cleanText, traceId, recentContext);
           fallback.text = `[로컬 LLM 연결 실패 → 멀티 에이전트 자동 폴백: ${err.message}]\n` + fallback.text;
           reply = fallback;
         } else {
@@ -1607,7 +1650,12 @@ function buildPrCardEl(card) {
           const resp = await fetch('/api/asi/code-pr', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
-            body: JSON.stringify({ prompt: card.prompt || '', createPr: true, targetRepo: card.targetRepo || '' }),
+            body: JSON.stringify({
+              prompt: card.prompt || '',
+              recentContext: Array.isArray(card.recentContext) ? card.recentContext : [],
+              createPr: true,
+              targetRepo: card.targetRepo || '',
+            }),
           });
           const data = await resp.json().catch(() => null);
           if (!resp.ok || !data || !data.ok) {
@@ -2157,6 +2205,7 @@ async function submitText(raw, forcedMode) {
   }
 
   const traceId = genTraceId();
+  const recentContext = buildRecentContextForServer();
   const sanitized = sanitizeInput(rawStr);
   if (sanitized.flagged) {
     recordShieldLog('chat_input', sanitized.hits);
@@ -2191,9 +2240,9 @@ async function submitText(raw, forcedMode) {
   document.getElementById('asi-live-text').textContent = 'THINKING';
 
   try {
-    const reply = await routeMessage(sanitized.clean, traceId, autoMode || null);
+    const reply = await routeMessage(sanitized.clean, traceId, autoMode || null, recentContext);
     if (reply && reply.prCard) {
-      prCardsByTrace.set(traceId, { ...reply.prCard, prompt: sanitized.clean });
+      prCardsByTrace.set(traceId, { ...reply.prCard, prompt: sanitized.clean, recentContext });
     }
     const guarded = redactSecrets(reply.text);
     if (guarded.redacted > 0) {
