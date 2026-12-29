@@ -3446,9 +3446,11 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
     overwriteGuard: null,
     modelTier: 'strong',
     qualityRetry,
+    branchMemoryCount: 0,
   };
 
   let repairFeedback = null;
+  let branchMemoryCount = 0;
   for (let attempt = 1; attempt <= CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES + 1; attempt += 1) {
     qualityRetry.attempts = attempt;
     const attemptBudgetMs =
@@ -3468,6 +3470,8 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
       totalBudgetMs: attemptBudgetMs,
     });
     base.modelTier = gem.modelTier || base.modelTier;
+    const attemptModel = gem.model || null;
+    const attemptTier = gem.modelTier || 'strong';
     const compatCodePr = gem.llmMode === 'openai-compat';
     if (!gem.ok) {
       const llmProvider = getLlmProvider();
@@ -3568,8 +3572,11 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
 
     let gateBlocked = false;
     let failureReasons = [];
+    // Branch Memory에 남길 실제 실패 단계(가짜 아님 — 이번 제안에서 실제로 걸린 게이트)
+    let attemptStage = 'quality-gate';
     if (!allValid) {
       gateBlocked = true;
+      attemptStage = secretSuspicious ? 'secret-scan' : 'file-validation';
       result.prBlocked = true;
       result.prBlockReason = secretSuspicious
         ? `시크릿 의심 파일 ${flaggedFiles.length}건으로 PR 커밋 거부`
@@ -3581,6 +3588,9 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
       ];
     } else if (quality.blocked) {
       gateBlocked = true;
+      const alwaysTrueCheckFailed = (quality.checks || []).some((c) => c.id === 'always_true_bug' && !c.passed);
+      const syntaxCheckFailed = (quality.checks || []).some((c) => c.id === 'syntax_sanity' && !c.passed);
+      attemptStage = alwaysTrueCheckFailed ? 'always-true' : syntaxCheckFailed ? 'syntax' : 'quality-gate';
       result.prBlocked = true;
       result.prBlockReason = `자동 품질 게이트 차단: ${quality.blockReasons[0] || '품질 검증 실패'}`;
       failureReasons = [...quality.blockReasons];
@@ -3608,12 +3618,29 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
           filesCommitted: prResult.filesCommitted,
           repo: prResult.repo,
         };
-        if (qualityRetry.attempted) qualityRetry.resolved = true;
+        if (qualityRetry.attempted) {
+          qualityRetry.resolved = true;
+          // 실패 경로를 지우지 않고 보존: 1차 반려 → 자가수정 1회 재시도로 해소된 기록
+          recordBranchMemoryEntry({
+            status: 'resolved',
+            stage: 'quality-gate-retry',
+            model: attemptModel,
+            modelTier: attemptTier,
+            reasons: qualityRetry.firstFailureReasons,
+            attempt,
+            repo: repoNorm,
+            resolvedByRetry: true,
+          });
+          branchMemoryCount += 1;
+        }
         result.qualityRetry = qualityRetry;
+        result.branchMemoryCount = branchMemoryCount;
         return result;
       }
       result.prBlocked = Boolean(prResult.blocked);
       result.prBlockReason = prResult.reason || 'PR 생성 실패';
+      attemptStage =
+        prResult.overwriteGuard && prResult.overwriteGuard.passed === false ? 'overwrite-shrink' : 'pr-gate';
       if (prResult.overwriteGuard) {
         result.overwriteGuard = prResult.overwriteGuard;
         if (prResult.overwriteGuard.passed === false) {
@@ -3654,6 +3681,18 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
       attempt <= CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES &&
       remainingTotalMs >= GEMINI_CODE_SELF_REPAIR_MIN_RETRY_BUDGET_MS
     ) {
+      // 재시도 전 1차 실패도 실패 경로로 보존한다(status: failed)
+      recordBranchMemoryEntry({
+        status: 'failed',
+        stage: attemptStage,
+        model: attemptModel,
+        modelTier: attemptTier,
+        reasons: conciseReasons,
+        attempt,
+        repo: repoNorm,
+        resolvedByRetry: false,
+      });
+      branchMemoryCount += 1;
       if (attempt === 1) {
         qualityRetry.attempted = true;
         qualityRetry.firstFailureReasons = conciseReasons;
@@ -3661,9 +3700,22 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
       repairFeedback = failureReasons.length ? failureReasons : [result.prBlockReason || '품질 검증 실패'];
       continue;
     }
+    // 재시도 불가(마지막 시도 또는 예산 소진) → 최종 차단 기록(status: blocked)
+    recordBranchMemoryEntry({
+      status: 'blocked',
+      stage: attemptStage,
+      model: attemptModel,
+      modelTier: attemptTier,
+      reasons: conciseReasons,
+      attempt,
+      repo: repoNorm,
+      resolvedByRetry: false,
+    });
+    branchMemoryCount += 1;
     qualityRetry.finalFailureReasons = conciseReasons;
     result.prBlocked = true;
     result.qualityRetry = qualityRetry;
+    result.branchMemoryCount = branchMemoryCount;
     if (compatCodePr) result.llmMode = 'openai-compat-code-pr-blocked';
     return result;
   }
@@ -3746,6 +3798,223 @@ function formatCodePrAnswer(result) {
   return lines.join('\n').slice(0, 7500);
 }
 
+/* ================= Astra 6.3 HUD Telemetry & Branch Memory (in-memory ring buffers · 0 KRW) ================= */
+// Render 무료(무상태) 서버에서도 동작하도록 디스크·DB 없이 프로세스 메모리만 사용한다.
+// 모든 값은 실제 서버 런타임(요청 처리·코드 게이트 재시도·PR 결과)에서만 기록한다 — 가짜 퍼센트·가짜 거래·가짜 수익 없음.
+const ASTRA_TRACE_RING_MAX = 80;
+const ASTRA_BRANCH_MEMORY_RING_MAX = 50;
+const ASTRA_RECENT_TRACES_RETURN = 12;
+const ASTRA_BRANCH_MEMORY_RETURN = 15;
+const ASTRA_MODEL_KEY_MAX = 24;
+const ASTRA_TELEMETRY_RATE_LIMITS = [{ windowMs: 60 * 1000, max: 90 }];
+const ASTRA_BRANCH_STAGES = [
+  'file-validation',
+  'secret-scan',
+  'always-true',
+  'syntax',
+  'quality-gate',
+  'overwrite-shrink',
+  'pr-gate',
+  'quality-gate-retry',
+];
+const ASTRA_BRANCH_STATUSES = ['failed', 'resolved', 'blocked'];
+
+const ASI_CAPABILITIES = [
+  'multi-agent-orchestration',
+  'stateless-orchestrate-fallback',
+  'three-tier-memory-rag',
+  'moe-lora-experiment-lab',
+  'prompt-injection-shield-v35',
+  'output-secret-leak-guard',
+  'self-critique-confidence-loop',
+  'fnv1a-trace-hash-chain',
+  'hybrid-local-cloud-router',
+  'outbound-relay-7layer-harness',
+  'mobile-approval-gate',
+  'autonomous-goal-planner',
+  'opensky-voice-desktop-bridge',
+  'reusable-workflow-runner',
+  'weight-space-programming-compiler',
+  'defensive-security-verification-harness',
+  'agent-containment-killswitch',
+  'defensive-patch-verify-loop',
+  'blue-team-ai-intrusion-detection',
+  'gemini-free-chat',
+  'gemini-retry-fallback',
+  'youtube-link-analysis',
+  'video-to-code-proposal',
+  'github-auto-pr',
+  'pr-quality-gate',
+  'overwrite-shrink-guard',
+  'repo-state-prompt',
+  'recent-context-handoff',
+  'tests-only-pr-warning',
+  'guest-stateless-chat',
+  'frontier-asi-reasoning',
+  'daily-recursive-self-improvement',
+  'autonomous-link-to-program',
+  'tiered-model-routing',
+  'code-pr-quality-retry',
+  'openai-compat-llm-adapter',
+  'gemini-independent-mode',
+  'astra-telemetry-branch-memory',
+];
+
+function makeAstraBucket() {
+  return { total: 0, ok: 0, failed: 0, prSuccess: 0, prBlocked: 0, latencyMsSum: 0 };
+}
+
+const astraTelemetry = {
+  serverStartedAt: new Date().toISOString(),
+  startedAtMs: Date.now(),
+  traceSeq: 0,
+  branchSeq: 0,
+  traces: [], // newest first — bounded to ASTRA_TRACE_RING_MAX
+  branchMemory: [], // newest first — bounded to ASTRA_BRANCH_MEMORY_RING_MAX
+  totals: makeAstraBucket(),
+  byModel: Object.create(null),
+  byTier: { light: makeAstraBucket(), strong: makeAstraBucket(), none: makeAstraBucket() },
+};
+
+function sanitizeAstraText(raw, max = 140) {
+  const s = String(raw == null ? '' : raw).replace(/[\r\n\t]+/g, ' ');
+  return maskConfiguredSecret(s)
+    .replace(/https?:\/\/\S+/gi, '[url]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+function sanitizeAstraModel(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  return /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/.test(s) ? s : null;
+}
+
+function sanitizeAstraRepo(raw) {
+  const s = String(raw == null ? '' : raw).trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{0,60}\/[a-z0-9._-]{0,80}$/.test(s) ? s : null;
+}
+
+// Branch Memory(실패 경로 보존) — 코드 게이트/구문/시크릿/축소 덮어쓰기 실패와 재시도 해소 이력을 정제해서 링 버퍼에 남긴다.
+function recordBranchMemoryEntry(input = {}) {
+  const status = ASTRA_BRANCH_STATUSES.includes(input.status) ? input.status : 'blocked';
+  const stage = ASTRA_BRANCH_STAGES.includes(input.stage) ? input.stage : 'quality-gate';
+  const reasons = (Array.isArray(input.reasons) ? input.reasons : [input.reasons])
+    .map((r) => sanitizeAstraText(typeof r === 'string' ? r : String(r == null ? '' : r), 140))
+    .filter(Boolean)
+    .slice(0, 3);
+  const attemptNum = Number(input.attempt);
+  const entry = {
+    id: `BM-${++astraTelemetry.branchSeq}`,
+    ts: new Date().toISOString(),
+    status,
+    stage,
+    model: sanitizeAstraModel(input.model),
+    modelTier: input.modelTier === 'light' ? 'light' : input.modelTier === 'strong' ? 'strong' : null,
+    reasons: reasons.length ? reasons : ['사유 정보 없음'],
+    attempt: Number.isFinite(attemptNum) && attemptNum > 0 ? Math.round(attemptNum) : 1,
+    repo: sanitizeAstraRepo(input.repo),
+    resolvedByRetry: Boolean(input.resolvedByRetry),
+  };
+  astraTelemetry.branchMemory.unshift(entry);
+  if (astraTelemetry.branchMemory.length > ASTRA_BRANCH_MEMORY_RING_MAX) {
+    astraTelemetry.branchMemory.length = ASTRA_BRANCH_MEMORY_RING_MAX;
+  }
+  return entry;
+}
+
+function updateAstraBucket(bucket, trace) {
+  bucket.total += 1;
+  if (trace.ok) bucket.ok += 1;
+  else bucket.failed += 1;
+  if (trace.prCreated) bucket.prSuccess += 1;
+  if (trace.prBlocked) bucket.prBlocked += 1;
+  bucket.latencyMsSum += trace.latencyMs;
+}
+
+// 요청 1건당 트레이스 기록 — 프롬프트 원문·토큰·원시 URL은 절대 넣지 않는다.
+function recordAstraTelemetryTrace(input = {}) {
+  const tier = input.modelTier === 'light' ? 'light' : input.modelTier === 'strong' ? 'strong' : 'none';
+  const rawLatency = Number(input.latencyMs);
+  const trace = {
+    id: `TR-${++astraTelemetry.traceSeq}`,
+    traceId: sanitizeAstraText(input.traceId, 40) || null,
+    ts: new Date().toISOString(),
+    path: sanitizeAstraText(input.path, 60) || '/api/asi/orchestrate',
+    llmMode: sanitizeAstraText(input.llmMode, 48) || 'unknown',
+    llmModel: sanitizeAstraModel(input.llmModel),
+    modelTier: tier === 'none' ? null : tier,
+    ok: Boolean(input.ok),
+    latencyMs: Number.isFinite(rawLatency) ? Math.max(0, Math.round(rawLatency)) : 0,
+    skillsUsed: (Array.isArray(input.skillsUsed) ? input.skillsUsed : [])
+      .map((s) => sanitizeAstraText(s, 40))
+      .filter(Boolean)
+      .slice(0, 10),
+    agents: ['router', 'analyst', 'coder', 'gate'],
+    branchMemoryCount: Number.isFinite(Number(input.branchMemoryCount))
+      ? Math.max(0, Math.round(Number(input.branchMemoryCount)))
+      : 0,
+    prCreated: Boolean(input.prCreated),
+    prBlocked: Boolean(!input.prCreated && input.prBlocked),
+  };
+  astraTelemetry.traces.unshift(trace);
+  if (astraTelemetry.traces.length > ASTRA_TRACE_RING_MAX) astraTelemetry.traces.length = ASTRA_TRACE_RING_MAX;
+
+  updateAstraBucket(astraTelemetry.totals, trace);
+  updateAstraBucket(astraTelemetry.byTier[tier], trace);
+  const modelKey = trace.llmModel || 'template-fallback';
+  if (!astraTelemetry.byModel[modelKey]) {
+    // 비정상적으로 많은 모델명이 들어와도 메모리가 무한정 늘지 않게 상한을 둔다(초과분은 totals에만 반영).
+    if (Object.keys(astraTelemetry.byModel).length < ASTRA_MODEL_KEY_MAX) {
+      astraTelemetry.byModel[modelKey] = makeAstraBucket();
+    }
+  }
+  if (astraTelemetry.byModel[modelKey]) updateAstraBucket(astraTelemetry.byModel[modelKey], trace);
+  return trace;
+}
+
+function astraBucketSummary(bucket) {
+  const b = bucket || makeAstraBucket();
+  return {
+    total: b.total,
+    ok: b.ok,
+    failed: b.failed,
+    prSuccess: b.prSuccess,
+    prBlocked: b.prBlocked,
+    avgLatencyMs: b.total > 0 ? Math.round(b.latencyMsSum / b.total) : 0,
+  };
+}
+
+function buildAstraTelemetrySnapshot() {
+  const llmProvider = getLlmProvider();
+  const healthLlm = resolveHealthLlmFields();
+  const byModel = {};
+  for (const key of Object.keys(astraTelemetry.byModel)) {
+    byModel[key] = astraBucketSummary(astraTelemetry.byModel[key]);
+  }
+  return {
+    ok: true,
+    serverStartedAt: astraTelemetry.serverStartedAt,
+    llmProvider,
+    llmMode: healthLlm.llmMode,
+    llmModel: healthLlm.llmModel,
+    llmStrongModel: healthLlm.llmStrongModel,
+    geminiDisabled: llmProvider === 'openai-compat',
+    uptimeSec: Math.max(0, Math.floor((Date.now() - astraTelemetry.startedAtMs) / 1000)),
+    totals: astraBucketSummary(astraTelemetry.totals),
+    byModel,
+    byTier: {
+      light: astraBucketSummary(astraTelemetry.byTier.light),
+      strong: astraBucketSummary(astraTelemetry.byTier.strong),
+      none: astraBucketSummary(astraTelemetry.byTier.none),
+    },
+    recentTraces: astraTelemetry.traces.slice(0, ASTRA_RECENT_TRACES_RETURN),
+    branchMemory: astraTelemetry.branchMemory.slice(0, ASTRA_BRANCH_MEMORY_RETURN),
+    branchMemoryRecorded: astraTelemetry.branchSeq,
+    capabilitiesCount: ASI_CAPABILITIES.length,
+  };
+}
+
 /* ================= Public Endpoints ================= */
 // /api/health용 안전 메타데이터 — 원시 LLM_BASE_URL·LLM_API_KEY 값은 절대 내보내지 않는다.
 function resolveHealthLlmFields() {
@@ -3801,46 +4070,29 @@ app.get('/api/health', (_req, res) => {
     llmOpenAiStrongModel: compatCfg.strongModel || null,
     geminiDisabled: llmProvider === 'openai-compat',
     githubPrReady: hasGitHubToken(),
-    capabilities: [
-      'multi-agent-orchestration',
-      'stateless-orchestrate-fallback',
-      'three-tier-memory-rag',
-      'moe-lora-experiment-lab',
-      'prompt-injection-shield-v35',
-      'output-secret-leak-guard',
-      'self-critique-confidence-loop',
-      'fnv1a-trace-hash-chain',
-      'hybrid-local-cloud-router',
-      'outbound-relay-7layer-harness',
-      'mobile-approval-gate',
-      'autonomous-goal-planner',
-      'opensky-voice-desktop-bridge',
-      'reusable-workflow-runner',
-      'weight-space-programming-compiler',
-      'defensive-security-verification-harness',
-      'agent-containment-killswitch',
-      'defensive-patch-verify-loop',
-      'blue-team-ai-intrusion-detection',
-      'gemini-free-chat',
-      'gemini-retry-fallback',
-      'youtube-link-analysis',
-      'video-to-code-proposal',
-      'github-auto-pr',
-      'pr-quality-gate',
-      'overwrite-shrink-guard',
-      'repo-state-prompt',
-      'recent-context-handoff',
-      'tests-only-pr-warning',
-      'guest-stateless-chat',
-      'frontier-asi-reasoning',
-      'daily-recursive-self-improvement',
-      'autonomous-link-to-program',
-      'tiered-model-routing',
-      'code-pr-quality-retry',
-      'openai-compat-llm-adapter',
-      'gemini-independent-mode',
-    ],
+    capabilities: ASI_CAPABILITIES,
   });
+});
+
+// 읽기 전용 — 대시보드가 가볍게 폴링해도 되는 정제된 집계만 반환한다(비밀값·원시 프롬프트·원시 URL·토큰 없음).
+const astraTelemetryRateBuckets = new Map();
+app.get('/api/asi/telemetry', (req, res) => {
+  const nowMs = Date.now();
+  const ipKey = 'ip:' + getClientIpForRateLimit(req);
+  const limitCheck = checkGuestRateLimit(astraTelemetryRateBuckets, ipKey, ASTRA_TELEMETRY_RATE_LIMITS, nowMs);
+  if (!limitCheck.allowed) {
+    const retryAfterSec = Math.max(1, Math.ceil(limitCheck.retryAfterMs / 1000));
+    res.set('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      ok: false,
+      code: 'telemetry_rate_limited',
+      error: `텔레메트리 조회가 너무 잦습니다. 약 ${retryAfterSec}초 후 다시 시도해 주세요.`,
+      retryAfterSec,
+    });
+  }
+  recordGuestRateLimit(astraTelemetryRateBuckets, ipKey, nowMs);
+  res.set('Cache-Control', 'no-store');
+  return res.json(buildAstraTelemetrySnapshot());
 });
 
 app.get('/api/firebase-config', (_req, res) => {
@@ -4616,6 +4868,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
     let prFiles = [];
     let codeSaveAvailable = false;
     let codeSaveReason = '';
+    let branchMemoryCountThisRequest = 0;
 
     // 유튜브 링크가 있으면 화이트리스트 호스트·11자 videoId 검증 후에만 고정 URL로 컨텍스트를 수집한다.
     // 현재 메시지에 URL이 없어도 직전 대화(recentContext)의 가장 최근 유튜브 URL을 자동 재사용한다(2026-12-29 PR #24 보완).
@@ -4738,6 +4991,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
               createPr: true,
             });
             finalAnswer = formatCodePrAnswer(flow);
+            branchMemoryCountThisRequest = Number(flow.branchMemoryCount || 0);
             llmMode = flow.llmMode === 'gemini' ? 'gemini-code-pr' : flow.llmMode || (llmProvider === 'openai-compat' ? 'template-fallback' : 'gemini-error-fallback');
             llmModel = flow.llmModel || null;
             llmModelTier = flow.modelTier || 'strong';
@@ -5030,6 +5284,43 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
         console.error('Orchestrate Firestore save skipped:', err && err.message ? err.message : err);
       }
     }
+    // Astra 6.3 HUD 실시간 텔레메트리 — 이번 요청에서 실제로 실행된 스킬·모델·지연만 기록한다(프롬프트 원문 없음).
+    const astraSkillsUsed = ['prompt-injection-shield'];
+    if (youtubeContext) astraSkillsUsed.push('youtube-context');
+    if (recentContext.length) astraSkillsUsed.push('recent-context');
+    if (storageOk) astraSkillsUsed.push('rag-memory');
+    astraSkillsUsed.push('moe-router');
+    if (usedExternalLlm) astraSkillsUsed.push('external-llm');
+    if (llmMode === 'gemini') astraSkillsUsed.push('gemini-free-chat');
+    else if (llmMode === 'openai-compat') astraSkillsUsed.push('openai-compat-chat');
+    else if (
+      llmMode === 'gemini-code-pr' ||
+      llmMode === 'gemini-code-pr-blocked' ||
+      llmMode === 'openai-compat-code-pr' ||
+      llmMode === 'openai-compat-code-pr-blocked'
+    ) {
+      astraSkillsUsed.push('code-proposal');
+      astraSkillsUsed.push('pr-quality-gate');
+      if (codePrMeta && codePrMeta.prCreated) astraSkillsUsed.push('github-pr');
+    } else if (llmMode === 'template-fallback' || /-error-fallback$/i.test(String(llmMode || ''))) {
+      astraSkillsUsed.push('template-bridge');
+    }
+    if (codePrMeta && codePrMeta.qualityRetry && codePrMeta.qualityRetry.attempted) astraSkillsUsed.push('quality-gate-retry');
+    astraSkillsUsed.push('critic-gate');
+    recordAstraTelemetryTrace({
+      traceId,
+      path: '/api/asi/orchestrate',
+      llmMode,
+      llmModel: llmModel || null,
+      modelTier: llmModelTier || null,
+      // ok = 응답 정상 반환(모델 오류 폴백·서버 예외는 failed). PR 차단은 prBlocked로 따로 집계한다.
+      ok: Boolean(finalAnswer) && !/-error-fallback$/i.test(String(llmMode || '')),
+      latencyMs: Date.now() - startedAt,
+      skillsUsed: astraSkillsUsed,
+      branchMemoryCount: branchMemoryCountThisRequest,
+      prCreated: Boolean(codePrMeta && codePrMeta.prCreated),
+      prBlocked: prBlockedNow,
+    });
     return res.json({
       ok: true,
       id: ref ? ref.id : null,
@@ -5042,6 +5333,17 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
     });
   } catch (err) {
     console.error('Orchestrate error:', err);
+    recordAstraTelemetryTrace({
+      traceId: null,
+      path: '/api/asi/orchestrate',
+      llmMode: 'error',
+      llmModel: null,
+      modelTier: null,
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      skillsUsed: ['prompt-injection-shield'],
+      branchMemoryCount: 0,
+    });
     return res.status(500).json({ error: '멀티 에이전트 오케스트레이션 처리 중 오류가 발생했습니다.' });
   }
 });
@@ -5051,6 +5353,7 @@ app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
   if (req.user && req.user.isGuest) {
     return res.status(403).json({ ok: false, error: 'GitHub PR 자동 생성은 Google 로그인이 완료된 계정에서만 실행 가능합니다.' });
   }
+  const codePrStartedAt = Date.now();
   try {
     const body = req.body || {};
     const promptRaw = typeof body.prompt === 'string' ? body.prompt : '';
@@ -5134,6 +5437,26 @@ app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
       allowedFiles,
       createPr: body.createPr === true,
     });
+    const codePrSkills = ['prompt-injection-shield', 'moe-router'];
+    if (youtubeContext) codePrSkills.push('youtube-context');
+    if (recentContext.length) codePrSkills.push('recent-context');
+    codePrSkills.push('code-proposal', 'pr-quality-gate');
+    if (result.prCreated) codePrSkills.push('github-pr');
+    if (result.qualityRetry && result.qualityRetry.attempted) codePrSkills.push('quality-gate-retry');
+    codePrSkills.push('critic-gate');
+    recordAstraTelemetryTrace({
+      traceId: genId('JL'),
+      path: '/api/asi/code-pr',
+      llmMode: result.llmMode || 'unknown',
+      llmModel: result.llmModel || null,
+      modelTier: result.modelTier || null,
+      ok: Boolean(result.proposal),
+      latencyMs: Date.now() - codePrStartedAt,
+      skillsUsed: codePrSkills,
+      branchMemoryCount: Number(result.branchMemoryCount || 0),
+      prCreated: Boolean(result.prCreated),
+      prBlocked: Boolean(result.prBlocked),
+    });
     return res.json({
       ...result,
       shieldHits: shield.hits,
@@ -5141,6 +5464,17 @@ app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error('Code PR error:', err && err.message ? err.message : err);
+    recordAstraTelemetryTrace({
+      traceId: null,
+      path: '/api/asi/code-pr',
+      llmMode: 'error',
+      llmModel: null,
+      modelTier: null,
+      ok: false,
+      latencyMs: Date.now() - codePrStartedAt,
+      skillsUsed: ['prompt-injection-shield', 'moe-router', 'code-proposal'],
+      branchMemoryCount: 0,
+    });
     return res.status(500).json({
       ok: false,
       prCreated: false,
@@ -5329,4 +5663,8 @@ module.exports = {
   verifyGuestToken,
   parseGuestToken,
   issueGuestToken,
+  recordBranchMemoryEntry,
+  recordAstraTelemetryTrace,
+  buildAstraTelemetrySnapshot,
+  astraTelemetry,
 };

@@ -2700,6 +2700,7 @@ async function submitText(raw, forcedMode) {
   } finally {
     sendBtn.disabled = false;
     document.getElementById('asi-live-text').textContent = currentUser ? 'SYNCED' : 'READY';
+    refreshAstraTelemetry();
   }
 }
 
@@ -3073,3 +3074,1264 @@ document.addEventListener('keydown', (e) => {
 updateModeButtons();
 renderAll();
 
+/* ================= Astra 6.3 Full-Screen Command Center (실데이터 전용 · /api/health + /api/asi/telemetry) ================= */
+// 모든 수치·바·트레이스·브랜치 메모리는 서버 런타임에서 온 실데이터만 사용한다. 값이 0이면 0과 빈 상태를 그대로 보여준다.
+// 첫 화면은 풀스크린 관제 대시보드(기본)이고, 우측 상단 탭(🎛️ 대시보드 / 💬 채팅)으로 기존 채팅 워크스페이스와 매끄럽게 오간다.
+const astraHudState = {
+  telemetry: null,
+  health: null,
+  loading: false,
+  lastError: '',
+  orbs: [],
+  vortex: null,
+  radar: null,
+};
+const astraView = { current: null };
+
+function astraFmtClock(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function astraFmtUptime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}시간 ${m}분`;
+  if (m > 0) return `${m}분 ${r}초`;
+  return `${r}초`;
+}
+
+function astraHexToRgba(hex, alpha) {
+  const h = String(hex || '#ffffff').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const a = Math.max(0, Math.min(1, Number(alpha) || 0));
+  return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+}
+
+// 0 KRW 순수 HTML5 Canvas 3D 입자 신경망 오브 — 외부 라이브러리·유료 API 없음. prefers-reduced-motion 존중.
+function mountAstraOrb(canvas, opts = {}) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const particles = Math.max(16, Math.min(120, Number(opts.particles) || 56));
+  const edgesPerPoint = Math.max(1, Math.min(3, Number(opts.edgesPerPoint) || 2));
+  const speed = Number.isFinite(Number(opts.speed)) ? Number(opts.speed) : 0.22;
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const palette = ['#8b7cf6', '#3ef0b4', '#4fe3ff'];
+  const points = [];
+  for (let i = 0; i < particles; i += 1) {
+    const y = 1 - (i / (particles - 1)) * 2;
+    const rad = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = i * 2.399963229728653;
+    points.push({
+      x: Math.cos(theta) * rad,
+      y,
+      z: Math.sin(theta) * rad,
+      color: palette[i % palette.length],
+      size: 0.7 + (((i * 37) % 10) / 10) * 0.9,
+      phase: (i * 1.7) % 6.283185307179586,
+    });
+  }
+  const edgeKeys = new Set();
+  const edges = [];
+  for (let i = 0; i < points.length; i += 1) {
+    const near = [];
+    for (let j = 0; j < points.length; j += 1) {
+      if (i === j) continue;
+      const dx = points[i].x - points[j].x;
+      const dy = points[i].y - points[j].y;
+      const dz = points[i].z - points[j].z;
+      near.push({ j, d: dx * dx + dy * dy + dz * dz });
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (let k = 0; k < edgesPerPoint && k < near.length; k += 1) {
+      const a = Math.min(i, near[k].j);
+      const b = Math.max(i, near[k].j);
+      const key = a + ':' + b;
+      if (edgeKeys.has(key)) continue;
+      edgeKeys.add(key);
+      edges.push([a, b]);
+    }
+  }
+
+  let cssSize = 0;
+  let w = 0;
+  let angle = 0.6;
+  let lastDrawTs = 0;
+  let rafId = 0;
+  let active = false;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const next = Math.max(20, Math.round(rect.width || canvas.clientWidth || 72));
+    if (next === cssSize && w > 0) return;
+    cssSize = next;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = Math.round(cssSize * dpr);
+    canvas.width = w;
+    canvas.height = w;
+  }
+
+  function draw() {
+    if (!w) resize();
+    if (!w) return;
+    ctx.clearRect(0, 0, w, w);
+    const cx = w / 2;
+    const cy = w / 2;
+    const R = w * 0.35;
+    const rotY = angle;
+    const rotX = 0.42 + Math.sin(angle * 0.6) * 0.12;
+    const cosY = Math.cos(rotY);
+    const sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX);
+    const sinX = Math.sin(rotX);
+    const proj = new Array(points.length);
+    for (let i = 0; i < points.length; i += 1) {
+      const p = points[i];
+      const px = p.x * cosY + p.z * sinY;
+      const pz0 = -p.x * sinY + p.z * cosY;
+      const py = p.y * cosX - pz0 * sinX;
+      const pz = p.y * sinX + pz0 * cosX;
+      const persp = 1.9 / (2.45 - pz * 0.85);
+      proj[i] = {
+        x: cx + px * R * persp,
+        y: cy + py * R * persp,
+        z: pz,
+        persp,
+        twinkle: 0.7 + 0.3 * Math.sin(angle * 2.2 + p.phase),
+        color: p.color,
+        size: p.size,
+      };
+    }
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.3);
+    glow.addColorStop(0, 'rgba(139,124,246,0.26)');
+    glow.addColorStop(0.55, 'rgba(62,240,180,0.06)');
+    glow.addColorStop(1, 'rgba(6,7,13,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = Math.max(0.6, w * 0.006);
+    for (let e = 0; e < edges.length; e += 1) {
+      const A = proj[edges[e][0]];
+      const B = proj[edges[e][1]];
+      const depth = Math.min(A.persp, B.persp);
+      const alpha = Math.max(0, Math.min(0.55, (depth - 0.66) * 1.1));
+      if (alpha <= 0.03) continue;
+      ctx.strokeStyle = astraHexToRgba(A.color, alpha);
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+    }
+    for (let i = 0; i < proj.length; i += 1) {
+      const P = proj[i];
+      const r = Math.max(0.8, P.size * P.persp * w * 0.013);
+      const alpha = Math.max(0.25, Math.min(1, (P.z + 1.25) * 0.42)) * P.twinkle;
+      ctx.fillStyle = astraHexToRgba(P.color, alpha);
+      ctx.beginPath();
+      ctx.arc(P.x, P.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function frame(ts) {
+    rafId = 0;
+    if (!active || document.hidden) return;
+    if (!lastDrawTs) lastDrawTs = ts;
+    if (ts - lastDrawTs >= 33) {
+      angle += ((ts - lastDrawTs) / 1000) * speed;
+      lastDrawTs = ts;
+      draw();
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (reduceMotion) {
+      draw();
+      return;
+    }
+    if (!rafId && active && !document.hidden) rafId = requestAnimationFrame(frame);
+  }
+
+  function setActive(next) {
+    active = Boolean(next);
+    if (active) {
+      resize();
+      draw();
+      start();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastDrawTs = 0;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && active) start();
+  });
+
+  return {
+    setActive,
+    refreshSize() {
+      resize();
+      if (active) draw();
+    },
+  };
+}
+
+// 히어로 중앙 3D 입자 꽃 / 신경 소용돌이 — 0 KRW 순수 Canvas 2D, 영상 모션그래픽처럼 계속 살아 움직인다.
+// - 'destination-out' 저알파 페이드로 이전 프레임 궤적(trails)을 남기고, 'lighter'(가산)로 겹쳐 빛나게 그린다.
+// - 바람개비 회전 + 호흡(팽창/수축) + 실꽃잎(filament) 유영 + 안팎으로 흐르는 입자 + 맥동 코어 + 에너지 펄스 링.
+// - prefers-reduced-motion: reduce → 정지 프레임 1장만. document.hidden → rAF 정지(배터리 보호).
+function mountAstraVortex(canvas) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const TAU = Math.PI * 2;
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // 팔레트: 딥 인디고 → 일렉트릭 바이올렛 → 시안 → 민트 → 라일락
+  const PALETTE = [
+    [91, 75, 255],
+    [139, 124, 246],
+    [79, 227, 255],
+    [62, 240, 180],
+    [196, 168, 255],
+  ];
+  const ALPHA_LUT = PALETTE.map((c) => {
+    const row = [];
+    for (let i = 0; i < 16; i += 1) row.push(`rgba(${c[0]},${c[1]},${c[2]},${(i / 15).toFixed(3)})`);
+    return row;
+  });
+
+  let cssW = 0;
+  let cssH = 0;
+  let dpr = 1;
+  let R0 = 0;
+  let stretchX = 1;
+  let filaments = [];
+  let particles = [];
+  let sparks = [];
+  let dust = [];
+  let T = 0.8;
+  let frames = 0;
+  let rafId = 0;
+  let active = false;
+  let lastTs = 0;
+  let lastAmbientT = 0;
+  const pulses = [];
+  let fpsWindowStart = 0;
+  let fpsWindowFrames = 0;
+
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function buildScene() {
+    const compact = window.innerWidth <= 900;
+    const rnd = makeRng(20261229);
+    const F = compact ? 46 : 84;
+    const perF = compact ? 8 : 13;
+    filaments = [];
+    particles = [];
+    sparks = [];
+    dust = [];
+    for (let i = 0; i < F; i += 1) {
+      const base = (i / F) * TAU + (rnd() - 0.5) * (TAU / F) * 1.35;
+      const len = 0.62 + rnd() * 0.38;
+      const curl = (rnd() < 0.86 ? 1 : -1) * (0.55 + rnd() * 0.75);
+      const wobble = 0.05 + rnd() * 0.08;
+      const wPhase = rnd() * TAU;
+      const wSpeed = 0.55 + rnd() * 0.7;
+      const colorIdx = [1, 1, 1, 2, 2, 3, 0, 4][Math.floor(rnd() * 8)];
+      const alpha = 0.16 + rnd() * 0.2;
+      const width = 0.55 + rnd() * 0.75;
+      const bloom = rnd() * TAU;
+      filaments.push({ base, len, curl, wobble, wPhase, wSpeed, colorIdx, alpha, width, bloom });
+      for (let k = 0; k < perF; k += 1) {
+        particles.push({
+          fi: i,
+          uBase: 0.05 + rnd() * 0.93,
+          uAmp: 0.04 + rnd() * 0.14,
+          uSpeed: TAU * (0.05 + rnd() * 0.16),
+          uPhase: rnd() * TAU,
+          dAng: (rnd() - 0.5) * 0.55,
+          dCurl: 0.55 + rnd() * 0.55,
+          dRad: 0.8 + rnd() * 0.42,
+          twSpeed: 0.8 + rnd() * 2.4,
+          twPhase: rnd() * TAU,
+          size: 0.6 + rnd() * 1.5,
+          colorIdx: rnd() < 0.72 ? colorIdx : [1, 2, 2, 3, 4][Math.floor(rnd() * 5)],
+          glow: rnd() < 0.26,
+        });
+      }
+    }
+    const SN = compact ? 14 : 26;
+    for (let i = 0; i < SN; i += 1) {
+      sparks.push({
+        fi: Math.floor(rnd() * F),
+        u0: rnd(),
+        speed: 0.1 + rnd() * 0.16,
+        colorIdx: [3, 2, 4, 1][Math.floor(rnd() * 4)],
+        size: 1.1 + rnd() * 1.5,
+      });
+    }
+    const DN = compact ? 34 : 70;
+    for (let i = 0; i < DN; i += 1) {
+      dust.push({
+        ang: rnd() * TAU,
+        rad: 0.35 + rnd() * 0.8,
+        size: 0.5 + rnd() * 0.9,
+        tw: 0.4 + rnd() * 1.4,
+        ph: rnd() * TAU,
+        c: [1, 2, 3, 4][Math.floor(rnd() * 4)],
+      });
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.round(rect.width || 0);
+    const h = Math.round(rect.height || 0);
+    if (w < 2 || h < 2) return;
+    const nd = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === cssW && h === cssH && nd === dpr) return;
+    cssW = w;
+    cssH = h;
+    dpr = nd;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R0 = Math.min(h * 0.5, w * 0.5);
+    stretchX = Math.max(1, Math.min(2.05, (w * 0.46) / Math.max(1, R0)));
+    buildScene();
+    draw();
+  }
+
+  function draw() {
+    if (!cssW) resize();
+    if (!cssW) return;
+    const cx = cssW / 2;
+    const cy = cssH / 2;
+
+    // 1) 잔상 페이드 — 이전 프레임을 투명하게 깎아 궤적(trails)을 남긴다 (뒤의 CSS 네뷸라가 그대로 비쳐 보임)
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.globalCompositeOperation = 'lighter';
+
+    const breathe = 1 + 0.055 * Math.sin(T * 0.85) + 0.028 * Math.sin(T * 1.63 + 1.2);
+    const tilt = 0.46 + 0.12 * Math.sin(T * 0.42);
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+    const rot = T * 0.2;
+    const baseSize = Math.max(0.75, Math.min(1.5, R0 / 150));
+
+    // 2) 먼지(별) — 느린 회전 + 반짝임으로 깊이감
+    for (let i = 0; i < dust.length; i += 1) {
+      const d = dust[i];
+      const a = d.ang + rot * 0.35;
+      const rr = d.rad * R0 * 1.02 * breathe;
+      const x = cx + Math.cos(a) * rr * stretchX;
+      const y = cy + Math.sin(a) * rr * cosT;
+      const tw = 0.3 + 0.3 * Math.sin(T * d.tw + d.ph);
+      if (tw <= 0.03) continue;
+      ctx.fillStyle = ALPHA_LUT[d.c][Math.max(0, Math.min(15, Math.round(tw * 15)))];
+      ctx.fillRect(x, y, d.size, d.size);
+    }
+
+    // 3) 실꽃잎(filament) — 바깥으로 말려 나가는 곡선 다발. 색별 Path2D로 묶어 10번의 stroke로 그린다.
+    const SEG = 16;
+    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    for (let i = 0; i < filaments.length; i += 1) {
+      const f = filaments[i];
+      const path = paths[f.colorIdx];
+      for (let s = 0; s <= SEG; s += 1) {
+        const u = s / SEG;
+        const rn = (0.085 + 0.915 * u) * f.len;
+        const r = rn * R0 * 1.06 * breathe;
+        const swirl =
+          f.curl * Math.pow(u, 1.28) +
+          f.wobble * Math.sin(u * 4.6 + T * f.wSpeed + f.wPhase) +
+          0.3 * Math.sin(T * 0.3 + f.wPhase) * u;
+        const ang = f.base + rot + swirl + f.bloom * 0.04;
+        const x0 = Math.cos(ang) * r * stretchX;
+        const y0 = Math.sin(ang) * r;
+        const z1 = y0 * sinT;
+        const persp = 1 / (1 - z1 / (R0 * 3.4));
+        const px = cx + x0 * persp;
+        const py = cy + y0 * cosT * persp;
+        if (s === 0) path.moveTo(px, py);
+        else path.lineTo(px, py);
+      }
+    }
+    for (let c = 0; c < 5; c += 1) {
+      ctx.strokeStyle = ALPHA_LUT[c][1];
+      ctx.lineWidth = 3.0;
+      ctx.stroke(paths[c]);
+      ctx.strokeStyle = ALPHA_LUT[c][5];
+      ctx.lineWidth = 0.9;
+      ctx.stroke(paths[c]);
+    }
+
+    // 4) 입자 꽃잎 — 각 실꽃잎 주변을 안팎으로 흐르며 반짝이는 수백 개의 빛점
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i];
+      const f = filaments[p.fi];
+      const u = p.uBase + p.uAmp * Math.sin(T * p.uSpeed + p.uPhase);
+      if (u <= 0.01 || u >= 1.02) continue;
+      const uu = Math.max(0, Math.min(1, u));
+      const rn = (0.07 + 0.93 * uu) * f.len * p.dRad;
+      const r = rn * R0 * 1.06 * breathe;
+      const swirl =
+        f.curl * p.dCurl * Math.pow(uu, 1.28) +
+        f.wobble * Math.sin(uu * 4.6 + T * f.wSpeed + f.wPhase) +
+        0.3 * Math.sin(T * 0.3 + f.wPhase) * uu;
+      const ang = f.base + rot + swirl + p.dAng;
+      const x0 = Math.cos(ang) * r * stretchX;
+      const y0 = Math.sin(ang) * r;
+      const z1 = y0 * sinT;
+      const persp = 1 / (1 - z1 / (R0 * 3.4));
+      const px = cx + x0 * persp;
+      const py = cy + y0 * cosT * persp;
+      const twinkle = 0.55 + 0.45 * Math.sin(T * p.twSpeed + p.twPhase);
+      const depthFade = 0.5 + 0.5 / (1 + Math.exp(-z1 / (R0 * 0.35)));
+      const a = twinkle * depthFade * (0.5 + 0.32 * Math.min(1, rn * 1.4));
+      const lvl = Math.max(0, Math.min(15, Math.round(a * 15)));
+      if (lvl <= 0) continue;
+      const sz = p.size * baseSize * persp;
+      ctx.fillStyle = ALPHA_LUT[p.colorIdx][lvl];
+      if (p.glow) {
+        ctx.beginPath();
+        ctx.arc(px, py, sz * 2.2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = ALPHA_LUT[p.colorIdx][Math.min(15, lvl + 4)];
+        ctx.fillRect(px - sz * 0.6, py - sz * 0.6, sz * 1.2, sz * 1.2);
+      } else {
+        ctx.fillRect(px - sz * 0.6, py - sz * 0.6, sz * 1.2, sz * 1.2);
+      }
+    }
+
+    // 5) 혜성 불꽃(spark) — 소용돌이를 따라 빠르게 흐르며 잔상 꼬리를 남긴다
+    for (let i = 0; i < sparks.length; i += 1) {
+      const sp = sparks[i];
+      const f = filaments[sp.fi];
+      const u = (sp.u0 + T * sp.speed) % 1;
+      const edge = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.14);
+      if (edge <= 0.02) continue;
+      const rn = (0.085 + 0.915 * u) * f.len;
+      const r = rn * R0 * 1.06 * breathe;
+      const swirl =
+        f.curl * Math.pow(u, 1.28) +
+        f.wobble * Math.sin(u * 4.6 + T * f.wSpeed + f.wPhase) +
+        0.3 * Math.sin(T * 0.3 + f.wPhase) * u;
+      const ang = f.base + rot + swirl;
+      const x0 = Math.cos(ang) * r * stretchX;
+      const y0 = Math.sin(ang) * r;
+      const z1 = y0 * sinT;
+      const persp = 1 / (1 - z1 / (R0 * 3.4));
+      const px = cx + x0 * persp;
+      const py = cy + y0 * cosT * persp;
+      const lvl = Math.max(0, Math.min(15, Math.round(edge * 0.95 * 15)));
+      ctx.fillStyle = ALPHA_LUT[sp.colorIdx][lvl];
+      ctx.beginPath();
+      ctx.arc(px, py, sp.size * baseSize * persp, 0, TAU);
+      ctx.fill();
+    }
+
+    // 6) 백열 코어 — 완만하게 맥동하는 바이올렛 중심광
+    const corePulse = 1 + 0.1 * Math.sin(T * 2.05) + 0.05 * Math.sin(T * 3.6 + 0.9);
+    const coreR = Math.max(18, R0 * 0.46 * corePulse);
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+    grad.addColorStop(0, 'rgba(235,228,255,0.40)');
+    grad.addColorStop(0.16, 'rgba(160,140,255,0.22)');
+    grad.addColorStop(0.46, 'rgba(102,80,255,0.10)');
+    grad.addColorStop(1, 'rgba(60,40,200,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, coreR * Math.min(stretchX, 1.5), coreR * 0.86, 0, 0, TAU);
+    ctx.fill();
+
+    // 7) 에너지 펄스 링 — 실제 트레이스 완료 시(강) / 주기적 앰비언트 하트비트(약)
+    for (let i = pulses.length - 1; i >= 0; i -= 1) {
+      const pl = pulses[i];
+      const age = (T - pl.t0) / pl.dur;
+      if (age < 0 || age >= 1) {
+        pulses.splice(i, 1);
+        continue;
+      }
+      const rad = R0 * (0.12 + 1.25 * Math.pow(age, 0.78)) * breathe;
+      const a = Math.pow(1 - age, 2.1) * 0.55 * pl.k;
+      const lvl = Math.max(0, Math.min(15, Math.round(a * 15)));
+      if (lvl <= 0) continue;
+      ctx.strokeStyle = ALPHA_LUT[pl.c][lvl];
+      ctx.lineWidth = 1.4 + (1 - age) * 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rad * Math.min(stretchX, 1.6), rad * cosT, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(ts) {
+    rafId = 0;
+    if (!active || document.hidden) return;
+    if (!lastTs) lastTs = ts;
+    const dtMs = Math.min(80, Math.max(0, ts - lastTs));
+    if (dtMs >= 16) {
+      lastTs = ts;
+      T += dtMs / 1000;
+      frames += 1;
+      fpsWindowFrames += 1;
+      if (!fpsWindowStart) fpsWindowStart = ts;
+      if (ts - fpsWindowStart > 1000) {
+        const fps = Math.round((fpsWindowFrames * 1000) / (ts - fpsWindowStart));
+        fpsWindowStart = ts;
+        fpsWindowFrames = 0;
+        window.__astraVortexStats = { frames, fps, t: Number(T.toFixed(2)), active, dpr, width: cssW, height: cssH };
+      }
+      if (T - lastAmbientT >= 3.2) {
+        lastAmbientT = T;
+        pulses.push({ t0: T, dur: 2.5, k: 0.5, c: Math.floor(T / 3.2) % 2 === 0 ? 2 : 3 });
+      }
+      draw();
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (reduceMotion) {
+      draw();
+      return;
+    }
+    if (!rafId && active && !document.hidden) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function setActive(next) {
+    active = Boolean(next);
+    if (active) {
+      resize();
+      start();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && active) {
+      lastTs = 0;
+      start();
+    } else if (document.hidden && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
+
+  return {
+    setActive,
+    refreshSize() {
+      resize();
+      if (reduceMotion && active) draw();
+    },
+    pulse(count) {
+      const n = Math.max(1, Math.min(3, Math.round(Number(count) || 1)));
+      pulses.push({ t0: T, dur: 1.7, k: 1, c: n > 1 ? 2 : 3 });
+    },
+  };
+}
+
+// SCANNER 레이더 — 실제 활성 노드(에이전트 수·모델 수·capabilities 수)만 블립으로 표시. 가짜 신호 없음.
+function mountAstraRadar(canvas) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const TAU = Math.PI * 2;
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let size = 0;
+  let dpr = 1;
+  let rafId = 0;
+  let active = false;
+  let lastTs = 0;
+  let T = 0;
+  let data = { online: false, agents: 0, models: 0, capabilities: 0 };
+  let blips = [];
+
+  function rebuildBlips() {
+    blips = [];
+    const agentAngles = [-0.55, 0.85, 2.25, 3.75];
+    for (let i = 0; i < 4; i += 1) {
+      const live = i < data.agents;
+      blips.push({ ang: agentAngles[i], rad: 0.36, color: live ? '#3ef0b4' : '#3b4374', size: live ? 2.4 : 1.4, live });
+    }
+    const m = Math.min(5, Number(data.models) || 0);
+    for (let i = 0; i < m; i += 1) {
+      blips.push({ ang: ((i * 137.5) % 360) * (Math.PI / 180) + 0.6, rad: 0.58 + (i % 2) * 0.16, color: '#8b7cf6', size: 2, live: true });
+    }
+    const extra = Math.min(6, Math.max(0, (Number(data.capabilities) || 0) - 20));
+    for (let i = 0; i < extra; i += 1) {
+      blips.push({ ang: i * 1.1 + 0.4, rad: 0.78, color: '#4fe3ff', size: 1.4, live: true });
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const s = Math.round(Math.min(rect.width || 0, rect.height || 0));
+    if (s < 8) return;
+    const nd = Math.min(window.devicePixelRatio || 1, 2);
+    if (s === size && nd === dpr) return;
+    size = s;
+    dpr = nd;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    if (!size) return;
+    const c = size / 2;
+    const R = size * 0.46;
+    ctx.clearRect(0, 0, size, size);
+    const bg = ctx.createRadialGradient(c, c, 0, c, c, R * 1.1);
+    bg.addColorStop(0, data.online ? 'rgba(30,26,86,0.55)' : 'rgba(18,20,40,0.45)');
+    bg.addColorStop(1, 'rgba(4,5,10,0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(c, c, R * 1.08, 0, TAU);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i += 1) {
+      ctx.strokeStyle = `rgba(139,124,246,${(0.1 + i * 0.045).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(c, c, (R * i) / 4, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(139,124,246,0.14)';
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * TAU) / 8;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    const ticks = Math.max(12, Math.min(48, Number(data.capabilities) || 0));
+    ctx.fillStyle = data.online ? 'rgba(79,227,255,0.55)' : 'rgba(90,98,150,0.35)';
+    for (let i = 0; i < ticks; i += 1) {
+      const a = (i * TAU) / ticks + T * 0.05;
+      const rr = R * 0.995;
+      ctx.fillRect(c + Math.cos(a) * rr - 0.8, c + Math.sin(a) * rr - 0.8, 1.6, 1.6);
+    }
+    const sweep = T * 1.35;
+    const sweepA = data.online ? 1 : 0.4;
+    for (let i = 0; i < 26; i += 1) {
+      const a = sweep - i * 0.036;
+      const alpha = (1 - i / 26) * 0.2 * sweepA;
+      ctx.strokeStyle = `rgba(62,240,180,${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(180,255,230,${(0.55 * sweepA).toFixed(2)})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.lineTo(c + Math.cos(sweep) * R, c + Math.sin(sweep) * R);
+    ctx.stroke();
+    for (let i = 0; i < blips.length; i += 1) {
+      const b = blips[i];
+      const diff = (((sweep - b.ang) % TAU) + TAU) % TAU;
+      const glow = Math.pow(Math.max(0, Math.cos(diff)), 12);
+      const x = c + Math.cos(b.ang) * R * b.rad;
+      const y = c + Math.sin(b.ang) * R * b.rad;
+      ctx.globalAlpha = 0.28 + 0.6 * glow;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(x, y, b.size * (0.8 + 0.5 * glow), 0, TAU);
+      ctx.fill();
+      if (b.live) {
+        ctx.globalAlpha = 0.05 + 0.16 * glow;
+        ctx.beginPath();
+        ctx.arc(x, y, b.size * 3.2, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(ts) {
+    rafId = 0;
+    if (!active || document.hidden) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(80, ts - lastTs);
+    if (dt >= 33) {
+      T += dt / 1000;
+      lastTs = ts;
+      draw();
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (reduceMotion) {
+      draw();
+      return;
+    }
+    if (!rafId && active && !document.hidden) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function setActive(next) {
+    active = Boolean(next);
+    if (active) {
+      resize();
+      start();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && active) {
+      lastTs = 0;
+      start();
+    }
+  });
+
+  return {
+    setActive,
+    refreshSize() {
+      resize();
+      draw();
+    },
+    setData(next) {
+      data = Object.assign({}, data, next || {});
+      rebuildBlips();
+      draw();
+    },
+  };
+}
+
+function setAstraAgent(agentId, stateName, metaText, titleText) {
+  const node = document.querySelector(`.astra-agent[data-agent="${agentId}"]`);
+  if (!node) return;
+  node.setAttribute('data-state', stateName || 'idle');
+  const meta = node.querySelector('.astra-agent-meta');
+  if (meta) meta.textContent = metaText || '대기';
+  const title = titleText || metaText || '';
+  if (title) node.setAttribute('title', title);
+}
+
+function setAstraCheck(node, pct, pctText) {
+  if (!node) return;
+  const fill = node.querySelector('.astra-check-fill');
+  const pctEl = node.querySelector('.astra-check-pct');
+  const finite = Number.isFinite(pct);
+  const clamped = finite ? Math.max(0, Math.min(100, pct)) : 0;
+  if (fill) fill.style.width = clamped.toFixed(1) + '%';
+  if (pctEl) pctEl.textContent = pctText !== undefined ? pctText : finite ? Math.round(clamped) + '%' : '—';
+}
+
+const ASTRA_SVG_NS = 'http://www.w3.org/2000/svg';
+function astraSvg(tag, attrs) {
+  const node = document.createElementNS(ASTRA_SVG_NS, tag);
+  if (attrs) {
+    Object.keys(attrs).forEach((k) => {
+      if (attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, String(attrs[k]));
+    });
+  }
+  return node;
+}
+
+// LATENCY / FLOW — 최근 트레이스 실측 latency 이중 파형(실측선 + 이동평균선). 트레이스 0건이면 평평한 기준선만.
+function renderAstraRange(traces) {
+  const svg = document.getElementById('astra-range-svg');
+  const meta = document.getElementById('astra-range-meta');
+  const minEl = document.getElementById('astra-range-min');
+  const midEl = document.getElementById('astra-range-mid');
+  const maxEl = document.getElementById('astra-range-max');
+  if (!svg) return;
+  svg.replaceChildren();
+  const W = 320;
+  const H = 92;
+  const padX = 8;
+  const padTop = 14;
+  const padBot = 12;
+  const defs = astraSvg('defs');
+  const grad = astraSvg('linearGradient', { id: 'astraRangeFill', x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.appendChild(astraSvg('stop', { offset: '0%', 'stop-color': '#3ef0b4', 'stop-opacity': '0.34' }));
+  grad.appendChild(astraSvg('stop', { offset: '100%', 'stop-color': '#3ef0b4', 'stop-opacity': '0' }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+  svg.appendChild(astraSvg('line', { x1: padX, y1: H - padBot, x2: W - padX, y2: H - padBot, class: 'astra-range-base' }));
+
+  const chron = traces.slice().reverse();
+  const lats = chron.map((tr) => Math.max(0, Number(tr.latencyMs) || 0));
+  if (!lats.length) {
+    if (meta) meta.textContent = '0 TRACES';
+    if (minEl) minEl.textContent = 'MIN —';
+    if (midEl) midEl.textContent = 'NO DATA';
+    if (maxEl) maxEl.textContent = 'MAX —';
+    return;
+  }
+  const maxLat = Math.max(1, ...lats);
+  const minLat = Math.min(...lats);
+  const yOf = (v) => H - padBot - (v / maxLat) * (H - padTop - padBot);
+  const xOf = (i) => (lats.length === 1 ? W / 2 : padX + (i / (lats.length - 1)) * (W - padX * 2));
+  const pts = lats.map((v, i) => [xOf(i), yOf(v)]);
+  const fmt = (n) => n.toFixed(1);
+
+  if (lats.length > 1) {
+    const areaD = `M ${fmt(pts[0][0])} ${fmt(H - padBot)} ` + pts.map((p) => `L ${fmt(p[0])} ${fmt(p[1])}`).join(' ') + ` L ${fmt(pts[pts.length - 1][0])} ${fmt(H - padBot)} Z`;
+    svg.appendChild(astraSvg('path', { d: areaD, class: 'astra-range-area' }));
+    svg.appendChild(astraSvg('polyline', { points: pts.map((p) => `${fmt(p[0])},${fmt(p[1])}`).join(' '), class: 'astra-range-line main' }));
+    if (lats.length >= 3) {
+      const avgPts = lats.map((_, i) => {
+        const a = Math.max(0, i - 1);
+        const b = Math.min(lats.length - 1, i + 1);
+        let sum = 0;
+        let n = 0;
+        for (let k = a; k <= b; k += 1) {
+          sum += lats[k];
+          n += 1;
+        }
+        return [xOf(i), yOf(sum / n)];
+      });
+      svg.appendChild(astraSvg('polyline', { points: avgPts.map((p) => `${fmt(p[0])},${fmt(p[1])}`).join(' '), class: 'astra-range-line avg' }));
+    }
+    pts.forEach((p) => svg.appendChild(astraSvg('circle', { cx: fmt(p[0]), cy: fmt(p[1]), r: 2.4, class: 'astra-range-dot' })));
+  } else {
+    const x = pts[0][0];
+    const y = pts[0][1];
+    svg.appendChild(astraSvg('line', { x1: x - 26, y1: y, x2: x + 26, y2: y, class: 'astra-range-line main' }));
+    svg.appendChild(astraSvg('circle', { cx: fmt(x), cy: fmt(y), r: 3, class: 'astra-range-dot' }));
+  }
+  if (meta) meta.textContent = `${lats.length} TRACE${lats.length > 1 ? 'S' : ''}`;
+  if (minEl) minEl.textContent = `MIN ${Math.round(minLat)}ms`;
+  if (maxEl) maxEl.textContent = `MAX ${Math.round(maxLat)}ms`;
+  if (midEl) midEl.textContent = `LAST ${astraFmtClock(chron[chron.length - 1].ts)}`;
+}
+
+function renderAstraHud() {
+  const t = astraHudState.telemetry;
+  const h = astraHudState.health;
+  const $ = (id) => document.getElementById(id);
+  const online = Boolean(t && t.ok);
+  const totals = online ? t.totals || {} : {};
+  const byTier = online ? t.byTier || {} : {};
+  const light = byTier.light || {};
+  const strong = byTier.strong || {};
+  const traces = online && Array.isArray(t.recentTraces) ? t.recentTraces : [];
+  const branchMemory = online && Array.isArray(t.branchMemory) ? t.branchMemory : [];
+  const branchRecorded = online ? Number(t.branchMemoryRecorded) || 0 : 0;
+  const totalReq = Number(totals.total) || 0;
+  const okReq = Number(totals.ok) || 0;
+  const failedReq = Number(totals.failed) || 0;
+  const prSuccess = Number(totals.prSuccess) || 0;
+  const prBlocked = Number(totals.prBlocked) || 0;
+  const avgLatency = Number(totals.avgLatencyMs) || 0;
+  const passRate = totalReq > 0 ? (okReq / totalReq) * 100 : null;
+  const prReady = !h || h.githubPrReady !== false;
+  const providerLabel = online ? String(t.llmProvider || 'auto').toUpperCase() : h && h.llmProvider ? String(h.llmProvider).toUpperCase() : null;
+
+  /* ----- Header bar ----- */
+  const pulse = $('astra-hud-pulse');
+  if (pulse) pulse.className = 'astra-pulse' + (online ? '' : astraHudState.loading ? ' waiting' : ' offline');
+  const modeEl = $('astra-hud-mode');
+  if (modeEl) {
+    if (online) {
+      modeEl.textContent = `${providerLabel} · LIVE · 요청 ${totalReq} · 평균 ${avgLatency}ms · 가동 ${astraFmtUptime(t.uptimeSec)}${astraHudState.lastError ? ' · ⚠ ' + astraHudState.lastError : ''}`;
+    } else {
+      modeEl.textContent = astraHudState.loading
+        ? '관제 텔레메트리 확인 중…'
+        : `관제 텔레메트리 연결 불가 — 실데이터 없음${astraHudState.lastError ? ' (' + astraHudState.lastError + ')' : ''}`;
+    }
+  }
+
+  /* ----- AGENT CHECKS (실측 비율에서만 파생 · 분모 0이면 '—') ----- */
+  const resolved = branchMemory.filter((e) => e && (e.resolvedByRetry === true || e.status === 'resolved')).length;
+  const blocked = branchMemory.filter((e) => e && e.status === 'blocked').length;
+  const rate = (num, den) => (den > 0 ? (num / den) * 100 : null);
+  const checks = {
+    router: { pct: rate(okReq, totalReq), state: online ? 'live' : 'idle' },
+    reason: { pct: rate(Number(light.ok) || 0, Number(light.total) || 0), state: (Number(light.total) || 0) > 0 ? 'live' : 'idle' },
+    coder: {
+      pct: rate(Number(strong.ok) || 0, Number(strong.total) || 0),
+      state: (Number(strong.total) || 0) > 0 ? 'live' : !prReady && online ? 'warn' : 'idle',
+    },
+    gate: { pct: rate(prSuccess, prSuccess + prBlocked), state: prBlocked > 0 ? 'warn' : online ? 'live' : 'idle' },
+    retry: {
+      pct: rate(resolved, resolved + blocked),
+      state: resolved > 0 ? 'live' : blocked > 0 ? 'warn' : 'idle',
+    },
+    memory: { pct: rate(branchMemory.length, 50), state: branchMemory.length > 0 ? 'live' : 'idle' },
+  };
+  setAstraAgent('router', checks.router.state, `${providerLabel || '—'} · ${online && t.geminiDisabled ? 'GEMINI OFF' : 'GEMINI ON'}`, `ROUTER · 요청 성공률 ${okReq}/${totalReq} · LLM ${online ? t.llmMode || '-' : '-'} · 기본 모델 ${online ? t.llmModel || '없음' : '없음'}`);
+  setAstraAgent('reason', checks.reason.state, `${online ? t.llmModel || '모델 없음' : '모델 없음'} · ${Number(light.total) || 0}회`, `REASON · light tier 자유대화 ${Number(light.total) || 0}회 · ok ${Number(light.ok) || 0} · 평균 ${Number(light.avgLatencyMs) || 0}ms`);
+  setAstraAgent('coder', checks.coder.state, `${online ? t.llmStrongModel || '모델 없음' : '모델 없음'} · ${Number(strong.total) || 0}회${prReady ? '' : ' · PR OFF'}`, `CODER · strong tier 코드 제안 ${Number(strong.total) || 0}회 · ok ${Number(strong.ok) || 0} · 평균 ${Number(strong.avgLatencyMs) || 0}ms · GitHub PR ${prReady ? '준비됨' : '토큰 없음'}`);
+  setAstraAgent('gate', checks.gate.state, `PR 성공 ${prSuccess} · 차단 ${prBlocked}`, `GATE · 품질 게이트 PR 성공 ${prSuccess}건 · 차단 ${prBlocked}건 · Branch Memory ${branchRecorded}건`);
+  ['router', 'reason', 'coder', 'gate'].forEach((k) => {
+    setAstraCheck(document.querySelector(`.astra-check[data-agent="${k}"]`), checks[k].pct);
+  });
+  setAstraCheck(document.querySelector('.astra-check[data-check="retry"]'), checks.retry.pct);
+  setAstraCheck(document.querySelector('.astra-check[data-check="memory"]'), checks.memory.pct);
+  ['retry', 'memory'].forEach((k) => {
+    const node = document.querySelector(`.astra-check[data-check="${k}"]`);
+    if (node) {
+      node.setAttribute('data-state', checks[k].state);
+      node.setAttribute('title', k === 'retry' ? `RETRY · 재시도 해소 ${resolved}건 / 최종 차단 ${blocked}건` : `MEMORY · Branch Memory ${branchMemory.length}건 / 링 상한 50건 (누적 기록 ${branchRecorded}건)`);
+    }
+  });
+  const onCount = ['router', 'reason', 'coder', 'gate'].filter((k) => checks[k].state !== 'idle').length;
+
+  /* ----- Header KPI chips + primary PASS RATE ----- */
+  const chipAgents = $('astra-chip-agents');
+  if (chipAgents) chipAgents.textContent = `${onCount}/4`;
+  const chipProvider = $('astra-chip-provider');
+  if (chipProvider) {
+    chipProvider.textContent = providerLabel ? providerLabel + (online && t.geminiDisabled ? ' · GEMINI OFF' : '') : '—';
+    chipProvider.setAttribute('title', online ? `LLM_PROVIDER=${t.llmProvider || 'auto'} · llmMode ${t.llmMode || '-'}` : 'provider 정보 없음');
+  }
+  const chipModel = $('astra-chip-model');
+  if (chipModel) {
+    chipModel.textContent = online ? t.llmModel || t.llmStrongModel || 'template' : '—';
+    chipModel.setAttribute('title', online ? `light ${t.llmModel || '—'} / strong ${t.llmStrongModel || '—'}` : '모델 정보 없음');
+  }
+  const kpiPrimary = $('astra-kpi-primary');
+  if (kpiPrimary) kpiPrimary.textContent = passRate === null ? '—' : `${Math.round(passRate)}%`;
+  const kpiSub = $('astra-kpi-primary-sub');
+  if (kpiSub) kpiSub.textContent = `TOTAL ${totalReq}`;
+  const checksOn = $('astra-checks-on');
+  if (checksOn) checksOn.textContent = `${onCount} ON`;
+
+  /* ----- LATENCY / FLOW range chart ----- */
+  renderAstraRange(traces);
+
+  /* ----- Hero corner HUD cards ----- */
+  const heroBm = $('astra-hero-bm');
+  if (heroBm) heroBm.textContent = String(branchRecorded);
+  const heroBmSub = $('astra-hero-bm-sub');
+  if (heroBmSub) heroBmSub.textContent = `CAPABILITIES ${online ? Number(t.capabilitiesCount) || 0 : 0} · BM ${branchMemory.length}/50`;
+
+  const lastEl = $('astra-hero-last');
+  const lastTs = $('astra-hero-last-ts');
+  if (lastEl && lastTs) {
+    lastEl.removeAttribute('data-tone');
+    if (!online) {
+      lastEl.textContent = astraHudState.loading ? '연결 중' : '오프라인';
+      lastTs.textContent = '—';
+    } else if (!traces.length) {
+      lastEl.textContent = '대기 중';
+      lastTs.textContent = `트레이스 없음 · ${t.llmMode || '—'}`;
+    } else {
+      const tr = traces[0];
+      const bad = Boolean(tr.prBlocked) || !tr.ok;
+      lastEl.setAttribute('data-tone', bad ? 'bad' : 'ok');
+      lastEl.textContent = tr.prBlocked ? 'BLOCKED' : tr.ok ? (tr.prCreated ? '+OK · PR' : '+OK') : 'FAILED';
+      lastTs.textContent = `${astraFmtClock(tr.ts)} · ${tr.llmModel || 'template'}${tr.modelTier ? ' · ' + tr.modelTier : ''} · ${Number(tr.latencyMs) || 0}ms`;
+    }
+  }
+  const heroUptime = $('astra-hero-uptime');
+  if (heroUptime) heroUptime.textContent = online ? astraFmtUptime(t.uptimeSec) : '—';
+  const heroStatus = $('astra-hero-status');
+  if (heroStatus) {
+    heroStatus.textContent = online ? `LLM ${t.llmMode || '—'} · ${providerLabel}${t.geminiDisabled ? ' · GEMINI OFF' : ''}` : 'LLM —';
+  }
+
+  /* ----- PASS RATE circular arc gauge ----- */
+  const arc = $('astra-gauge-arc');
+  const gPct = $('astra-gauge-pct');
+  const gSub = $('astra-gauge-sub');
+  const CIRC = 2 * Math.PI * 46;
+  if (arc) {
+    arc.style.strokeDasharray = `${CIRC.toFixed(2)}`;
+    if (passRate === null) {
+      arc.style.strokeDashoffset = `${CIRC.toFixed(2)}`;
+      arc.classList.add('empty');
+    } else {
+      arc.style.strokeDashoffset = `${(CIRC * (1 - passRate / 100)).toFixed(2)}`;
+      arc.classList.remove('empty');
+      arc.style.stroke = passRate >= 99 ? '#3ef0b4' : passRate >= 50 ? '#4fe3ff' : '#ff5c8a';
+    }
+  }
+  if (gPct) gPct.textContent = passRate === null ? '—' : `${Math.round(passRate)}%`;
+  if (gSub) gSub.textContent = `${okReq} / ${totalReq}`;
+
+  /* ----- Accent banner strip ----- */
+  const bannerCounts = $('astra-banner-counts');
+  if (bannerCounts) bannerCounts.textContent = `실패 경로 ${branchRecorded}건 · 재시도 해소 ${resolved}건`;
+
+  /* ----- SWARM TOTALS ----- */
+  const setTxt = (id, v) => {
+    const node = $(id);
+    if (node) node.textContent = v;
+  };
+  setTxt('astra-total-requests', online ? String(totalReq) : '—');
+  setTxt('astra-total-ok', online ? String(okReq) : '—');
+  setTxt('astra-total-failed', online ? String(failedReq) : '—');
+  setTxt('astra-total-pr-ok', online ? String(prSuccess) : '—');
+  setTxt('astra-total-pr-blocked', online ? String(prBlocked) : '—');
+  setTxt('astra-total-avg', online ? `${avgLatency}ms` : '—');
+  setTxt('astra-totals-utc', `UTC ${new Date().toISOString().slice(11, 19)}`);
+
+  /* ----- MODEL & TIER SCOREBOARD (vertical stacked neon bars) ----- */
+  const scoreList = $('astra-score-list');
+  if (scoreList) {
+    scoreList.setAttribute('aria-label', 'MODEL & TIER SCOREBOARD');
+    scoreList.replaceChildren();
+    const models = online
+      ? Object.keys(t.byModel || {})
+          .map((name) => Object.assign({ name }, t.byModel[name] || {}))
+          .filter((m) => (Number(m.total) || 0) > 0)
+          .sort((a, b) => (b.total || 0) - (a.total || 0))
+      : [];
+    const columns = models.map((m) => ({ label: m.name, ok: Number(m.ok) || 0, failed: Number(m.failed) || 0, total: Number(m.total) || 0 }));
+    if ((Number(light.total) || 0) > 0) columns.push({ label: 'LIGHT', ok: Number(light.ok) || 0, failed: Number(light.failed) || 0, total: Number(light.total) || 0, tier: true });
+    if ((Number(strong.total) || 0) > 0) columns.push({ label: 'STRONG', ok: Number(strong.ok) || 0, failed: Number(strong.failed) || 0, total: Number(strong.total) || 0, tier: true });
+    if (!columns.length) {
+      const empty = el('div', 'astra-bars-empty');
+      empty.appendChild(el('strong', '', '모델 호출 기록 없음 (0건)'));
+      empty.appendChild(document.createTextNode(online ? '이 서버에서 처리된 모델 호출이 아직 없습니다. 첫 대화·코드 제안 이후 실제 모델별 성공/실패가 여기에 쌓입니다.' : '텔레메트리를 불러오지 못해 표시할 모델 기록이 없습니다(가짜 수치를 채우지 않습니다).'));
+      scoreList.appendChild(empty);
+    } else {
+      const maxTotal = columns.reduce((mx, c) => Math.max(mx, c.total), 0) || 1;
+      columns.slice(0, 7).forEach((c) => {
+        const col = el('div', 'astra-col' + (c.tier ? ' is-tier' : ''));
+        col.setAttribute('title', `${c.label} · total ${c.total} · ok ${c.ok} · 실패 ${c.failed}`);
+        col.appendChild(el('div', 'astra-col-val', String(c.total)));
+        const track = el('div', 'astra-col-track');
+        const stack = el('div', 'astra-col-stack');
+        stack.style.height = Math.max(3, (c.total / maxTotal) * 100) + '%';
+        if (c.failed > 0) {
+          const seg = el('div', 'astra-col-seg fail');
+          seg.style.flex = String(c.failed);
+          stack.appendChild(seg);
+        }
+        if (c.ok > 0) {
+          const seg = el('div', 'astra-col-seg ok');
+          seg.style.flex = String(c.ok);
+          stack.appendChild(seg);
+        }
+        track.appendChild(stack);
+        col.appendChild(track);
+        col.appendChild(el('div', 'astra-col-label', c.label));
+        scoreList.appendChild(col);
+      });
+    }
+  }
+
+  /* ----- LIVE TRACE & BRANCH LOG ----- */
+  const flowList = $('astra-flow-list');
+  const flowCount = $('astra-flow-count');
+  const bmList = $('astra-branch-memory-list');
+  const bmCount = $('astra-bm-count');
+  if (flowCount) flowCount.textContent = `${traces.length} TRACES · BM ${branchMemory.length}`;
+  if (bmCount) bmCount.textContent = `${branchRecorded}건`;
+  if (flowList) {
+    flowList.setAttribute('aria-label', 'SKILL → DATA FLOW → AGENT');
+    flowList.replaceChildren();
+    if (!traces.length) {
+      flowList.appendChild(
+        el(
+          'div',
+          'astra-log-empty',
+          online
+            ? '실행 트레이스 없음 (0건) — 대화를 보내면 실제 route·model·latency·outcome이 여기 기록됩니다.'
+            : '텔레메트리를 불러오지 못해 표시할 실행 트레이스가 없습니다(가짜 수치를 채우지 않습니다).'
+        )
+      );
+    } else {
+      traces.forEach((tr) => {
+        const row = el('div', 'astra-log-row');
+        row.setAttribute('data-ok', tr.ok ? '1' : '0');
+        row.appendChild(el('span', 'astra-log-badge ' + (tr.ok ? 'ok' : 'fail'), tr.ok ? 'OK' : 'FAILED'));
+        row.appendChild(el('span', 'astra-log-time', astraFmtClock(tr.ts)));
+        row.appendChild(el('span', 'astra-log-path', String(tr.path || '').replace('/api/asi/', 'asi/')));
+        row.appendChild(el('span', 'astra-log-model', `${tr.llmModel || 'template'}${tr.modelTier ? ' · ' + tr.modelTier : ''}`));
+        const extra = [];
+        if (tr.prCreated) extra.push('PR+');
+        if (tr.prBlocked) extra.push('PR-BLOCK');
+        if (tr.branchMemoryCount) extra.push('BM+' + tr.branchMemoryCount);
+        if (Array.isArray(tr.skillsUsed) && tr.skillsUsed.length) extra.push('SKILL×' + tr.skillsUsed.length);
+        row.appendChild(el('span', 'astra-log-meta', `${Number(tr.latencyMs) || 0}ms${extra.length ? ' · ' + extra.join(' · ') : ''}`));
+        const skills = Array.isArray(tr.skillsUsed) && tr.skillsUsed.length ? tr.skillsUsed.join(' → ') : 'no skills';
+        row.setAttribute('title', `${tr.traceId || tr.id || '-'} · ${tr.llmMode || '-'} · ${skills} · AGENTS router·analyst·coder·gate`);
+        flowList.appendChild(row);
+      });
+    }
+  }
+  if (bmList) {
+    bmList.setAttribute('aria-label', 'BRANCH MEMORY (Keep the failed path)');
+    bmList.replaceChildren();
+    if (!branchMemory.length) {
+      bmList.appendChild(
+        el(
+          'div',
+          'astra-log-empty',
+          online
+            ? 'BRANCH MEMORY (Keep the failed path) — 실패 경로 기록 없음 (0건). 코드 게이트·구문·시크릿·축소 덮어쓰기에서 실패하거나 재시도로 해소된 PR 시도가 생기면 그 경로를 지우지 않고 여기 남깁니다.'
+            : '텔레메트리를 불러오지 못해 표시할 Branch Memory가 없습니다(가짜 수치를 채우지 않습니다).'
+        )
+      );
+    } else {
+      branchMemory.forEach((entry) => {
+        const st = String(entry.status || 'blocked');
+        const row = el('div', 'astra-log-row');
+        row.setAttribute('data-ok', st === 'resolved' ? '1' : st === 'failed' ? '2' : '0');
+        row.appendChild(el('span', 'astra-log-badge ' + st, st.toUpperCase()));
+        row.appendChild(el('span', 'astra-log-time', astraFmtClock(entry.ts)));
+        row.appendChild(el('span', 'astra-log-path', `${entry.id || ''} · ${entry.stage || ''}`));
+        row.appendChild(el('span', 'astra-log-model', `${entry.model || '모델 없음'}${entry.modelTier ? ' · ' + entry.modelTier : ''} · #${entry.attempt || 1}`));
+        const reasons = (Array.isArray(entry.reasons) ? entry.reasons : []).join(' / ');
+        row.appendChild(el('span', 'astra-log-reason', reasons));
+        row.setAttribute('title', `${entry.id || ''} · ${st} · ${entry.resolvedByRetry ? '재시도로 해소' : st === 'failed' ? '재시도 전 1차 실패' : '최종 차단'} · ${reasons}`);
+        bmList.appendChild(row);
+      });
+    }
+  }
+
+  /* ----- Bottom status bar ----- */
+  const stampEl = $('astra-hud-stamp');
+  if (stampEl) {
+    if (online) {
+      stampEl.textContent =
+        `서버 시작 ${astraFmtClock(t.serverStartedAt)} · 가동 ${astraFmtUptime(t.uptimeSec)} · capabilities ${Number(t.capabilitiesCount) || 0} · 갱신 ${astraFmtClock(new Date().toISOString())}` +
+        (astraHudState.lastError ? ` · ⚠ 갱신 실패(${astraHudState.lastError})` : '');
+    } else {
+      stampEl.textContent = astraHudState.lastError ? `텔레메트리 오류: ${astraHudState.lastError}` : astraHudState.loading ? '텔레메트리 확인 중…' : '텔레메트리 대기 중';
+    }
+  }
+
+  /* ----- SCANNER radar real-node blips ----- */
+  if (astraHudState.radar) {
+    astraHudState.radar.setData({
+      online,
+      agents: onCount,
+      models: online ? Object.keys(t.byModel || {}).length : 0,
+      capabilities: online ? Number(t.capabilitiesCount) || 0 : 0,
+    });
+  }
+}
+
+async function refreshAstraTelemetry() {
+  if (astraHudState.loading) return;
+  astraHudState.loading = true;
+  if (!astraHudState.telemetry) renderAstraHud();
+  try {
+    const [telemetryRes, healthRes] = await Promise.all([
+      fetch('/api/asi/telemetry', { cache: 'no-store' }),
+      fetch('/api/health', { cache: 'no-store' }),
+    ]);
+    const telemetry = telemetryRes && telemetryRes.ok ? await telemetryRes.json() : null;
+    const health = healthRes && healthRes.ok ? await healthRes.json() : null;
+    if (!telemetry || !telemetry.ok) throw new Error(`HTTP ${telemetryRes ? telemetryRes.status : 'network'}`);
+    const prevTotal = astraHudState.telemetry && astraHudState.telemetry.ok ? Number((astraHudState.telemetry.totals || {}).total) || 0 : 0;
+    const nextTotal = Number((telemetry.totals || {}).total) || 0;
+    astraHudState.telemetry = telemetry;
+    astraHudState.health = health;
+    astraHudState.lastError = '';
+    // 실제 트레이스가 새로 쌓였을 때만(가짜 신호 없음) 소용돌이에 에너지 펄스를 쏜다
+    if (astraHudState.vortex && nextTotal > prevTotal) astraHudState.vortex.pulse(nextTotal - prevTotal);
+  } catch (err) {
+    astraHudState.lastError = err && err.message ? String(err.message).slice(0, 80) : 'network';
+  } finally {
+    astraHudState.loading = false;
+    renderAstraHud();
+  }
+}
+
+function setAstraView(view) {
+  const v = view === 'chat' ? 'chat' : 'dashboard';
+  const prev = astraView.current;
+  astraView.current = v;
+  document.body.classList.toggle('view-dashboard', v === 'dashboard');
+  document.body.classList.toggle('view-chat', v === 'chat');
+  document.querySelectorAll('.astra-view-tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'));
+  const panel = document.getElementById('astra-hud-panel');
+  if (panel) panel.setAttribute('aria-hidden', v === 'dashboard' ? 'false' : 'true');
+  if (astraHudState.vortex) astraHudState.vortex.setActive(v === 'dashboard');
+  if (astraHudState.radar) astraHudState.radar.setActive(v === 'dashboard');
+  astraHudState.orbs.forEach((o) => {
+    if (!o || !o.id) return;
+    if (o.id === 'dashHeader') o.setActive(v === 'dashboard');
+    if (o.id === 'chatHeader') o.setActive(v === 'chat');
+  });
+  if (v === 'dashboard' && prev !== 'dashboard') refreshAstraTelemetry();
+  if (v === 'chat' && prev !== 'chat') {
+    const msgs = document.getElementById('asi-messages');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  }
+  if (prev !== null) window.scrollTo(0, 0);
+}
+
+function initAstraHud() {
+  const headerOrbCanvas = document.getElementById('astra-orb-lg');
+  if (headerOrbCanvas) {
+    const orb = mountAstraOrb(headerOrbCanvas, { particles: 42, edgesPerPoint: 2, speed: 0.3 });
+    if (orb) {
+      astraHudState.orbs.push({ id: 'dashHeader', setActive: orb.setActive, refreshSize: orb.refreshSize });
+    }
+  }
+  const chatOrbCanvas = document.getElementById('astra-orb');
+  if (chatOrbCanvas) {
+    const orb = mountAstraOrb(chatOrbCanvas, { particles: 36, edgesPerPoint: 2, speed: 0.28 });
+    if (orb) astraHudState.orbs.push({ id: 'chatHeader', setActive: orb.setActive, refreshSize: orb.refreshSize });
+  }
+  const vortexCanvas = document.getElementById('astra-vortex');
+  if (vortexCanvas) astraHudState.vortex = mountAstraVortex(vortexCanvas);
+  const radarCanvas = document.getElementById('astra-radar');
+  if (radarCanvas) astraHudState.radar = mountAstraRadar(radarCanvas);
+
+  document.querySelectorAll('.astra-view-tab').forEach((btn) => {
+    btn.addEventListener('click', () => setAstraView(btn.dataset.view));
+  });
+  const openChat = document.getElementById('astra-open-chat');
+  if (openChat) openChat.addEventListener('click', () => setAstraView('chat'));
+  const refreshBtn = document.getElementById('astra-hud-refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => refreshAstraTelemetry());
+
+  let astraResizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (astraResizeTimer) clearTimeout(astraResizeTimer);
+    astraResizeTimer = setTimeout(() => {
+      astraHudState.orbs.forEach((o) => {
+        if (o && typeof o.refreshSize === 'function') o.refreshSize();
+      });
+      if (astraHudState.vortex) astraHudState.vortex.refreshSize();
+      if (astraHudState.radar) astraHudState.radar.refreshSize();
+    }, 140);
+  });
+
+  // 관제 대시보드가 보일 때만 15초 폴링(실데이터 갱신 · 숨겨진 탭에서는 안 함)
+  setInterval(() => {
+    if (astraView.current === 'dashboard' && !document.hidden && !astraHudState.loading) refreshAstraTelemetry();
+  }, 15000);
+
+  renderAstraHud();
+  setAstraView('dashboard');
+}
+
+initAstraHud();

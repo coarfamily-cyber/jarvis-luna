@@ -3,18 +3,193 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>JARVIS LUNA · Personal ASI 채팅 &amp; 에이전트 허브</title>
+  <title>JARVIS LUNA · ASTRA 6.3 관제 대시보드 &amp; Personal ASI</title>
   <meta name="description" content="3계층 개인 기억·RAG, 멀티 에이전트 자율 추론 루프, MoE/LoRA 학습 실험, 하이브리드 로컬·클라우드 LLM 라우터를 통합한 개인 ASI 워크스페이스" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="view-dashboard">
+  <!-- ================= ASTRA 6.3 Full-Screen Command Center (default primary view · real telemetry only) ================= -->
+  <div class="astra-hud-panel" id="astra-hud-panel" role="region" aria-label="ASTRA 6.3 풀스크린 관제 대시보드" aria-hidden="false">
+    <header class="astra-strip" id="astra-hud-strip">
+      <div class="astra-strip-left">
+        <div class="astra-orb-wrap lg" aria-hidden="true">
+          <canvas id="astra-orb-lg" class="astra-orb-canvas" width="72" height="72"></canvas>
+        </div>
+        <div class="astra-strip-title">
+          <div class="astra-brand-line">
+            <span class="astra-brand-name">JARVIS LUNA</span>
+            <span class="astra-brand-ver">ASTRA 6.3</span>
+          </div>
+          <div class="astra-subtitle"><span class="astra-pulse waiting" id="astra-hud-pulse"></span><span id="astra-hud-mode">관제 텔레메트리 확인 중…</span></div>
+        </div>
+      </div>
+      <div class="astra-kpi-chips" aria-label="핵심 지표 요약">
+        <div class="astra-chip-kv"><span class="k">AGENTS</span><span class="v" id="astra-chip-agents">0/4</span></div>
+        <div class="astra-chip-kv"><span class="k">PROVIDER</span><span class="v" id="astra-chip-provider">—</span></div>
+        <div class="astra-chip-kv"><span class="k">LLM MODEL</span><span class="v" id="astra-chip-model">—</span></div>
+      </div>
+      <div class="astra-strip-right">
+        <div class="astra-primary-kpi">
+          <div class="astra-primary-label">PASS RATE</div>
+          <div class="astra-primary-value" id="astra-kpi-primary">—</div>
+          <div class="astra-primary-sub" id="astra-kpi-primary-sub">TOTAL 0</div>
+        </div>
+        <div class="astra-view-tabs" role="group" aria-label="화면 전환">
+          <button type="button" class="astra-view-tab" data-view="dashboard" aria-pressed="true"><span class="vt-ico">🎛️</span><span class="vt-txt">대시보드</span></button>
+          <button type="button" class="astra-view-tab" data-view="chat" aria-pressed="false"><span class="vt-ico">💬</span><span class="vt-txt">채팅</span></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="astra-dash-main">
+      <div class="astra-top-row">
+        <section class="astra-card astra-checks-card" aria-labelledby="astra-checks-title">
+          <div class="astra-card-head"><h2 id="astra-checks-title">AGENT CHECKS</h2><span class="astra-card-meta" id="astra-checks-on">0 ON</span></div>
+          <div class="astra-check-list">
+            <div class="astra-agent astra-check" data-agent="router" data-state="idle">
+              <span class="astra-agent-name">ROUTER</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+              <span class="astra-agent-meta">대기</span>
+            </div>
+            <div class="astra-agent astra-check" data-agent="reason" data-state="idle">
+              <span class="astra-agent-name">REASON</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+              <span class="astra-agent-meta">대기</span>
+            </div>
+            <div class="astra-agent astra-check" data-agent="coder" data-state="idle">
+              <span class="astra-agent-name">CODER</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+              <span class="astra-agent-meta">대기</span>
+            </div>
+            <div class="astra-agent astra-check" data-agent="gate" data-state="idle">
+              <span class="astra-agent-name">GATE</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+              <span class="astra-agent-meta">대기</span>
+            </div>
+            <div class="astra-check astra-check-aux" data-check="retry" data-state="idle">
+              <span class="astra-check-name">RETRY</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+            </div>
+            <div class="astra-check astra-check-aux" data-check="memory" data-state="idle">
+              <span class="astra-check-name">MEMORY</span>
+              <span class="astra-check-bar"><span class="astra-check-fill"></span></span>
+              <span class="astra-check-pct">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="astra-card astra-range-card" aria-labelledby="astra-range-title">
+          <div class="astra-card-head"><h2 id="astra-range-title">LATENCY / FLOW</h2><span class="astra-card-meta" id="astra-range-meta">0 TRACES</span></div>
+          <div class="astra-range-wrap">
+            <svg id="astra-range-svg" class="astra-range-svg" viewBox="0 0 320 92" preserveAspectRatio="none" role="img" aria-label="최근 트레이스 지연 시간 파형"></svg>
+          </div>
+          <div class="astra-range-foot"><span id="astra-range-min">MIN —</span><span id="astra-range-mid">RANGE</span><span id="astra-range-max">MAX —</span></div>
+        </section>
+
+        <section class="astra-card astra-scanner-card" aria-labelledby="astra-scanner-title">
+          <div class="astra-card-head"><h2 id="astra-scanner-title">SCANNER</h2><span class="astra-card-meta" id="astra-scanner-meta">360°</span></div>
+          <div class="astra-radar-wrap"><canvas id="astra-radar" class="astra-radar-canvas" width="150" height="150"></canvas></div>
+        </section>
+      </div>
+
+      <section class="astra-hero" aria-label="ASTRA 신경 소용돌이 — 실시간 3D 입자 시각화">
+        <canvas id="astra-vortex" class="astra-vortex-canvas"></canvas>
+        <div class="astra-hero-scan" aria-hidden="true"></div>
+        <div class="astra-hero-card tl">
+          <div class="astra-hero-card-k">BRANCH MEMORY</div>
+          <div class="astra-hero-card-v"><span id="astra-hero-bm">0</span><small>건</small></div>
+          <div class="astra-hero-card-s" id="astra-hero-bm-sub">CAPABILITIES 0 · BM 0/50</div>
+        </div>
+        <div class="astra-hero-card tr">
+          <div class="astra-hero-card-k">LAST EVENT / PR</div>
+          <div class="astra-hero-card-v" id="astra-hero-last">대기 중</div>
+          <div class="astra-hero-card-s" id="astra-hero-last-ts">—</div>
+        </div>
+        <div class="astra-hero-tag left" aria-hidden="true">PATH</div>
+        <div class="astra-hero-tag right" aria-hidden="true">ASTRA 6.3</div>
+        <div class="astra-hero-card bl">
+          <div class="astra-hero-card-k">UPTIME / STATUS</div>
+          <div class="astra-hero-card-v" id="astra-hero-uptime">—</div>
+          <div class="astra-hero-card-s" id="astra-hero-status">LLM —</div>
+        </div>
+        <div class="astra-hero-card br">
+          <div class="astra-hero-card-k">PASS RATE</div>
+          <div class="astra-gauge-wrap">
+            <svg viewBox="0 0 120 120" class="astra-gauge-svg" aria-hidden="true">
+              <circle class="astra-gauge-track" cx="60" cy="60" r="46"></circle>
+              <circle class="astra-gauge-arc empty" id="astra-gauge-arc" cx="60" cy="60" r="46"></circle>
+            </svg>
+            <div class="astra-gauge-center"><span class="astra-gauge-pct" id="astra-gauge-pct">—</span><small id="astra-gauge-sub">0 / 0</small></div>
+          </div>
+        </div>
+        <div class="astra-hero-actions">
+          <button type="button" class="astra-pill-btn primary" id="astra-open-chat">💬 바로 채팅 열기</button>
+          <button type="button" class="astra-pill-btn" id="astra-hud-refresh">🔄 텔레메트리 갱신</button>
+        </div>
+      </section>
+
+      <div class="astra-banner-strip">
+        <div class="astra-banner-left">
+          <span class="astra-version-pill" id="astra-banner-badge">BM</span>
+          <span class="astra-banner-title">Keep the failed path</span>
+        </div>
+        <span class="astra-banner-counts" id="astra-banner-counts">실패 경로 0건 · 재시도 해소 0건</span>
+      </div>
+
+      <div class="astra-bottom-row">
+        <section class="astra-card astra-totals-card" aria-labelledby="astra-totals-title">
+          <div class="astra-card-head"><h2 id="astra-totals-title">SWARM TOTALS</h2><span class="astra-card-meta" id="astra-totals-utc">UTC —</span></div>
+          <dl class="astra-kv-list">
+            <div class="astra-kv-row"><dt>요청 수</dt><dd id="astra-total-requests">—</dd></div>
+            <div class="astra-kv-row"><dt>성공</dt><dd id="astra-total-ok" class="c-mint">—</dd></div>
+            <div class="astra-kv-row"><dt>실패</dt><dd id="astra-total-failed" class="c-pink">—</dd></div>
+            <div class="astra-kv-row"><dt>PR 성공</dt><dd id="astra-total-pr-ok" class="c-violet">—</dd></div>
+            <div class="astra-kv-row"><dt>PR 차단</dt><dd id="astra-total-pr-blocked" class="c-pink">—</dd></div>
+            <div class="astra-kv-row"><dt>평균 지연</dt><dd id="astra-total-avg">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="astra-card astra-models-card" aria-labelledby="astra-models-title">
+          <div class="astra-card-head"><h2 id="astra-models-title">MODEL &amp; TIER SCOREBOARD</h2><span class="astra-card-meta">PASS RATE BY MODEL / TIER</span></div>
+          <div class="astra-bars-wrap"><div class="astra-bars" id="astra-score-list" aria-label="MODEL &amp; TIER SCOREBOARD — 모델·티어별 성공/실패 누적"></div></div>
+        </section>
+
+        <section class="astra-card astra-log-card" aria-labelledby="astra-log-title">
+          <div class="astra-card-head"><h2 id="astra-log-title">LIVE TRACE &amp; BRANCH LOG</h2><span class="astra-card-meta" id="astra-flow-count">0 TRACES</span></div>
+          <div class="astra-log-scroll">
+            <div class="astra-log-list" id="astra-flow-list" aria-label="SKILL → DATA FLOW → AGENT"></div>
+            <div class="astra-log-divider"><span>BRANCH MEMORY <em>(Keep the failed path)</em></span><span id="astra-bm-count">0건</span></div>
+            <div class="astra-log-list" id="astra-branch-memory-list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="astra-statusbar">
+      <span class="astra-status-left"><i class="astra-status-dot" aria-hidden="true"></i>SESSION</span>
+      <span class="astra-status-mid" id="astra-hud-stamp">서버 시작 — · 가동 — · capabilities — · 갱신 —</span>
+      <span class="astra-status-right">JARVIS LUNA · ASTRA 6.3 · REAL TELEMETRY</span>
+    </footer>
+  </div>
+
+  <!-- ================= Existing Chat Workspace (100% preserved) ================= -->
   <header class="asi-header">
     <div class="asi-brand">
+      <canvas id="astra-orb" class="astra-orb-inline" width="40" height="40" aria-hidden="true"></canvas>
       <span class="asi-logo">JARVIS LUNA</span>
       <span class="asi-badge-v1">Personal ASI v2.9</span>
       <a class="asi-earth-link" href="https://coarfamily-cyber.github.io/jarvis-luna/jarvis-asi-chat.html" target="_blank" rel="noopener noreferrer">⚡ 로컬/오프라인 허브</a>
     </div>
     <div class="asi-header-right">
+      <div class="astra-view-tabs chat-tabs" role="group" aria-label="화면 전환">
+        <button type="button" class="astra-view-tab" data-view="dashboard" aria-pressed="false"><span class="vt-ico">🎛️</span><span class="vt-txt">대시보드</span></button>
+        <button type="button" class="astra-view-tab" data-view="chat" aria-pressed="true"><span class="vt-ico">💬</span><span class="vt-txt">채팅</span></button>
+      </div>
       <div class="asi-live" id="asi-live-status"><span class="asi-dot"></span><span id="asi-live-text">READY</span></div>
       <button type="button" class="asi-auth-btn" id="btn-google-auth">Sign in with Google</button>
       <button type="button" class="asi-drawer-btn" id="asi-drawer-toggle" aria-expanded="false" aria-controls="asi-side-panel">상태·기억</button>
