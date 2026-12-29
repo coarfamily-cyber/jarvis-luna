@@ -339,7 +339,9 @@ try {
   });
   assert.equal(gemRes.status, 200, 'Gemini-backed orchestrate must return 200');
   assert.equal(gemRes.json.llmMode, 'gemini', 'llmMode must be gemini on success');
-  assert.equal(gemRes.json.llmModel, 'gemini-3.5-flash-lite');
+  // 코딩/구현 코딩 의도(codingIntent)는 난이도 기반 라우팅 strong tier → 무료 상위 모델 gemini-3.5-flash를 우선 사용한다.
+  assert.equal(gemRes.json.llmModel, 'gemini-3.5-flash');
+  assert.equal(gemRes.json.modelTier, 'strong', 'codingIntent free chat must report strong model tier');
   assert.equal(gemRes.json.finalAnswer.includes('유튜브 영상 요약: 테스트 영상 제목'), true, 'Gemini text must be reflected in finalAnswer');
   assert.equal(gemRes.json.finalAnswer.includes('[JARVIS LUNA 멀티 에이전트 자율 추론 브리핑'), false, 'template briefing must not be used on Gemini success');
   assert.equal(gemRes.json.gate, 0, 'Gemini answer without contradictions must use gate 0');
@@ -351,8 +353,8 @@ try {
   assert.equal(geminiCall.method, 'POST');
   assert.equal(
     geminiCall.url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-    'Gemini REST endpoint must use the fixed v1beta generateContent path'
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
+    'strong tier coding chat must call the strong free model via the fixed v1beta generateContent path'
   );
   assert.equal(geminiCall.url.includes('key='), false, 'Gemini key must not appear in the URL query');
   assert.equal(geminiCall.url.includes(DUMMY_KEY), false, 'Gemini key must not appear in the URL');
@@ -360,7 +362,7 @@ try {
   assert.equal(geminiCall.headers.Authorization, undefined, 'Gemini call must not use Bearer Authorization');
   const gemBody = JSON.parse(geminiCall.body);
   assert.equal(gemBody.generationConfig.maxOutputTokens, 2048, 'maxOutputTokens must be bounded');
-  assert.equal(gemBody.generationConfig.thinkingConfig, undefined, 'thinkingConfig must only be sent for gemini-2.5-flash models (default is gemini-3.5-flash-lite)');
+  assert.equal(gemBody.generationConfig.thinkingConfig, undefined, 'thinkingConfig must only be sent for gemini-2.5-flash models');
   const sysText = gemBody.systemInstruction.parts[0].text;
   const userText = gemBody.contents[0].parts[0].text;
   assert.ok(sysText.includes('JARVIS LUNA'), 'system prompt must define JARVIS LUNA persona');

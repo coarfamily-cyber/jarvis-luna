@@ -418,7 +418,9 @@ try {
   assert.equal(previewRes.status, 200, 'preview code-pr must return 200');
   assert.equal(previewRes.json.ok, true);
   assert.equal(previewRes.json.llmMode, 'gemini');
-  assert.equal(previewRes.json.llmModel, 'gemini-3.5-flash-lite');
+  // /api/asi/code-pr은 난이도 기반 라우팅 strong tier → 무료 상위 모델 gemini-3.5-flash를 우선 사용한다.
+  assert.equal(previewRes.json.llmModel, 'gemini-3.5-flash');
+  assert.equal(previewRes.json.modelTier, 'strong', 'code-pr must report strong model tier');
   assert.equal(previewRes.json.prRequested, false);
   assert.equal(previewRes.json.prCreated, false);
   assert.equal(previewRes.json.prBlocked, false);
@@ -447,7 +449,7 @@ try {
   assert.equal(geminiCallPreview.method, 'POST');
   assert.equal(
     geminiCallPreview.url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent'
   );
   assert.equal(geminiCallPreview.url.includes('key='), false, 'Gemini key must not be in URL query');
   assert.equal(geminiCallPreview.url.includes(DUMMY_GEMINI_KEY), false, 'Gemini key must not be in URL');
