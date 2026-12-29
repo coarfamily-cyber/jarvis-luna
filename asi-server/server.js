@@ -1023,6 +1023,9 @@ const DEFAULT_WSP_NET = compileWspNetwork(DEFAULT_WSP_RULES);
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 // 기본 모델은 신규 사용자에서도 404 없이 동작하는 무료 Flash-Lite 모델이다(기존 gemini-2.5-flash는 신규 사용자 404).
 const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+// 난이도 기반 라우팅: 코딩·구현·PR 제안·아키텍처·복합 다단계 기술 요청(strong tier)에 우선 사용하는 무료 상위 모델.
+// 유료 API·유료 결제 의존성은 추가하지 않는다(무료 Gemini 등급 모델만 사용). 환경변수 GEMINI_STRONG_MODEL로 교체 가능.
+const GEMINI_STRONG_MODEL = 'gemini-3.5-flash';
 // 기본 모델이 503/429/5xx/일시 타임아웃으로 실패하면 중복을 제외한 순서로 폴백할 무료 보조 모델 후보.
 const GEMINI_FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash'];
 const GEMINI_RETRY_BACKOFF_MS = 600;
@@ -1054,14 +1057,48 @@ function getGeminiModel() {
   return GEMINI_DEFAULT_MODEL;
 }
 
-// 기본 모델(GEMINI_MODEL 또는 gemini-3.5-flash-lite) + 무료 보조 모델 후보를 중복 없이 순서대로 반환한다.
-function getGeminiModelChain() {
+// GEMINI_STRONG_MODEL은 선택 환경변수이며, getGeminiModel과 동일한 안전한 모델명 검증을 통과할 때만 사용한다.
+function getGeminiStrongModel() {
+  const raw = String(process.env.GEMINI_STRONG_MODEL || '').trim();
+  if (/^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$/.test(raw)) return raw;
+  return GEMINI_STRONG_MODEL;
+}
+
+// 난이도 기반 모델 체인(중복 제거):
+//  - tier 'strong': [강한 모델, 기본 모델, gemini-flash-lite-latest] — 429/503/5xx/타임아웃 시 기본 모델로 자연 폴백
+//  - tier 'light'(기본): [기본 모델, gemini-flash-lite-latest, 강한 모델] — 일상 대화에서 무료 할당량 보존
+function getGeminiModelChain({ tier = 'light' } = {}) {
+  const defaultModel = getGeminiModel();
+  const strongModel = getGeminiStrongModel();
+  const order =
+    tier === 'strong'
+      ? [strongModel, defaultModel, 'gemini-flash-lite-latest']
+      : [defaultModel, 'gemini-flash-lite-latest', strongModel];
   const chain = [];
-  for (const candidate of [getGeminiModel(), ...GEMINI_FALLBACK_MODELS]) {
+  for (const candidate of order) {
     const model = String(candidate || '').trim();
     if (model && !chain.includes(model)) chain.push(model);
   }
   return chain;
+}
+
+// 요청 난이도 판정: 코딩/PR/구현/아키텍처/복합 다단계 기술 요청은 strong, 일상·가벼운 대화는 light.
+const STRONG_TIER_KEYWORD_RE =
+  /(?:코드|코딩|구현|리팩터|리팩토링|아키텍처|알고리즘|최적화|모듈|함수|클래스|컴포넌트|엔드포인트|데이터베이스|스키마|마이그레이션|정규식|버그|디버그|단위\s*테스트|풀\s*리퀘스트|pull\s*request|typescript|javascript|python|sql|regex|refactor|architecture|implement|debug|algorithm|(?<![A-Za-z])API(?![A-Za-z])|(?<![A-Za-z])PR(?![A-Za-z]))/gi;
+const STRONG_TIER_DEEP_RE =
+  /(?:설계|아키텍처|최적화|다단계|파이프라인|전체\s*구조|리팩터|마이그레이션|알고리즘|동시성|성능|캐시|보안\s*감사|취약점|오케스트레이|분산|비동기|async|queue|캐싱)/i;
+
+function resolveModelTier({ prompt = '', codingIntent = false, prRequested = false, forceTier } = {}) {
+  if (forceTier === 'strong' || forceTier === 'light') return forceTier;
+  if (codingIntent || prRequested) return 'strong';
+  const text = String(prompt || '');
+  if (!text.trim()) return 'light';
+  const matches = text.match(STRONG_TIER_KEYWORD_RE) || [];
+  const uniqueHits = new Set(matches.map((m) => m.toLowerCase()));
+  // 복합 다단계 기술 프롬프트: 서로 다른 기술 신호 2개 이상, 또는 깊은 추론 신호/긴 기술 문장이면 strong.
+  if (uniqueHits.size >= 2) return 'strong';
+  if (uniqueHits.size === 1 && (STRONG_TIER_DEEP_RE.test(text) || text.length >= 160)) return 'strong';
+  return 'light';
 }
 
 function geminiHttpFailureReason(status) {
@@ -1123,12 +1160,14 @@ async function requestGeminiGenerateContent({ model, requestBody, apiKey, timeou
 // ASI v2.9.4: Gemini 일시 오류(HTTP 503/429/5xx, 일시 타임아웃, 네트워크 오류) 시
 // ① 짧은 백오프(600ms) 후 같은 모델 1회 재시도 → ② 무료 보조 모델(gemini-flash-lite-latest, gemini-3.5-flash) 순서로 폴백.
 // 전체 소요 시간은 totalBudgetMs 이내로 관리하며, 모델 체인은 중복 없이 순서를 유지한다.
-async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeoutMs, totalBudgetMs }) {
+// tier 'strong'이면 strong 체인부터 시도하고 실패하면 기본 모델(gemini-3.5-flash-lite)로 자연 폴백한다.
+async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeoutMs, totalBudgetMs, tier = 'light' }) {
+  const modelTier = tier === 'strong' ? 'strong' : 'light';
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    return { ok: false, llmMode: 'template-fallback', reason: 'GEMINI_API_KEY 미설정', model: null, attempts: [] };
+    return { ok: false, llmMode: 'template-fallback', reason: 'GEMINI_API_KEY 미설정', model: null, modelTier, attempts: [] };
   }
-  const chain = getGeminiModelChain();
+  const chain = getGeminiModelChain({ tier: modelTier });
   const budget = Math.max(100, Number(totalBudgetMs) || GEMINI_TOTAL_BUDGET_MS);
   const deadline = Date.now() + budget;
   const attempts = [];
@@ -1147,12 +1186,12 @@ async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeout
         timeoutMs,
       });
       attempts.push({ model, attempt: attemptNo, ok: Boolean(res.ok), status: res.status || 0 });
-      if (res.ok) return { ...res, model, attempts };
+      if (res.ok) return { ...res, model, modelTier, attempts };
       lastFailure = { model, status: res.status || 0, reason: res.reason || '알 수 없는 오류' };
       if (!res.transient) {
         // 400/401/403 등은 재시도·폴백 없이 즉시 종료. 단 404(모델 없음)는 재시도 없이 다음 보조 모델로 폴백한다.
         if (res.modelUnavailable) break;
-        return { ok: false, llmMode: 'gemini-error-fallback', ...lastFailure, attempts };
+        return { ok: false, llmMode: 'gemini-error-fallback', ...lastFailure, modelTier, attempts };
       }
       if (attemptNo >= GEMINI_MAX_ATTEMPTS_PER_MODEL) break;
       const backoff = Math.min(GEMINI_RETRY_BACKOFF_MS, Math.max(0, deadline - Date.now() - GEMINI_MIN_ATTEMPT_MS));
@@ -1163,6 +1202,7 @@ async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeout
     ok: false,
     llmMode: 'gemini-error-fallback',
     model: lastFailure ? lastFailure.model : getGeminiModel(),
+    modelTier,
     status: lastFailure ? lastFailure.status : 0,
     reason: lastFailure ? lastFailure.reason : '요청 시간 초과',
     attempts,
@@ -1714,12 +1754,14 @@ function buildGeminiUserText({ prompt, youtubeContext, recentContext }) {
   return chunks.join('\n');
 }
 
-async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentContext, recentMemories, codingIntent = false, prRequested = false }) {
+async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentContext, recentMemories, codingIntent = false, prRequested = false, tier }) {
   const systemPrompt = buildGeminiSystemPrompt({ expert, recentMemories, codingIntent, prRequested });
   const userText = buildGeminiUserText({ prompt, youtubeContext, recentContext });
+  const modelTier = resolveModelTier({ prompt, codingIntent, prRequested, forceTier: tier });
   const res = await callGeminiWithRetryFallback({
     perAttemptTimeoutMs: GEMINI_TIMEOUT_MS,
     totalBudgetMs: GEMINI_TOTAL_BUDGET_MS,
+    tier: modelTier,
     buildRequestBody: (model) => {
       const requestBody = {
         systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -1742,6 +1784,7 @@ async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentContex
       reason: res.reason || '알 수 없는 오류',
       status: res.status || 0,
       model: res.model || null,
+      modelTier: res.modelTier || modelTier,
       attempts: res.attempts || [],
     };
   }
@@ -1762,11 +1805,12 @@ async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentContex
       llmMode: 'gemini-error-fallback',
       reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
       model: res.model || null,
+      modelTier: res.modelTier || modelTier,
       attempts: res.attempts || [],
     };
   }
   text = maskConfiguredSecret(text).slice(0, 7500);
-  return { ok: true, llmMode: 'gemini', model: res.model, text, attempts: res.attempts || [] };
+  return { ok: true, llmMode: 'gemini', model: res.model, modelTier: res.modelTier || modelTier, text, attempts: res.attempts || [] };
 }
 
 /* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.6) ================= */
@@ -2474,14 +2518,29 @@ function buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles }) {
   return lines.join('\n');
 }
 
-function buildGeminiCodeUserText({ prompt, youtubeContext, recentContext }) {
-  return [
+function buildGeminiCodeUserText({ prompt, youtubeContext, recentContext, repairFeedback } = {}) {
+  const chunks = [
     buildGeminiUserText({ prompt, youtubeContext, recentContext }),
     '',
     '[요청]',
     '위 요청(과 직전 대화 맥락·유튜브 컨텍스트가 있으면 그 추출 근거)을 바탕으로 JSON 스키마에 맞는 코드 제안을 생성하세요.',
     '직전 대화 맥락에 유튜브 영상·설계·기능 주제가 있으면 tests/ 파일 1개만 단독으로 올리지 말고, 주제에 직접 대응하는 실제 동작하는 독립 모듈(예: asi-server/src/<feature>.mjs)과 그 모듈을 import해 검증하는 단위 테스트(tests/test_<feature>.mjs)를 함께 생성하세요.',
-  ].join('\n');
+  ];
+  // 1회 자가 수정 재시도: 품질 게이트·축소 덮어쓰기 가드에서 실패한 정확한 사유를 피드백으로 전달한다.
+  const feedbackList = (Array.isArray(repairFeedback) ? repairFeedback : repairFeedback ? [repairFeedback] : [])
+    .map((r) => sanitizeUntrustedText(typeof r === 'string' ? r : String(r == null ? '' : r), 400))
+    .filter(Boolean)
+    .slice(0, 6);
+  if (feedbackList.length) {
+    chunks.push(
+      '',
+      '[자동 품질 게이트 반려 — 1회 자가 수정 재시도]',
+      '이전 제안이 아래 품질 게이트/검증에서 실패했습니다. 같은 문제를 반복하지 말고 원인을 정확히 고친 완전한 JSON 코드 제안을 다시 생성하세요:',
+      ...feedbackList.map((r) => `- ${maskConfiguredSecret(r)}`),
+      '- 품질 게이트를 우회하거나 검사를 끄지 말고, 문제가 된 파일의 전체 내용을 고쳐 다시 제출하세요. 기존 파일은 50% 미만으로 축소하지 말고 새 모듈 create 또는 패치 단위 변경을 사용하세요.'
+    );
+  }
+  return chunks.join('\n');
 }
 
 function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
@@ -2520,12 +2579,13 @@ function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
   return { summary, designNotes, files, overflow, prTitle, prBody, limitations };
 }
 
-async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, targetRepo, allowedFiles } = {}) {
+async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, targetRepo, allowedFiles, repairFeedback, totalBudgetMs } = {}) {
   const systemPrompt = buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles });
-  const userText = buildGeminiCodeUserText({ prompt, youtubeContext, recentContext });
+  const userText = buildGeminiCodeUserText({ prompt, youtubeContext, recentContext, repairFeedback });
   const res = await callGeminiWithRetryFallback({
     perAttemptTimeoutMs: GEMINI_CODE_TIMEOUT_MS,
-    totalBudgetMs: GEMINI_CODE_TOTAL_BUDGET_MS,
+    totalBudgetMs: Math.max(1000, Number(totalBudgetMs) || GEMINI_CODE_TOTAL_BUDGET_MS),
+    tier: 'strong',
     buildRequestBody: (model) => {
       const requestBody = {
         systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -2549,6 +2609,7 @@ async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, t
       reason: res.reason || '알 수 없는 오류',
       status: res.status || 0,
       model: res.model || null,
+      modelTier: res.modelTier || 'strong',
       attempts: res.attempts || [],
     };
   }
@@ -2570,11 +2631,12 @@ async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, t
       llmMode: 'gemini-error-fallback',
       reason: blockReason ? `응답 차단(${String(blockReason).slice(0, 40)})` : '빈 응답',
       model: res.model || null,
+      modelTier: res.modelTier || 'strong',
       attempts: res.attempts || [],
     };
   }
   if (Buffer.byteLength(text, 'utf8') > 640 * 1024) {
-    return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 크기 초과', model: res.model || null, attempts: res.attempts || [] };
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '응답 크기 초과', model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
   }
   if (apiKey.length >= 8 && text.includes(apiKey)) text = text.split(apiKey).join('[REDACTED_SECRET]');
   const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
@@ -2583,13 +2645,13 @@ async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, t
   try {
     parsed = JSON.parse(text);
   } catch (_) {
-    return { ok: false, llmMode: 'gemini-error-fallback', reason: '구조화 JSON 파싱 실패', model: res.model || null, attempts: res.attempts || [] };
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '구조화 JSON 파싱 실패', model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
   }
   const proposal = normalizeCodeProposal(parsed, { fallbackTitleSeed: prompt });
   if (!proposal) {
-    return { ok: false, llmMode: 'gemini-error-fallback', reason: '코드 제안 형식 오류', model: res.model || null, attempts: res.attempts || [] };
+    return { ok: false, llmMode: 'gemini-error-fallback', reason: '코드 제안 형식 오류', model: res.model || null, modelTier: res.modelTier || 'strong', attempts: res.attempts || [] };
   }
-  return { ok: true, llmMode: 'gemini', model: res.model, proposal, attempts: res.attempts || [] };
+  return { ok: true, llmMode: 'gemini', model: res.model, modelTier: res.modelTier || 'strong', proposal, attempts: res.attempts || [] };
 }
 
 function sanitizeGitHubErrorMessage(message, token) {
@@ -2870,16 +2932,34 @@ function summarizeYouTubeContext(ctx) {
   };
 }
 
+// 난이도 기반 무료 LLM 라우팅 + 코드 PR 품질 게이트 1회 자동 자가수정(self-repair).
+// 1차 코드 제안이 품질 게이트·파일 검증·기존 파일 축소 덮어쓰기 가드에서 실패하면 정확한 사유를 피드백으로
+// 돌려 1회만 재생성하고, 같은 게이트와 가드(createGitHubCodingPR 내부)를 다시 통과해야만 PR을 생성한다.
+// 게이트를 절대 우회하지 않으며, 재시도 후에도 실패하면 브랜치/커밋/PR 변경 0건과 함께 정상 차단한다.
+const CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES = 1;
+const GEMINI_CODE_SELF_REPAIR_TOTAL_BUDGET_MS = 85000;
+const GEMINI_CODE_SELF_REPAIR_MIN_RETRY_BUDGET_MS = 6000;
+
+function summarizeFailureReasons(reasons, max = 4) {
+  const list = (Array.isArray(reasons) ? reasons : [reasons])
+    .map((r) => sanitizeUntrustedText(typeof r === 'string' ? r : String(r == null ? '' : r), 400))
+    .map((r) => maskConfiguredSecret(r))
+    .filter(Boolean);
+  return [...new Set(list)].slice(0, max);
+}
+
 async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, targetRepo, allowedFiles, createPr } = {}) {
   const repoNorm = String(targetRepo || getDefaultTargetRepo()).trim().toLowerCase();
   const normalizedRecent = normalizeRecentContext(recentContext);
-  const gem = await callGeminiCodeProposal({
-    prompt,
-    youtubeContext,
-    recentContext: normalizedRecent,
-    targetRepo: repoNorm,
-    allowedFiles,
-  });
+  const flowStartedAt = Date.now();
+  const qualityRetry = {
+    attempted: false,
+    maxRetries: CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES,
+    attempts: 0,
+    resolved: false,
+    firstFailureReasons: [],
+    finalFailureReasons: [],
+  };
   const base = {
     ok: true,
     targetRepo: repoNorm,
@@ -2899,160 +2979,220 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
     quality: null,
     qualityWarnings: [],
     overwriteGuard: null,
+    modelTier: 'strong',
+    qualityRetry,
   };
-  if (!gem.ok) {
-    const message = !hasGeminiKey()
-      ? 'GEMINI_API_KEY가 설정되지 않아 코드 제안을 생성하지 않았습니다. Render Environment에 무료 Gemini API 키를 추가하면 영상→코드 제안과 GitHub PR 자동화가 활성화됩니다.'
-      : `코드 제안 생성에 실패했습니다(${gem.reason || '알 수 없는 오류'}). PR은 생성하지 않았습니다.`;
-    return {
-      ...base,
-      llmMode: gem.llmMode || 'template-fallback',
-      llmModel: null,
-      reason: gem.reason || '',
-      message,
-      proposal: null,
-      fileValidation: [],
-      secretScan: { suspicious: false, flaggedFiles: [] },
-    };
-  }
-  const proposal = gem.proposal;
-  const fileValidation = [];
-  const flaggedFiles = [];
-  let allValid = !proposal.overflow;
-  if (proposal.overflow) {
-    fileValidation.push({ path: '(files 전체)', ok: false, reason: `파일 수 초과(최대 ${GITHUB_MAX_FILES}개)` });
-  }
-  for (const f of proposal.files) {
-    const pathCheck = validateGeneratedFilePath(f.path);
-    let ok = pathCheck.ok;
-    let reason = pathCheck.reason || '';
-    if (ok) {
-      const bytes = Buffer.byteLength(f.content, 'utf8');
-      if (bytes > GITHUB_MAX_FILE_BYTES) {
-        ok = false;
-        reason = '파일 크기 64KB 초과';
-      }
-    }
-    if (!ok) allValid = false;
-    const shortPath = String(f.path || '').replace(/[\r\n]/g, ' ').slice(0, 120);
-    fileValidation.push({ path: shortPath, ok, reason: ok ? '' : reason });
-    const scan = scanGeneratedFileForSecrets(f.content);
-    if (scan.suspicious) flaggedFiles.push({ path: shortPath, reasons: scan.reasons });
-  }
-  if (!proposal.files.length) {
-    allValid = false;
-    fileValidation.push({ path: '(없음)', ok: false, reason: '제안된 파일 없음' });
-  }
-  const secretSuspicious = flaggedFiles.length > 0;
-  if (secretSuspicious) allValid = false;
 
-  // ASI v2.9.6: 정적 품질 게이트 — always-true 버그·구문 오류는 차단, 가짜 모델명·고립 파일·직전 대화 맥락 대비 tests-only 제안 등은 경고
-  const quality = validateCodeProposalQualityWithContext(proposal.files, { recentContext: normalizedRecent });
-
-  const safeProposal = {
-    summary: sanitizeGeneratedOutputText(proposal.summary, 2000),
-    designNotes: proposal.designNotes.map((n) => sanitizeGeneratedOutputText(n, 600)),
-    files: proposal.files.map((f) => ({
-      path: String(f.path || '').replace(/[\r\n]/g, ' ').slice(0, 240),
-      content: sanitizeGeneratedOutputText(f.content, GITHUB_MAX_FILE_BYTES),
-      action: f.action,
-      bytes: Buffer.byteLength(f.content, 'utf8'),
-    })),
-    prTitle: sanitizeGeneratedOutputText(proposal.prTitle, 120),
-    prBody: sanitizeGeneratedOutputText(proposal.prBody, 4000),
-    limitations: proposal.limitations.map((n) => sanitizeGeneratedOutputText(n, 600)),
-  };
-  const result = {
-    ...base,
-    llmMode: 'gemini',
-    llmModel: gem.model,
-    reason: '',
-    message: '',
-    proposal: safeProposal,
-    fileValidation,
-    secretScan: { suspicious: secretSuspicious, flaggedFiles },
-    quality: {
-      ok: quality.ok,
-      blocked: quality.blocked,
-      blockReasons: quality.blockReasons,
-      warnings: quality.warnings,
-      isolatedFiles: quality.isolatedFiles,
-      checks: quality.checks,
-      recommendedCommands: quality.recommendedCommands,
-    },
-    qualityWarnings: quality.warnings,
-  };
-  if (!createPr) {
-    result.prBlockReason = 'createPr=false — 미리보기만 반환(GitHub 호출 없음)';
-    return result;
-  }
-  if (!allValid) {
-    result.prBlocked = true;
-    result.prBlockReason = secretSuspicious
-      ? `시크릿 의심 파일 ${flaggedFiles.length}건으로 PR 커밋 거부`
-      : '파일 경로/크기/개수 검증 실패로 PR 커밋 거부';
-    return result;
-  }
-  if (quality.blocked) {
-    result.prBlocked = true;
-    result.prBlockReason = `자동 품질 게이트 차단: ${quality.blockReasons[0] || '품질 검증 실패'}`;
-    return result;
-  }
-  if (!hasGitHubToken()) {
-    result.prBlockReason = 'GITHUB_TOKEN 미설정 — PR을 생성하지 않고 미리보기만 반환';
-    return result;
-  }
-  const prResult = await createGitHubCodingPR({
-    repo: repoNorm,
-    title: safeProposal.prTitle,
-    body: safeProposal.prBody,
-    files: proposal.files,
-    quality,
-    // 유튜브 기반 제안은 기존 브랜치 접두(ai/video-code), 일반 코드 생성 요청은 ai/code 접두를 쓴다.
-    branchPrefix: youtubeContext ? GITHUB_BRANCH_PREFIX_DEFAULT : 'ai/code',
-  });
-  if (prResult.created) {
-    result.prCreated = true;
-    result.overwriteGuard = prResult.overwriteGuard || null;
-    result.pr = {
-      url: prResult.prUrl,
-      number: prResult.prNumber,
-      branch: prResult.branch,
-      baseBranch: prResult.baseBranch,
-      filesCommitted: prResult.filesCommitted,
-      repo: prResult.repo,
-    };
-  } else {
-    result.prBlocked = Boolean(prResult.blocked);
-    result.prBlockReason = prResult.reason || 'PR 생성 실패';
-    if (prResult.overwriteGuard) {
-      result.overwriteGuard = prResult.overwriteGuard;
-      if (prResult.overwriteGuard.passed === false) {
-        // 축소 덮어쓰기 차단도 품질 게이트 차단과 같은 형태로 노출한다(응답 카드·본문에서 이유 확인 가능).
-        result.quality.blocked = true;
-        result.quality.ok = false;
-        result.quality.blockReasons = [...(result.quality.blockReasons || []), prResult.reason];
-        result.quality.checks.push({
-          id: 'overwrite_shrink_guard',
-          label: '기존 파일 축소 덮어쓰기 방지(2000 bytes 이상·50% 미만 차단)',
-          passed: false,
-          detail: prResult.reason,
-        });
-      }
-    }
-    if (prResult.branch) {
-      result.pr = {
-        url: '',
-        number: null,
-        branch: prResult.branch,
-        filesCommitted: prResult.filesCommitted || 0,
-        repo: repoNorm,
+  let repairFeedback = null;
+  for (let attempt = 1; attempt <= CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES + 1; attempt += 1) {
+    qualityRetry.attempts = attempt;
+    const attemptBudgetMs =
+      attempt === 1
+        ? GEMINI_CODE_TOTAL_BUDGET_MS
+        : Math.min(
+            GEMINI_CODE_TOTAL_BUDGET_MS,
+            Math.max(0, GEMINI_CODE_SELF_REPAIR_TOTAL_BUDGET_MS - (Date.now() - flowStartedAt))
+          );
+    const gem = await callGeminiCodeProposal({
+      prompt,
+      youtubeContext,
+      recentContext: normalizedRecent,
+      targetRepo: repoNorm,
+      allowedFiles,
+      repairFeedback: attempt > 1 ? repairFeedback : undefined,
+      totalBudgetMs: attemptBudgetMs,
+    });
+    base.modelTier = gem.modelTier || base.modelTier;
+    if (!gem.ok) {
+      const message = !hasGeminiKey()
+        ? 'GEMINI_API_KEY가 설정되지 않아 코드 제안을 생성하지 않았습니다. Render Environment에 무료 Gemini API 키를 추가하면 영상→코드 제안과 GitHub PR 자동화가 활성화됩니다.'
+        : `코드 제안 생성에 실패했습니다(${gem.reason || '알 수 없는 오류'}). PR은 생성하지 않았습니다.`;
+      return {
+        ...base,
+        llmMode: gem.llmMode || 'template-fallback',
+        llmModel: null,
+        reason: gem.reason || '',
+        message,
+        proposal: null,
+        fileValidation: [],
+        secretScan: { suspicious: false, flaggedFiles: [] },
       };
     }
-  }
-  return result;
-}
+    const proposal = gem.proposal;
+    const fileValidation = [];
+    const flaggedFiles = [];
+    let allValid = !proposal.overflow;
+    if (proposal.overflow) {
+      fileValidation.push({ path: '(files 전체)', ok: false, reason: `파일 수 초과(최대 ${GITHUB_MAX_FILES}개)` });
+    }
+    for (const f of proposal.files) {
+      const pathCheck = validateGeneratedFilePath(f.path);
+      let ok = pathCheck.ok;
+      let reason = pathCheck.reason || '';
+      if (ok) {
+        const bytes = Buffer.byteLength(f.content, 'utf8');
+        if (bytes > GITHUB_MAX_FILE_BYTES) {
+          ok = false;
+          reason = '파일 크기 64KB 초과';
+        }
+      }
+      if (!ok) allValid = false;
+      const shortPath = String(f.path || '').replace(/[\r\n]/g, ' ').slice(0, 120);
+      fileValidation.push({ path: shortPath, ok, reason: ok ? '' : reason });
+      const scan = scanGeneratedFileForSecrets(f.content);
+      if (scan.suspicious) flaggedFiles.push({ path: shortPath, reasons: scan.reasons });
+    }
+    if (!proposal.files.length) {
+      allValid = false;
+      fileValidation.push({ path: '(없음)', ok: false, reason: '제안된 파일 없음' });
+    }
+    const secretSuspicious = flaggedFiles.length > 0;
+    if (secretSuspicious) allValid = false;
 
+    // ASI v2.9.6: 정적 품질 게이트 — always-true 버그·구문 오류는 차단, 가짜 모델명·고립 파일·직전 대화 맥락 대비 tests-only 제안 등은 경고
+    const quality = validateCodeProposalQualityWithContext(proposal.files, { recentContext: normalizedRecent });
+
+    const safeProposal = {
+      summary: sanitizeGeneratedOutputText(proposal.summary, 2000),
+      designNotes: proposal.designNotes.map((n) => sanitizeGeneratedOutputText(n, 600)),
+      files: proposal.files.map((f) => ({
+        path: String(f.path || '').replace(/[\r\n]/g, ' ').slice(0, 240),
+        content: sanitizeGeneratedOutputText(f.content, GITHUB_MAX_FILE_BYTES),
+        action: f.action,
+        bytes: Buffer.byteLength(f.content, 'utf8'),
+      })),
+      prTitle: sanitizeGeneratedOutputText(proposal.prTitle, 120),
+      prBody: sanitizeGeneratedOutputText(proposal.prBody, 4000),
+      limitations: proposal.limitations.map((n) => sanitizeGeneratedOutputText(n, 600)),
+    };
+    const result = {
+      ...base,
+      llmMode: 'gemini',
+      llmModel: gem.model,
+      modelTier: gem.modelTier || 'strong',
+      reason: '',
+      message: '',
+      proposal: safeProposal,
+      fileValidation,
+      secretScan: { suspicious: secretSuspicious, flaggedFiles },
+      quality: {
+        ok: quality.ok,
+        blocked: quality.blocked,
+        blockReasons: quality.blockReasons,
+        warnings: quality.warnings,
+        isolatedFiles: quality.isolatedFiles,
+        checks: quality.checks,
+        recommendedCommands: quality.recommendedCommands,
+      },
+      qualityWarnings: quality.warnings,
+    };
+    if (!createPr) {
+      result.prBlockReason = 'createPr=false — 미리보기만 반환(GitHub 호출 없음)';
+      return result;
+    }
+
+    let gateBlocked = false;
+    let failureReasons = [];
+    if (!allValid) {
+      gateBlocked = true;
+      result.prBlocked = true;
+      result.prBlockReason = secretSuspicious
+        ? `시크릿 의심 파일 ${flaggedFiles.length}건으로 PR 커밋 거부`
+        : '파일 경로/크기/개수 검증 실패로 PR 커밋 거부';
+      failureReasons = [
+        result.prBlockReason,
+        ...fileValidation.filter((v) => !v.ok).map((v) => `${v.path}: ${v.reason}`),
+        ...flaggedFiles.slice(0, 2).map((f) => `${f.path}: ${(f.reasons || []).join(', ')}`),
+      ];
+    } else if (quality.blocked) {
+      gateBlocked = true;
+      result.prBlocked = true;
+      result.prBlockReason = `자동 품질 게이트 차단: ${quality.blockReasons[0] || '품질 검증 실패'}`;
+      failureReasons = [...quality.blockReasons];
+    } else if (!hasGitHubToken()) {
+      result.prBlockReason = 'GITHUB_TOKEN 미설정 — PR을 생성하지 않고 미리보기만 반환';
+      return result;
+    } else {
+      const prResult = await createGitHubCodingPR({
+        repo: repoNorm,
+        title: safeProposal.prTitle,
+        body: safeProposal.prBody,
+        files: proposal.files,
+        quality,
+        // 유튜브 기반 제안은 기존 브랜치 접두(ai/video-code), 일반 코드 생성 요청은 ai/code 접두를 쓴다.
+        branchPrefix: youtubeContext ? GITHUB_BRANCH_PREFIX_DEFAULT : 'ai/code',
+      });
+      if (prResult.created) {
+        result.prCreated = true;
+        result.overwriteGuard = prResult.overwriteGuard || null;
+        result.pr = {
+          url: prResult.prUrl,
+          number: prResult.prNumber,
+          branch: prResult.branch,
+          baseBranch: prResult.baseBranch,
+          filesCommitted: prResult.filesCommitted,
+          repo: prResult.repo,
+        };
+        if (qualityRetry.attempted) qualityRetry.resolved = true;
+        result.qualityRetry = qualityRetry;
+        return result;
+      }
+      result.prBlocked = Boolean(prResult.blocked);
+      result.prBlockReason = prResult.reason || 'PR 생성 실패';
+      if (prResult.overwriteGuard) {
+        result.overwriteGuard = prResult.overwriteGuard;
+        if (prResult.overwriteGuard.passed === false) {
+          // 축소 덮어쓰기 차단도 품질 게이트 차단과 같은 형태로 노출한다(응답 카드·본문에서 이유 확인 가능).
+          result.quality.blocked = true;
+          result.quality.ok = false;
+          result.quality.blockReasons = [...(result.quality.blockReasons || []), prResult.reason];
+          result.quality.checks.push({
+            id: 'overwrite_shrink_guard',
+            label: '기존 파일 축소 덮어쓰기 방지(2000 bytes 이상·50% 미만 차단)',
+            passed: false,
+            detail: prResult.reason,
+          });
+        }
+      }
+      if (prResult.branch) {
+        result.pr = {
+          url: '',
+          number: null,
+          branch: prResult.branch,
+          filesCommitted: prResult.filesCommitted || 0,
+          repo: repoNorm,
+        };
+      }
+      if (!prResult.blocked) {
+        // 품질 게이트/가드 차단이 아닌 GitHub API 실패 등은 자가수정 재시도 대상이 아니다.
+        return result;
+      }
+      gateBlocked = true;
+      failureReasons = [result.prBlockReason, ...(quality.blockReasons || [])];
+    }
+
+    if (!gateBlocked) return result;
+
+    const conciseReasons = summarizeFailureReasons(failureReasons);
+    const remainingTotalMs = GEMINI_CODE_SELF_REPAIR_TOTAL_BUDGET_MS - (Date.now() - flowStartedAt);
+    if (
+      attempt <= CODE_PROPOSAL_SELF_REPAIR_MAX_RETRIES &&
+      remainingTotalMs >= GEMINI_CODE_SELF_REPAIR_MIN_RETRY_BUDGET_MS
+    ) {
+      if (attempt === 1) {
+        qualityRetry.attempted = true;
+        qualityRetry.firstFailureReasons = conciseReasons;
+      }
+      repairFeedback = failureReasons.length ? failureReasons : [result.prBlockReason || '품질 검증 실패'];
+      continue;
+    }
+    qualityRetry.finalFailureReasons = conciseReasons;
+    result.prBlocked = true;
+    result.qualityRetry = qualityRetry;
+    return result;
+  }
+  return { ...base, prBlocked: true, prBlockReason: '코드 제안 처리 실패' };
+}
 function formatCodePrAnswer(result) {
   const lines = [
     result.youtube ? '[JARVIS LUNA 영상→코드→GitHub PR 결과]' : '[JARVIS LUNA 코드→GitHub PR 자동 저장 결과]',
@@ -3107,6 +3247,17 @@ function formatCodePrAnswer(result) {
         .join(' · ')}`
     );
   }
+  if (result.qualityRetry && result.qualityRetry.attempted) {
+    const firstReasons = (result.qualityRetry.firstFailureReasons || []).slice(0, 2).join(' / ');
+    if (result.prCreated) {
+      lines.push(`• 자동 품질 게이트 자가 수정 재시도 1회 후 통과 — 1차 반려 사유: ${firstReasons || '품질 검증 실패'}`);
+    } else {
+      const finalReasons = (result.qualityRetry.finalFailureReasons || []).slice(0, 2).join(' / ');
+      lines.push(
+        `• 자동 품질 게이트 자가 수정 재시도 1회 수행 후에도 차단 — 1차 사유: ${firstReasons || '품질 검증 실패'} / 2차 사유: ${finalReasons || result.prBlockReason}`
+      );
+    }
+  }
   if (Array.isArray(result.qualityWarnings) && result.qualityWarnings.length) {
     lines.push('', '5) 자동 품질 경고');
     result.qualityWarnings.slice(0, 6).forEach((w) => lines.push(`• ${w}`));
@@ -3124,7 +3275,11 @@ app.get('/api/health', (_req, res) => {
     storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
     llmMode: hasGeminiKey() ? 'gemini' : 'template',
     llmModel: hasGeminiKey() ? getGeminiModel() : null,
+    llmStrongModel: hasGeminiKey() ? getGeminiStrongModel() : null,
     llmModels: hasGeminiKey() ? getGeminiModelChain() : [],
+    llmTierChains: hasGeminiKey()
+      ? { light: getGeminiModelChain({ tier: 'light' }), strong: getGeminiModelChain({ tier: 'strong' }) }
+      : { light: [], strong: [] },
     githubPrReady: hasGitHubToken(),
     capabilities: [
       'multi-agent-orchestration',
@@ -3160,6 +3315,8 @@ app.get('/api/health', (_req, res) => {
       'frontier-asi-reasoning',
       'daily-recursive-self-improvement',
       'autonomous-link-to-program',
+      'tiered-model-routing',
+      'code-pr-quality-retry',
     ],
   });
 });
@@ -3929,6 +4086,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
     let usedExternalLlm = false;
     let llmMode = 'template-fallback';
     let llmModel = null;
+    let llmModelTier = null;
     let llmFallbackReason = '';
     let codePrMeta = null;
     let prUrl = null;
@@ -4054,6 +4212,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
             finalAnswer = formatCodePrAnswer(flow);
             llmMode = flow.llmMode === 'gemini' ? 'gemini-code-pr' : flow.llmMode || 'gemini-error-fallback';
             llmModel = flow.llmModel || null;
+            llmModelTier = flow.modelTier || 'strong';
             llmFallbackReason = flow.reason || '';
             codePrMeta = {
               prCreated: Boolean(flow.prCreated),
@@ -4070,6 +4229,8 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
               prBlocked: Boolean(flow.prBlocked),
               prBlockReason: flow.prBlockReason || '',
               qualityWarnings: Array.isArray(flow.qualityWarnings) ? flow.qualityWarnings : [],
+              qualityRetry: flow.qualityRetry || null,
+              modelTier: flow.modelTier || 'strong',
             };
           } else {
             finalAnswer = [
@@ -4095,8 +4256,10 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
             finalAnswer = gem.text;
             llmMode = 'gemini';
             llmModel = gem.model || getGeminiModel();
+            llmModelTier = gem.modelTier || 'light';
           } else {
             llmMode = gem.llmMode || 'gemini-error-fallback';
+            llmModelTier = gem.modelTier || llmModelTier;
             llmFallbackReason = gem.reason || '';
           }
         }
@@ -4199,10 +4362,11 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
         : llmMode === 'gemini'
         ? '무료 Gemini 자유대화 + RAG/유튜브 컨텍스트 통합 추론'
         : '로컬 규칙/RAG/MoE 구조화 추론',
+      ...(llmModelTier ? { modelTier: llmModelTier, llmModelUsed: llmModel || null } : {}),
       summary: usedExternalLlm
         ? `외부 LLM(${extModel || 'default'})과 개인 기억 ${ragHits.length}건을 결합해 응답 생성`
         : llmMode === 'gemini-code-pr'
-        ? `무료 Gemini(${llmModel || getGeminiModel()}) 코드 제안 → GitHub PR 파이프라인 실행${
+        ? `무료 Gemini(${llmModel || getGeminiModel()} · ${llmModelTier || 'strong'} tier) 코드 제안 → GitHub PR 파이프라인 실행${
             codePrMeta && codePrMeta.prCreated
               ? ` · PR #${codePrMeta.prNumber} (${codePrMeta.branch})`
               : codePrMeta && codePrMeta.branch
@@ -4212,7 +4376,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
         : llmMode === 'gemini-code-pr-blocked'
         ? '허용되지 않은 레포지토리 요청 — PR 생성 차단'
         : llmMode === 'gemini'
-        ? `무료 Gemini(${llmModel || getGeminiModel()}) 자유대화 응답 생성 · 개인 기억 ${ragHits.length}건${
+        ? `무료 Gemini(${llmModel || getGeminiModel()} · ${llmModelTier || 'light'} tier) 자유대화 응답 생성 · 개인 기억 ${ragHits.length}건${
             youtubeContext
               ? ` · 유튜브 컨텍스트(${youtubeContext.videoId}, 자막 ${youtubeContext.sources.transcript ? '포함' : '없음'})`
               : ''
@@ -4257,6 +4421,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
       moeDomain: moe.primary,
       llmMode,
       llmModel: llmModel || null,
+      modelTier: llmModelTier,
       youtube: youtubeMeta,
       recentContextMeta: {
         messageCount: recentContext.length,
@@ -4557,7 +4722,9 @@ module.exports = {
   fetchYouTubeContext,
   callGeminiFreeChat,
   getGeminiModel,
+  getGeminiStrongModel,
   getGeminiModelChain,
+  resolveModelTier,
   callGeminiWithRetryFallback,
   validateGeneratedFilePath,
   detectCodeIntent,

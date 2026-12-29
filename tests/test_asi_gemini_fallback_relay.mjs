@@ -52,7 +52,10 @@ assert.ok(
 assert.ok(serverSrc.includes('const GEMINI_RETRY_BACKOFF_MS = 600;'), 'server.js must define the 600ms retry backoff');
 assert.ok(serverSrc.includes('const GEMINI_TOTAL_BUDGET_MS = 19000;'), 'server.js must bound the chat Gemini budget (19s)');
 assert.ok(serverSrc.includes('async function callGeminiWithRetryFallback('), 'server.js must define the shared retry/fallback helper');
-assert.ok(serverSrc.includes('function getGeminiModelChain()'), 'server.js must define getGeminiModelChain');
+assert.ok(serverSrc.includes('function getGeminiModelChain('), 'server.js must define getGeminiModelChain');
+assert.ok(serverSrc.includes("const GEMINI_STRONG_MODEL = 'gemini-3.5-flash';"), 'server.js must define the free strong model');
+assert.ok(serverSrc.includes('function getGeminiStrongModel('), 'server.js must validate GEMINI_STRONG_MODEL override');
+assert.ok(serverSrc.includes('function resolveModelTier('), 'server.js must classify light/strong request difficulty');
 assert.ok(
   /callGeminiFreeChat[\s\S]*?callGeminiWithRetryFallback\(/.test(serverSrc),
   'callGeminiFreeChat must go through the shared retry/fallback helper'
@@ -531,14 +534,14 @@ try {
     assert.ok(elapsed < 1500, `total budget must cap elapsed time (elapsed ${elapsed}ms)`);
   }
 
-  // 4-10. POST /api/asi/code-pr 도 같은 재시도·폴백 헬퍼 경유(503 → 보조 모델 성공)
+  // 4-10. POST /api/asi/code-pr 도 같은 재시도·폴백 헬퍼 경유 — strong tier(gemini-3.5-flash) 503 → 기본 모델(gemini-3.5-flash-lite) 폴백 성공
   {
     delete process.env.GITHUB_TOKEN;
     const models = [];
     resetFetch(async (rec) => {
       const model = modelFromUrl(rec.url);
       models.push(model);
-      if (model === 'gemini-3.5-flash-lite') return jsonResponse({ error: { code: 503, message: 'overloaded' } }, 503);
+      if (model === 'gemini-3.5-flash') return jsonResponse({ error: { code: 503, message: 'overloaded' } }, 503);
       return geminiTextResponse(JSON.stringify(CODE_PROPOSAL));
     });
     const res = await request('POST', '/api/asi/code-pr', {
@@ -548,15 +551,16 @@ try {
     assert.equal(res.status, 200);
     assert.equal(res.json.ok, true);
     assert.equal(res.json.llmMode, 'gemini');
-    assert.equal(res.json.llmModel, 'gemini-flash-lite-latest', 'code-pr llmModel must report the fallback model actually used');
+    assert.equal(res.json.modelTier, 'strong', 'code-pr must route to strong tier');
+    assert.equal(res.json.llmModel, 'gemini-3.5-flash-lite', 'strong 503 must drop down to the default lite model and report the model actually used');
     assert.ok(res.json.proposal, 'fallback code proposal must be parsed and returned');
     assert.equal(res.json.proposal.summary, CODE_PROPOSAL.summary);
     assert.equal(res.json.proposal.files[0].path, CODE_PROPOSAL.files[0].path);
     assert.equal(res.json.prCreated, false);
     assert.deepEqual(
       models,
-      ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
-      'code-pr must retry primary once then fall back in the same order'
+      ['gemini-3.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'],
+      'code-pr must retry the strong model once then fall back to the default lite model'
     );
     assertNoSecret(res.raw, 'code-pr fallback response');
   }

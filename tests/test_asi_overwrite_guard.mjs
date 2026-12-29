@@ -514,7 +514,15 @@ try {
     assert.equal(calls.some((c) => c.method === 'POST' && c.url.endsWith('/git/refs')), false, 'no branch may be created');
     assert.equal(calls.some((c) => c.method === 'PUT'), false, 'no file may be committed');
     assert.equal(calls.some((c) => c.method === 'POST' && c.url.endsWith('/pulls')), false, 'no PR may be created');
-    assert.equal(calls.length, 4, 'repo + ref + 2 base contents lookups only');
+    // 품질 게이트 1회 자가수정 재시도: 1차 제안이 축소 덮어쓰기 가드에서 차단되면 피드백을 받아
+    // 같은 제안을 한 번 더 생성해 재검증한다(모의 Gemini는 같은 제안을 반환하므로 2차도 차단·브랜치 0건).
+    assert.equal(res.json.qualityRetry.attempted, true, 'overwrite guard block must trigger the 1-shot self-repair retry');
+    assert.equal(res.json.qualityRetry.attempts, 2, 'at most one self-repair retry is allowed');
+    assert.ok(
+      res.json.qualityRetry.firstFailureReasons.some((r) => r.includes('축소 덮어쓰기')),
+      'self-repair feedback must include the overwrite guard reason'
+    );
+    assert.equal(calls.length, 8, 'two blocked attempts × (repo + ref + 2 base contents lookups) only — no branch/commit/PR calls');
     assertNoSecretInText(DUMMY_GITHUB_TOKEN, res.raw, 'overwrite-blocked response');
     assertNoSecretInText(DUMMY_GEMINI_KEY, res.raw, 'overwrite-blocked response');
   }
