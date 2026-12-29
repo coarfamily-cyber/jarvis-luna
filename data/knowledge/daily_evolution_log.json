@@ -1,0 +1,61 @@
+{
+  "schema": "jarvis-luna-recursive-evolution-v1",
+  "service": "JARVIS LUNA Personal ASI",
+  "last_updated": "2026-12-29T08:20:23.716207+00:00",
+  "generations": [
+    {
+      "generation": 1,
+      "timestamp": "2026-12-29T08:20:23.716207+00:00",
+      "audit": {
+        "security_score": 100,
+        "security_grade": "A+",
+        "security_passed": true,
+        "security_checks": 7,
+        "critical_or_high_failures": 0,
+        "patch_findings_count": 0,
+        "patch_passed": true
+      },
+      "knowledge": {
+        "registered_tools_count": 0,
+        "recent_sample_tools": [],
+        "recent_commits_evaluated": [
+          "77ccb0930 feat(asi): upgrade jarvis-luna to frontier ASI reasoning engine, guest chat & rich code UI",
+          "f0c09e007 fix(asi): 빈 문자열(''·\"\"·``) 구문 오판 수정 + 여는 직후 이스케이프 처리 + 회귀 테스트 (#26)",
+          "ab7f59c42 feat(asi): 🧠 직전 대화(recentContext)·유튜브 재사용 전달 + || true 게이트 보완 + tests-only 빈 PR 경고 (#25)",
+          "d2c0e004c feat(asi): 🛡️ 위험한 축소 덮어쓰기 자동 차단 + 실제 연결 상태 프롬프트 주입 (#23)",
+          "617a21e38 fix(asi): ✨ 자동 의도 라우터 로컬 꺼짐 상태 질의 경계 보완 (JL-HOLD2-010) (#22)"
+        ]
+      },
+      "weight_space": {
+        "rules_count": 5,
+        "architecture": "2-Layer ReLU MLP (43 -> 5 -> 5)",
+        "total_params": 250,
+        "sparsity": 0.788,
+        "forward_tests_passed": true,
+        "tests": [
+          {
+            "input": "보안 점검 침투 탐지 방어",
+            "expected": "security-shield",
+            "actual": "security-shield",
+            "matched": true
+          },
+          {
+            "input": "오픈스카이 음성 데스크톱 브릿지",
+            "expected": "opensky-relay",
+            "actual": "opensky-relay",
+            "matched": true
+          },
+          {
+            "input": "온톨로지 기억 저장 조회",
+            "expected": "memory-rag",
+            "actual": "memory-rag",
+            "matched": true
+          }
+        ]
+      },
+      "learning_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+    }
+  ],
+  "total_generations": 1,
+  "latest_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+}

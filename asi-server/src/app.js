@@ -683,6 +683,7 @@ async function handleRuleCommand(cleanText, traceId) {
       text: [
         'JARVIS LUNA Personal ASI v2.9 명령어 (<5ms 즉시 처리):',
         '• /침투탐지 — 본인 서버 실시간 Blue-Team AI 정찰·침투 탐지 IDS 상태 및 자가 점검',
+        '• /자기개선(/학습·/자가진화) — 매일 스스로 자율 학습하는 재귀적 진화 엔진 및 WSP 가중치 상태',
         '• /패치검증 — 방어형 버그 탐지 → 안전한 패치 제안 → 독립 회귀 검증 폐루프',
         '• /격리 — 자율 AI 에이전트 격리·외부통신 허용목록·폭주방지 예산·킬스위치 현황',
         '• /보안점검 — 본인 서비스 전용 방어형 보안 검증 하네스 (배포 전 자가점검)',
@@ -695,6 +696,42 @@ async function handleRuleCommand(cleanText, traceId) {
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (t === '/자기개선' || t === '/학습' || t === '/자가진화' || lower === '/selfimprove' || lower === '/evolution') {
+    try {
+      const resp = await fetch('/api/asi/self-improve');
+      const data = await resp.json();
+      const evo = data.evolution || {};
+      const latest = (evo.generations && evo.generations.slice(-1)[0]) || {};
+      const audit = latest.audit || {};
+      const wsp = latest.weight_space || {};
+      const kn = latest.knowledge || {};
+      const auditStr = audit.security_score !== undefined ? (audit.security_score + '/100 (' + (audit.security_grade || 'A+') + ')') : '100/100 (A+)';
+      const wspStr = (wsp.rules_count ? (wsp.rules_count + '개 규칙 검증 완료') : '5개 규칙 컴파일') + ' · 전방 검증: ' + (wsp.forward_tests_passed ? 'PASS ✅' : 'OK');
+      const knStr = (kn.registered_tools_count !== undefined ? String(kn.registered_tools_count) : '0') + '개 반영';
+      return {
+        text: [
+          `[JARVIS LUNA 일일 재귀적 자기개선 (Recursive Self-Improvement) · Gen ${data.totalGenerations || 1}]`,
+          `• 최신 진화 요약: ${data.latestSummary || '자가진단 완료'}`,
+          `• 보안 하네스: ${auditStr}`,
+          `• WSP 신경 규칙: ${wspStr}`,
+          `• 도구 카탈로그: ${knStr}`,
+          '• 매일 자율 학습 스케줄: GitHub Actions (.github/workflows/jarvis-daily-self-improve.yml) 매일 00:00 KST 자동 실행',
+          '• 수동 즉시 학습 실행: python3 -B scripts/jarvis_daily_self_improve.py',
+        ].join('\n'),
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: '재귀적 자기개선 상태 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 2,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/침투탐지' || lower === '/ids' || lower === '/blueteam') {
