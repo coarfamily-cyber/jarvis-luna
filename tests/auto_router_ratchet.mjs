@@ -133,7 +133,8 @@ function validateGolden(golden, errors) {
   golden.cases.forEach((c, idx) => {
     const tag = `golden.cases[${idx}]`;
     if (!c || typeof c !== 'object') { errors.push(`${tag}: 객체 아님`); return; }
-    if (typeof c.id !== 'string' || !/^JL-AUTO-\d{3}$/.test(c.id)) errors.push(`${tag}: id 형식 오류`);
+    // 기본 골든셋은 JL-AUTO-NNN, 분리 측정용 held-out 확장셋은 JL-HOLD-NNN / JL-HOLD2-NNN (스코어러 정규식과 동일)
+    if (typeof c.id !== 'string' || !/^JL-(?:AUTO|HOLD2?)-\d{3}$/.test(c.id)) errors.push(`${tag}: id 형식 오류 (JL-AUTO-NNN 또는 JL-HOLD-NNN / JL-HOLD2-NNN)`);
     else if (seen.has(c.id)) errors.push(`${tag}: 중복 id ${c.id}`);
     else seen.add(c.id);
     if (!VALID_CATEGORIES.includes(c.category)) errors.push(`${c.id || tag}: category 오류 (${c.category})`);
