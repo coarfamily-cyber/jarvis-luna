@@ -12,6 +12,8 @@
  *     - 진입점·테스트 연결이 전혀 없는 고립 신규 파일만 제안 → 고립 경고(차단 아님)
  *     - 정상 연결 파일 + 테스트 파일 제안 → 차단·경고 0, 모든 체크 통과, 권장 테스트 명령어 포함
  *     - 괄호·문자열 불균형 JS 구문 오류 → 차단 (정규식·템플릿·주석은 오탐 없음)
+ *     - 2026-12-29 PR #26: 빈 문자열('' · "" · ``)과 여는 직후 이스케이프(\' 등) → 구문 검증 PASS,
+ *       실제 미종료 문자열·괄호 불일치 → 여전히 차단, 저장소 자체 진입점 파일도 PASS
  *  3) createGitHubCodingPR 직접 호출 — 품질 게이트 차단 시 GitHub 호출 0, 통과 시 PR 본문에 자동 품질 리포트 부착
  *  4) POST /api/asi/code-pr — PR #20 재현(|| true + 고립 파일) → 200 안전 응답·prBlocked·GitHub 호출 0·
  *     품질 경고 메타(qualityWarnings) 반환 / 고립 파일만(깨끗한 코드) → 경고 리포트와 함께 PR 생성 /
@@ -428,6 +430,49 @@ try {
   ].join('\n');
   const trickySyn = checkJsSyntaxSanity(trickyJs);
   assert.equal(trickySyn.ok, true, 'regex/template/comment syntax sanity must not false-positive: ' + JSON.stringify(trickySyn.issues));
+
+  // 2-5-1. 2026-12-29 PR #26 — 빈 문자열('' · "" · ``)과 여는 직후 이스케이프 오판 수정
+  // 이전: 문자열 상태 진입 시 i++로 닫는 따옴표를 건너뛰어 정상 빈 문자열을 '문자열이 닫히지 않음'으로 차단.
+  const emptyStringPassCases = [
+    ["const s = '';", '빈 작은따옴표 문자열'],
+    ["String(prefix || '')", '|| 기본값 빈 문자열'],
+    ['const a = "";', '빈 큰따옴표 문자열'],
+    ['const t = ``;', '빈 템플릿 문자열'],
+    ["const e = 'it\\'s ok'; const z = '';", '이스케이프 + 빈 문자열'],
+    ["const esc = '\\''; const bs = '\\\\'; const dq = \"\\\"a\";", '여는 직후 이스케이프'],
+    ["const multi = `line1\nline2`; const z = '';", '여러 줄 템플릿 + 빈 문자열'],
+    ["const arr = [ '', \"\", `` ];", '빈 문자열 배열'],
+  ];
+  for (const [code, label] of emptyStringPassCases) {
+    const r = checkJsSyntaxSanity(code);
+    assert.equal(r.ok, true, `${label} must PASS syntax sanity: ${JSON.stringify(r.issues)} :: ${JSON.stringify(code)}`);
+  }
+  const trulyBrokenCases = [
+    ["const bad = 'unterminated;", '문자열이 닫히지 않음'],
+    ['const bad = "unterminated;', '문자열이 닫히지 않음'],
+    ['const bad = `unterminated;', '템플릿 문자열이 닫히지 않음'],
+    ['function f() { return { a: 1 ); }', '괄호 불일치'],
+  ];
+  for (const [code, expectedIssue] of trulyBrokenCases) {
+    const r = checkJsSyntaxSanity(code);
+    assert.equal(r.ok, false, `broken code must still FAIL syntax sanity: ${JSON.stringify(code)}`);
+    assert.ok(r.issues.some((issue) => issue.includes(expectedIssue)), `issue must mention ${expectedIssue}: ${JSON.stringify(r.issues)}`);
+  }
+  const qEmptyString = validateCodeProposalQuality([
+    {
+      path: 'asi-server/src/empty-string-ok.mjs',
+      action: 'create',
+      content: "export function normalize(prefix) {\n  return String(prefix || '') + '';\n}\n",
+    },
+    { path: 'asi-server/server.js', action: 'update', content: "require('./src/empty-string-ok.mjs');\n" },
+  ]);
+  assert.equal(qEmptyString.blocked, false, 'empty-string literal module must not be blocked: ' + JSON.stringify(qEmptyString.blockReasons));
+  assert.equal(checkOf(qEmptyString, 'syntax_sanity').passed, true);
+  // 저장소 자체 진입점 파일도 오탐 없이 통과해야 한다(수정 전에는 세 파일 모두 오판으로 차단됐다).
+  for (const rel of ['asi-server/server.js', 'asi-server/src/app.js', 'asi-server/src/auto-router.mjs']) {
+    const r = checkJsSyntaxSanity(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+    assert.equal(r.ok, true, `${rel} must pass syntax sanity: ${JSON.stringify(r.issues)}`);
+  }
 
   // JSON 파일 구문 검증
   const qBadJson = validateCodeProposalQuality([
