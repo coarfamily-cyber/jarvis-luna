@@ -547,8 +547,8 @@ body.view-chat{overflow:hidden;}
   display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;
   padding:10px 14px 8px;
 }
-.astra-top-row{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,0.68fr);grid-template-rows:minmax(0,1fr);gap:10px;height:124px;min-height:0;}
-.astra-bottom-row{display:grid;grid-template-columns:minmax(0,0.86fr) minmax(0,1.08fr) minmax(0,1.42fr);gap:10px;height:180px;min-height:0;}
+.astra-top-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;height:124px;min-height:0;}
+.astra-bottom-row{display:grid;grid-template-columns:minmax(0,0.86fr) minmax(0,1.08fr) minmax(0,1.42fr);gap:10px;height:164px;min-height:0;}
 
 /* ---- Cards ---- */
 .astra-card{
@@ -616,34 +616,38 @@ body.view-chat{overflow:hidden;}
 .astra-range-foot{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:8.5px;letter-spacing:0.7px;color:var(--astra-muted);flex-shrink:0;white-space:nowrap;}
 .astra-range-foot span:nth-child(2){color:#b7a8ff;}
 
-/* ---- SCANNER radar ---- */
-.astra-radar-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;}
-.astra-radar-canvas{display:block;height:100%;max-height:116px;max-width:100%;aspect-ratio:1 / 1;}
-
-/* ---- Hero vortex ---- */
+/* ---- Hero 4-color liquid paint splash ---- */
 .astra-hero{
   position:relative;min-height:0;border-radius:14px;overflow:hidden;isolation:isolate;
-  border:1px solid rgba(139,124,246,0.38);
+  border:1px solid rgba(210,214,255,0.24);
   background:
-    radial-gradient(58% 92% at 50% 50%, rgba(76,59,220,0.36) 0%, rgba(30,22,96,0.28) 34%, rgba(8,8,28,0.10) 56%, transparent 72%),
-    radial-gradient(40% 78% at 24% 74%, rgba(62,240,180,0.16) 0%, transparent 70%),
-    radial-gradient(44% 80% at 78% 26%, rgba(79,227,255,0.16) 0%, transparent 70%),
-    radial-gradient(70% 120% at 50% 50%, rgba(2,3,10,0.0) 55%, rgba(2,3,10,0.72) 100%),
-    #04050a;
-  box-shadow:inset 0 0 70px rgba(76,59,220,0.28), inset 0 0 0 1px rgba(4,5,10,0.7), 0 12px 44px rgba(0,0,0,0.55);
+    radial-gradient(46% 96% at 16% 44%, rgba(30,110,235,0.20) 0%, transparent 70%),
+    radial-gradient(40% 90% at 84% 36%, rgba(170,226,38,0.13) 0%, transparent 70%),
+    radial-gradient(42% 92% at 82% 84%, rgba(248,192,34,0.14) 0%, transparent 70%),
+    radial-gradient(40% 90% at 20% 82%, rgba(232,22,46,0.15) 0%, transparent 70%),
+    #020206;
+  box-shadow:inset 0 0 60px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(4,5,10,0.7), 0 14px 48px rgba(0,0,0,0.6);
+}
+.astra-hero-splash::before{
+  content:'';position:absolute;left:0;right:0;top:0;height:2px;z-index:3;pointer-events:none;opacity:0.7;
+  background:linear-gradient(90deg, transparent 0%, #1e6eeb 16%, #e8162e 38%, #aae226 60%, #f8c022 82%, transparent 100%);
 }
 .astra-vortex-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
 .astra-hero-scan{
-  position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0.55;
-  background:repeating-linear-gradient(0deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 3px);
+  position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0.28;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px);
   mix-blend-mode:screen;
 }
 .astra-hero-card{
   position:absolute;z-index:2;min-width:112px;max-width:212px;
-  background:rgba(4,5,13,0.74);border:1px solid rgba(139,124,246,0.34);border-radius:10px;padding:7px 10px;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  box-shadow:0 0 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+  background:rgba(3,4,10,0.80);border:1px solid rgba(214,220,255,0.26);border-radius:10px;padding:7px 10px;
+  backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25);
+  box-shadow:0 6px 22px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.10);
 }
+.astra-hero-card.tl{box-shadow:0 6px 22px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.10), inset 2px 0 0 rgba(30,150,235,0.85);}
+.astra-hero-card.tr{box-shadow:0 6px 22px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.10), inset -2px 0 0 rgba(248,192,34,0.85);}
+.astra-hero-card.bl{box-shadow:0 6px 22px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.10), inset 2px 0 0 rgba(232,22,46,0.85);}
+.astra-hero-card.br{box-shadow:0 6px 22px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.10), inset -2px 0 0 rgba(170,226,38,0.85);}
 .astra-hero-card.tl{top:10px;left:10px;}
 .astra-hero-card.tr{top:10px;right:10px;text-align:right;}
 .astra-hero-card.bl{bottom:10px;left:10px;}
@@ -660,8 +664,9 @@ body.view-chat{overflow:hidden;}
 .astra-hero-card-s{font-family:var(--mono);font-size:8px;letter-spacing:0.4px;color:#9aa0c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;}
 .astra-hero-tag{
   position:absolute;top:50%;transform:translateY(-50%);z-index:2;
-  font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:1.8px;color:#b3b9ff;
-  padding:3px 9px;border-radius:4px;border:1px solid rgba(139,124,246,0.34);background:rgba(4,5,13,0.62);
+  font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:1.8px;color:#d4d8ff;
+  padding:3px 9px;border-radius:4px;border:1px solid rgba(214,220,255,0.26);background:rgba(3,4,10,0.72);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
 .astra-hero-tag.left{left:14px;}
 .astra-hero-tag.right{right:14px;}
@@ -680,16 +685,18 @@ body.view-chat{overflow:hidden;}
 .astra-gauge-center small{font-family:var(--mono);font-size:8px;color:#9aa0c9;font-variant-numeric:tabular-nums;}
 .astra-hero-actions{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;}
 .astra-pill-btn{
-  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:0.2px;color:#dfe3ff;
-  background:rgba(8,10,22,0.84);border:1px solid rgba(139,124,246,0.42);border-radius:999px;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:0.2px;color:#eef0ff;
+  background:rgba(4,5,12,0.84);border:1px solid rgba(214,220,255,0.32);border-radius:999px;
   padding:7px 15px;cursor:pointer;white-space:nowrap;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:0 5px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.10);
   transition:border-color 0.2s,box-shadow 0.2s,color 0.2s,background 0.2s;
 }
 .astra-pill-btn:hover{border-color:var(--astra-mint);color:#fff;box-shadow:0 0 18px rgba(62,240,180,0.30);}
 .astra-pill-btn.primary{
-  background:linear-gradient(90deg, rgba(139,124,246,0.46), rgba(62,240,180,0.28));
-  border-color:rgba(62,240,180,0.58);color:#fff;box-shadow:0 0 22px rgba(139,124,246,0.38);
+  background:linear-gradient(90deg, rgba(30,110,235,0.82), rgba(150,64,230,0.72) 50%, rgba(232,22,46,0.80));
+  border-color:rgba(255,255,255,0.42);color:#fff;box-shadow:0 0 22px rgba(248,192,34,0.32), 0 5px 18px rgba(0,0,0,0.55);
+  text-shadow:0 1px 2px rgba(0,0,0,0.55);
 }
 
 /* ---- Accent banner strip ---- */
@@ -836,9 +843,7 @@ body.view-chat{overflow:hidden;}
   .astra-card{flex:none;}
   .astra-checks-card{min-height:118px;}
   .astra-range-card{height:136px;}
-  .astra-scanner-card{height:172px;}
-  .astra-radar-canvas{max-height:136px;}
-  .astra-hero{height:388px;min-height:388px;}
+  .astra-hero{height:424px;min-height:424px;}
   .astra-hero-card{min-width:92px;max-width:148px;padding:5px 7px;border-radius:8px;}
   .astra-hero-card-k{font-size:7px;letter-spacing:1px;}
   .astra-hero-card-v{font-size:14px;}
