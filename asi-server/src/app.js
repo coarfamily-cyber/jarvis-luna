@@ -3084,7 +3084,6 @@ const astraHudState = {
   lastError: '',
   orbs: [],
   vortex: null,
-  radar: null,
 };
 const astraView = { current: null };
 
@@ -3291,48 +3290,82 @@ function mountAstraOrb(canvas, opts = {}) {
   };
 }
 
-// 히어로 중앙 3D 입자 꽃 / 신경 소용돌이 — 0 KRW 순수 Canvas 2D, 영상 모션그래픽처럼 계속 살아 움직인다.
-// - 'destination-out' 저알파 페이드로 이전 프레임 궤적(trails)을 남기고, 'lighter'(가산)로 겹쳐 빛나게 그린다.
-// - 바람개비 회전 + 호흡(팽창/수축) + 실꽃잎(filament) 유영 + 안팎으로 흐르는 입자 + 맥동 코어 + 에너지 펄스 링.
+// 히어로 중앙 4색 리퀴드 페인트 스플래시 — 0 KRW 순수 Canvas 2D, 영상 모션그래픽처럼 계속 살아 움직인다.
+// - 번들된 레퍼런스 아트(assets/astra-paint-splash.jpg: 코발트 블루·크림슨 레드·라임 그린·골든 옐로우 버스트)를
+//   페더 마스크된 백드롭으로 깔고, 그 위에 순수 Canvas 절차 애니메이션을 겹친다:
+//   호흡하는 스케일·미세 스월, 좌우로 뻗는 물결치는 페인트 텐드릴 리본, 사방으로 튀는 글로시 페인트 방울,
+//   흐르는 하이라이트 스트리크, 스펙클, 맥동 코어 글로우, 에너지 펄스 링(실제 텔레메트리 증가 시 강펄스).
+// - 이미지가 없거나 로드에 실패해도 절차 리본만으로 4색 스플래시가 그대로 그려진다(폴백).
 // - prefers-reduced-motion: reduce → 정지 프레임 1장만. document.hidden → rAF 정지(배터리 보호).
-function mountAstraVortex(canvas) {
+function mountAstraPaintSplash(canvas) {
   if (!canvas || typeof canvas.getContext !== 'function') return null;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const TAU = Math.PI * 2;
   const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // 팔레트: 딥 인디고 → 일렉트릭 바이올렛 → 시안 → 민트 → 라일락
-  const PALETTE = [
-    [91, 75, 255],
-    [139, 124, 246],
-    [79, 227, 255],
-    [62, 240, 180],
-    [196, 168, 255],
-  ];
-  const ALPHA_LUT = PALETTE.map((c) => {
-    const row = [];
-    for (let i = 0; i < 16; i += 1) row.push(`rgba(${c[0]},${c[1]},${c[2]},${(i / 15).toFixed(3)})`);
-    return row;
-  });
+  const SPLASH_SRC = './assets/astra-paint-splash.jpg';
+
+  // 레퍼런스 이미지의 4색(코발트 블루 · 크림슨 레드 · 라임 그린 · 골든 옐로우) + 에메랄드·애저 보조
+  const PAL = {
+    blue: [30, 110, 235],
+    azure: [28, 148, 228],
+    red: [232, 22, 46],
+    lime: [170, 226, 38],
+    green: [38, 178, 74],
+    gold: [248, 192, 34],
+  };
+  function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a === undefined ? 1 : a})`; }
+  function tintOf(c, t, a) {
+    const r = Math.round(c[0] + (255 - c[0]) * t);
+    const g = Math.round(c[1] + (255 - c[1]) * t);
+    const b = Math.round(c[2] + (255 - c[2]) * t);
+    return `rgba(${r},${g},${b},${a === undefined ? 1 : a})`;
+  }
+  function shadeOf(c, t, a) {
+    return `rgba(${Math.round(c[0] * (1 - t))},${Math.round(c[1] * (1 - t))},${Math.round(c[2] * (1 - t))},${a === undefined ? 1 : a})`;
+  }
+  // 각도(0=오른쪽, 90=아래)별 색 배치 — 레퍼런스 이미지와 동일: 왼쪽 위 코발트 블루 · 왼쪽 아래 크림슨 레드 ·
+  // 위쪽 레드→라임 · 오른쪽 위 라임·그린 · 오른쪽 아래 골든 옐로우 · 아래쪽 블루
+  function colorForAngle(deg) {
+    const d = ((deg % 360) + 360) % 360;
+    if (d < 34 || d >= 344) return PAL.gold;
+    if (d < 64) return PAL.azure;
+    if (d < 116) return PAL.blue;
+    if (d < 182) return PAL.red;
+    if (d < 268) return PAL.blue;
+    if (d < 290) return PAL.red;
+    if (d < 322) return PAL.lime;
+    if (d < 344) return PAL.green;
+    return PAL.gold;
+  }
 
   let cssW = 0;
   let cssH = 0;
   let dpr = 1;
-  let R0 = 0;
-  let stretchX = 1;
-  let filaments = [];
-  let particles = [];
-  let sparks = [];
-  let dust = [];
+  let geo = { S: 0, cx: 0, cy: 0, ox: 0, oy: 0, reach: 1, compact: false };
+  let ribbons = [];
+  let droplets = [];
+  let specks = [];
+  let streaks = [];
+  let pulses = [];
+  let splashLayer = null;
+  let imgReady = false;
+  let imgFailed = false;
   let T = 0.8;
   let frames = 0;
   let rafId = 0;
   let active = false;
   let lastTs = 0;
   let lastAmbientT = 0;
-  const pulses = [];
+  let pulseEnergy = 0;
   let fpsWindowStart = 0;
   let fpsWindowFrames = 0;
+
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => { imgReady = true; buildSplashLayer(); if (cssW) draw(); };
+  img.onerror = () => { imgFailed = true; if (cssW) draw(); };
+  img.src = SPLASH_SRC;
 
   function makeRng(seed) {
     let s = seed >>> 0;
@@ -3342,64 +3375,139 @@ function mountAstraVortex(canvas) {
     };
   }
 
+  // 레퍼런스 아트를 페더 마스크된 오프스크린 레이어로 만든다 — 좌우 가장자리를 부드럽게 깎아 절차 리본과 이음새 없이 잇는다.
+  function buildSplashLayer() {
+    splashLayer = null;
+    if (!imgReady || !geo.S) return;
+    const scale = Math.min(2, Math.max(1, dpr));
+    const px = Math.max(2, Math.round(geo.S * scale));
+    const off = document.createElement('canvas');
+    off.width = px;
+    off.height = px;
+    const octx = off.getContext('2d');
+    if (!octx) return;
+    octx.drawImage(img, 0, 0, px, px);
+    octx.globalCompositeOperation = 'destination-out';
+    const fx = geo.compact ? 0.085 : 0.13;
+    const fy = 0.05;
+    let g = octx.createLinearGradient(0, 0, px * fx, 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, px * fx, px);
+    g = octx.createLinearGradient(px, 0, px * (1 - fx), 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(px * (1 - fx), 0, px * fx, px);
+    g = octx.createLinearGradient(0, 0, 0, px * fy);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, px, px * fy);
+    g = octx.createLinearGradient(0, px, 0, px * (1 - fy));
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, px * (1 - fy), px, px * fy);
+    octx.globalCompositeOperation = 'source-over';
+    splashLayer = off;
+  }
+
   function buildScene() {
-    const compact = window.innerWidth <= 900;
+    const compact = geo.compact;
     const rnd = makeRng(20261229);
-    const F = compact ? 46 : 84;
-    const perF = compact ? 8 : 13;
-    filaments = [];
-    particles = [];
-    sparks = [];
-    dust = [];
-    for (let i = 0; i < F; i += 1) {
-      const base = (i / F) * TAU + (rnd() - 0.5) * (TAU / F) * 1.35;
-      const len = 0.62 + rnd() * 0.38;
-      const curl = (rnd() < 0.86 ? 1 : -1) * (0.55 + rnd() * 0.75);
-      const wobble = 0.05 + rnd() * 0.08;
-      const wPhase = rnd() * TAU;
-      const wSpeed = 0.55 + rnd() * 0.7;
-      const colorIdx = [1, 1, 1, 2, 2, 3, 0, 4][Math.floor(rnd() * 8)];
-      const alpha = 0.16 + rnd() * 0.2;
-      const width = 0.55 + rnd() * 0.75;
-      const bloom = rnd() * TAU;
-      filaments.push({ base, len, curl, wobble, wPhase, wSpeed, colorIdx, alpha, width, bloom });
-      for (let k = 0; k < perF; k += 1) {
-        particles.push({
-          fi: i,
-          uBase: 0.05 + rnd() * 0.93,
-          uAmp: 0.04 + rnd() * 0.14,
-          uSpeed: TAU * (0.05 + rnd() * 0.16),
-          uPhase: rnd() * TAU,
-          dAng: (rnd() - 0.5) * 0.55,
-          dCurl: 0.55 + rnd() * 0.55,
-          dRad: 0.8 + rnd() * 0.42,
-          twSpeed: 0.8 + rnd() * 2.4,
-          twPhase: rnd() * TAU,
-          size: 0.6 + rnd() * 1.5,
-          colorIdx: rnd() < 0.72 ? colorIdx : [1, 2, 2, 3, 4][Math.floor(rnd() * 5)],
-          glow: rnd() < 0.26,
-        });
+    const S = geo.S;
+    const reach = geo.reach;
+
+    // 1) 페인트 텐드릴 리본 — 중심에서 사방으로 뻗는 두껍고 가는 페인트 줄기(좌우 확장 담당)
+    const RN = compact ? 26 : 72;
+    ribbons = [];
+    for (let i = 0; i < RN; i += 1) {
+      const angDeg = (i / RN) * 360 + (rnd() - 0.5) * (360 / RN) * 1.15;
+      const ang = (angDeg * Math.PI) / 180;
+      const r0 = S * (0.1 + rnd() * 0.06);
+      const horizontal = Math.abs(Math.cos(ang));
+      const reachK = 0.32 + horizontal * 0.6 + rnd() * 0.22;
+      const thin = rnd() < 0.44;
+      const wBase = thin
+        ? (compact ? 1.5 : 2.1) + rnd() * (compact ? 3.0 : 3.6)
+        : (compact ? 4.2 : 5.2) + rnd() * (compact ? 9.5 : 13);
+      const beads = [];
+      if (wBase > 3.4 && rnd() < 0.6) {
+        const bc = 1 + Math.floor(rnd() * 2);
+        for (let b = 0; b < bc; b += 1) beads.push({ u: 0.5 + rnd() * 0.36, off: (rnd() - 0.5) * 1.3, r: 0.55 + rnd() * 0.8 });
       }
-    }
-    const SN = compact ? 14 : 26;
-    for (let i = 0; i < SN; i += 1) {
-      sparks.push({
-        fi: Math.floor(rnd() * F),
-        u0: rnd(),
-        speed: 0.1 + rnd() * 0.16,
-        colorIdx: [3, 2, 4, 1][Math.floor(rnd() * 4)],
-        size: 1.1 + rnd() * 1.5,
+      ribbons.push({
+        ang,
+        angDeg,
+        col: colorForAngle(angDeg),
+        r0,
+        r1: Math.max(r0 + S * 0.5, reach * Math.min(1.07, reachK)),
+        wBase,
+        curl: (rnd() - 0.5) * 1.2,
+        wave: 0.016 + rnd() * 0.05,
+        freq: 3.8 + rnd() * 6.2,
+        wPhase: rnd() * TAU,
+        wSpeed: 0.32 + rnd() * 0.72,
+        widthNoise: 0.08 + rnd() * 0.2,
+        bulb: 0.2 + rnd() * 0.7,
+        bulbU: 0.7 + rnd() * 0.22,
+        beads,
       });
     }
-    const DN = compact ? 34 : 70;
+
+    // 2) 글로시 페인트 방울 — 중심에서 사방으로 튀어나가 감속하며 흩어지는 입자
+    const DN = compact ? 46 : 96;
+    droplets = [];
     for (let i = 0; i < DN; i += 1) {
-      dust.push({
-        ang: rnd() * TAU,
-        rad: 0.35 + rnd() * 0.8,
-        size: 0.5 + rnd() * 0.9,
-        tw: 0.4 + rnd() * 1.4,
-        ph: rnd() * TAU,
-        c: [1, 2, 3, 4][Math.floor(rnd() * 4)],
+      const angDeg = rnd() * 360;
+      droplets.push({
+        ang: (angDeg * Math.PI) / 180,
+        col: colorForAngle(angDeg),
+        r0K: 0.13 + rnd() * 0.12,
+        r1K: 0.34 + rnd() * 0.7,
+        dur: 2.3 + rnd() * 4.4,
+        phase: rnd(),
+        size: 1.5 + rnd() * 5.4,
+        wob: (rnd() - 0.5) * 0.28,
+        wobSpeed: 0.7 + rnd() * 1.9,
+        stretch: 0.8 + rnd() * 1.8,
+      });
+    }
+
+    // 3) 작은 스펙클(튀는 물감 가루)
+    const SN = compact ? 54 : 130;
+    specks = [];
+    for (let i = 0; i < SN; i += 1) {
+      const angDeg = rnd() * 360;
+      specks.push({
+        ang: (angDeg * Math.PI) / 180,
+        col: colorForAngle(angDeg),
+        rK: 0.18 + rnd() * 0.95,
+        size: 0.7 + rnd() * 1.6,
+        twSpeed: 0.7 + rnd() * 2.2,
+        phase: rnd() * TAU,
+        dir: rnd() < 0.5 ? -1 : 1,
+        speed: 0.015 + rnd() * 0.03,
+      });
+    }
+
+    // 4) 흐르는 하이라이트 스트리크 — 이미지 위를 따라 흐르는 스월 광택
+    const HN = compact ? 10 : 18;
+    streaks = [];
+    for (let i = 0; i < HN; i += 1) {
+      const angDeg = rnd() * 360;
+      streaks.push({
+        ang: (angDeg * Math.PI) / 180,
+        col: colorForAngle(angDeg),
+        r0: S * (0.08 + rnd() * 0.16),
+        r1: S * (0.34 + rnd() * 0.34),
+        curl: (rnd() - 0.5) * 1.6,
+        speed: (rnd() < 0.5 ? -1 : 1) * (0.1 + rnd() * 0.22),
+        w: 1.2 + rnd() * 3.4,
+        phase: rnd() * TAU,
+        pulseSpeed: 0.8 + rnd() * 1.3,
       });
     }
   }
@@ -3417,157 +3525,294 @@ function mountAstraVortex(canvas) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    R0 = Math.min(h * 0.5, w * 0.5);
-    stretchX = Math.max(1, Math.min(2.05, (w * 0.46) / Math.max(1, R0)));
+    const compact = w <= 640;
+    const S = compact ? Math.max(w, h) * 1.04 : h * 1.28;
+    const cx = w / 2;
+    const cy = h * 0.455;
+    const ox = cx + (0.483 - 0.5) * S;
+    const oy = cy + (0.741 - 0.5) * S;
+    const reach = Math.hypot(w / 2, Math.max(oy, h - oy)) * 1.1;
+    geo = { S, cx, cy, ox, oy, reach, compact };
     buildScene();
+    buildSplashLayer();
     draw();
   }
 
-  function draw() {
-    if (!cssW) resize();
-    if (!cssW) return;
-    const cx = cssW / 2;
-    const cy = cssH / 2;
-
-    // 1) 잔상 페이드 — 이전 프레임을 투명하게 깎아 궤적(trails)을 남긴다 (뒤의 CSS 네뷸라가 그대로 비쳐 보임)
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'rgba(0,0,0,0.26)';
-    ctx.fillRect(0, 0, cssW, cssH);
-    ctx.globalCompositeOperation = 'lighter';
-
-    const breathe = 1 + 0.055 * Math.sin(T * 0.85) + 0.028 * Math.sin(T * 1.63 + 1.2);
-    const tilt = 0.46 + 0.12 * Math.sin(T * 0.42);
-    const cosT = Math.cos(tilt);
-    const sinT = Math.sin(tilt);
-    const rot = T * 0.2;
-    const baseSize = Math.max(0.75, Math.min(1.5, R0 / 150));
-
-    // 2) 먼지(별) — 느린 회전 + 반짝임으로 깊이감
-    for (let i = 0; i < dust.length; i += 1) {
-      const d = dust[i];
-      const a = d.ang + rot * 0.35;
-      const rr = d.rad * R0 * 1.02 * breathe;
-      const x = cx + Math.cos(a) * rr * stretchX;
-      const y = cy + Math.sin(a) * rr * cosT;
-      const tw = 0.3 + 0.3 * Math.sin(T * d.tw + d.ph);
-      if (tw <= 0.03) continue;
-      ctx.fillStyle = ALPHA_LUT[d.c][Math.max(0, Math.min(15, Math.round(tw * 15)))];
-      ctx.fillRect(x, y, d.size, d.size);
+  // 배경 4색 오로라 — 좌상 블루 · 좌하 레드 · 우상 라임 · 우하 골드가 천천히 숨 쉰다.
+  function drawGlows() {
+    const S = geo.S;
+    const gx = geo.ox;
+    const gy = geo.oy;
+    const defs = [
+      [gx - S * 0.4, gy - S * 0.06, S * 0.62, PAL.blue, 0.2, 0.7, 0.0],
+      [gx - S * 0.34, gy + S * 0.16, S * 0.5, PAL.red, 0.17, 0.82, 1.7],
+      [gx + S * 0.34, gy - S * 0.2, S * 0.54, PAL.lime, 0.15, 0.9, 3.1],
+      [gx + S * 0.38, gy + S * 0.16, S * 0.52, PAL.gold, 0.17, 0.78, 4.4],
+    ];
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < defs.length; i += 1) {
+      const d = defs[i];
+      const k = 0.78 + 0.22 * Math.sin(T * d[5] + d[6]);
+      const g = ctx.createRadialGradient(d[0], d[1], 0, d[0], d[1], d[2]);
+      g.addColorStop(0, rgba(d[3], +(d[4] * k).toFixed(3)));
+      g.addColorStop(0.55, rgba(d[3], +(d[4] * k * 0.35).toFixed(3)));
+      g.addColorStop(1, rgba(d[3], 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(d[0] - d[2], d[1] - d[2], d[2] * 2, d[2] * 2);
     }
+    ctx.restore();
+  }
 
-    // 3) 실꽃잎(filament) — 바깥으로 말려 나가는 곡선 다발. 색별 Path2D로 묶어 10번의 stroke로 그린다.
-    const SEG = 16;
-    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-    for (let i = 0; i < filaments.length; i += 1) {
-      const f = filaments[i];
-      const path = paths[f.colorIdx];
-      for (let s = 0; s <= SEG; s += 1) {
-        const u = s / SEG;
-        const rn = (0.085 + 0.915 * u) * f.len;
-        const r = rn * R0 * 1.06 * breathe;
-        const swirl =
-          f.curl * Math.pow(u, 1.28) +
-          f.wobble * Math.sin(u * 4.6 + T * f.wSpeed + f.wPhase) +
-          0.3 * Math.sin(T * 0.3 + f.wPhase) * u;
-        const ang = f.base + rot + swirl + f.bloom * 0.04;
-        const x0 = Math.cos(ang) * r * stretchX;
-        const y0 = Math.sin(ang) * r;
-        const z1 = y0 * sinT;
-        const persp = 1 / (1 - z1 / (R0 * 3.4));
-        const px = cx + x0 * persp;
-        const py = cy + y0 * cosT * persp;
-        if (s === 0) path.moveTo(px, py);
-        else path.lineTo(px, py);
+  // 페인트 텐드릴 리본 — 사각 레퍼런스를 뒤에서 받쳐 좌우로 넓게 이어지는 액체 물감 줄기.
+  // 굵은 줄기와 가는 실줄기를 섞고, 폭을 유기적으로 흔들고, 짧은 스페큘러 + 물감 방울(bead)로 젖은 광택을 낸다.
+  function drawRibbons() {
+    const SEG = 18;
+    const ox = geo.ox;
+    const oy = geo.oy;
+    const lx = -0.55;
+    const ly = -0.835; // 광원(좌상단)
+    const cxA = [];
+    const cyA = [];
+    const nxA = [];
+    const nyA = [];
+    const hwA = [];
+    for (let i = 0; i < ribbons.length; i += 1) {
+      const rb = ribbons[i];
+      const col = rb.col;
+      let tx = 0;
+      let ty = 0;
+      let prevX = 0;
+      let prevY = 0;
+      for (let k = 0; k <= SEG; k += 1) {
+        const u = k / SEG;
+        const r = rb.r0 + Math.pow(u, 1.04) * (rb.r1 - rb.r0);
+        const th =
+          rb.ang +
+          rb.curl * Math.pow(u, 1.35) +
+          rb.wave * Math.sin(u * rb.freq + T * rb.wSpeed + rb.wPhase) +
+          rb.wave * 0.42 * Math.sin(u * rb.freq * 2.1 - T * rb.wSpeed * 0.55 + rb.wPhase * 1.7);
+        const x = ox + Math.cos(th) * r;
+        const y = oy + Math.sin(th) * r;
+        if (k === 0) {
+          tx = x - ox;
+          ty = y - oy;
+        } else {
+          tx = x - prevX;
+          ty = y - prevY;
+        }
+        prevX = x;
+        prevY = y;
+        const tl = Math.hypot(tx, ty) || 1;
+        nxA[k] = -ty / tl;
+        nyA[k] = tx / tl;
+        cxA[k] = x;
+        cyA[k] = y;
+        if (k === 0 || k === SEG) {
+          hwA[k] = 0;
+        } else {
+          const prof = Math.pow(Math.sin(Math.PI * Math.pow(Math.max(0, Math.min(1, u)), 0.82)), 0.62);
+          const wmod = 1 + rb.widthNoise * Math.sin(u * 13 + rb.wPhase * 3) + rb.widthNoise * 0.5 * Math.sin(u * 27 + rb.wPhase * 1.7);
+          const bulb = 1 + rb.bulb * Math.exp(-Math.pow((u - rb.bulbU) / 0.07, 2));
+          hwA[k] = Math.max(0.45, (rb.wBase * prof * wmod * bulb) / 2);
+        }
       }
-    }
-    for (let c = 0; c < 5; c += 1) {
-      ctx.strokeStyle = ALPHA_LUT[c][1];
-      ctx.lineWidth = 3.0;
-      ctx.stroke(paths[c]);
-      ctx.strokeStyle = ALPHA_LUT[c][5];
-      ctx.lineWidth = 0.9;
-      ctx.stroke(paths[c]);
-    }
-
-    // 4) 입자 꽃잎 — 각 실꽃잎 주변을 안팎으로 흐르며 반짝이는 수백 개의 빛점
-    for (let i = 0; i < particles.length; i += 1) {
-      const p = particles[i];
-      const f = filaments[p.fi];
-      const u = p.uBase + p.uAmp * Math.sin(T * p.uSpeed + p.uPhase);
-      if (u <= 0.01 || u >= 1.02) continue;
-      const uu = Math.max(0, Math.min(1, u));
-      const rn = (0.07 + 0.93 * uu) * f.len * p.dRad;
-      const r = rn * R0 * 1.06 * breathe;
-      const swirl =
-        f.curl * p.dCurl * Math.pow(uu, 1.28) +
-        f.wobble * Math.sin(uu * 4.6 + T * f.wSpeed + f.wPhase) +
-        0.3 * Math.sin(T * 0.3 + f.wPhase) * uu;
-      const ang = f.base + rot + swirl + p.dAng;
-      const x0 = Math.cos(ang) * r * stretchX;
-      const y0 = Math.sin(ang) * r;
-      const z1 = y0 * sinT;
-      const persp = 1 / (1 - z1 / (R0 * 3.4));
-      const px = cx + x0 * persp;
-      const py = cy + y0 * cosT * persp;
-      const twinkle = 0.55 + 0.45 * Math.sin(T * p.twSpeed + p.twPhase);
-      const depthFade = 0.5 + 0.5 / (1 + Math.exp(-z1 / (R0 * 0.35)));
-      const a = twinkle * depthFade * (0.5 + 0.32 * Math.min(1, rn * 1.4));
-      const lvl = Math.max(0, Math.min(15, Math.round(a * 15)));
-      if (lvl <= 0) continue;
-      const sz = p.size * baseSize * persp;
-      ctx.fillStyle = ALPHA_LUT[p.colorIdx][lvl];
-      if (p.glow) {
-        ctx.beginPath();
-        ctx.arc(px, py, sz * 2.2, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = ALPHA_LUT[p.colorIdx][Math.min(15, lvl + 4)];
-        ctx.fillRect(px - sz * 0.6, py - sz * 0.6, sz * 1.2, sz * 1.2);
-      } else {
-        ctx.fillRect(px - sz * 0.6, py - sz * 0.6, sz * 1.2, sz * 1.2);
-      }
-    }
-
-    // 5) 혜성 불꽃(spark) — 소용돌이를 따라 빠르게 흐르며 잔상 꼬리를 남긴다
-    for (let i = 0; i < sparks.length; i += 1) {
-      const sp = sparks[i];
-      const f = filaments[sp.fi];
-      const u = (sp.u0 + T * sp.speed) % 1;
-      const edge = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.14);
-      if (edge <= 0.02) continue;
-      const rn = (0.085 + 0.915 * u) * f.len;
-      const r = rn * R0 * 1.06 * breathe;
-      const swirl =
-        f.curl * Math.pow(u, 1.28) +
-        f.wobble * Math.sin(u * 4.6 + T * f.wSpeed + f.wPhase) +
-        0.3 * Math.sin(T * 0.3 + f.wPhase) * u;
-      const ang = f.base + rot + swirl;
-      const x0 = Math.cos(ang) * r * stretchX;
-      const y0 = Math.sin(ang) * r;
-      const z1 = y0 * sinT;
-      const persp = 1 / (1 - z1 / (R0 * 3.4));
-      const px = cx + x0 * persp;
-      const py = cy + y0 * cosT * persp;
-      const lvl = Math.max(0, Math.min(15, Math.round(edge * 0.95 * 15)));
-      ctx.fillStyle = ALPHA_LUT[sp.colorIdx][lvl];
       ctx.beginPath();
-      ctx.arc(px, py, sp.size * baseSize * persp, 0, TAU);
+      for (let k = 0; k <= SEG; k += 1) {
+        const x = cxA[k] + nxA[k] * hwA[k];
+        const y = cyA[k] + nyA[k] * hwA[k];
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      for (let k = SEG; k >= 0; k -= 1) ctx.lineTo(cxA[k] - nxA[k] * hwA[k], cyA[k] - nyA[k] * hwA[k]);
+      ctx.closePath();
+      const mid = SEG >> 1;
+      const sgn = nxA[mid] * lx + nyA[mid] * ly >= 0 ? 1 : -1;
+      const hx = cxA[mid] + nxA[mid] * hwA[mid] * sgn;
+      const hy = cyA[mid] + nyA[mid] * hwA[mid] * sgn;
+      const dx = cxA[mid] - nxA[mid] * hwA[mid] * sgn;
+      const dy = cyA[mid] - nyA[mid] * hwA[mid] * sgn;
+      const grad = ctx.createLinearGradient(hx, hy, dx, dy);
+      grad.addColorStop(0, tintOf(col, 0.46, 0.97));
+      grad.addColorStop(0.26, tintOf(col, 0.14, 0.98));
+      grad.addColorStop(0.62, rgba(col, 0.98));
+      grad.addColorStop(0.86, shadeOf(col, 0.28, 0.98));
+      grad.addColorStop(1, shadeOf(col, 0.58, 0.98));
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = shadeOf(col, 0.74, 0.45);
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      // 짧은 스페큘러 하이라이트 — 줄기 중간 구간에만 은은하게
+      if (rb.wBase > 3) {
+        const k0 = Math.round(SEG * 0.2);
+        const k1 = Math.round(SEG * 0.68);
+        ctx.beginPath();
+        for (let k = k0; k <= k1; k += 1) {
+          const off = hwA[k] * 0.46 * sgn;
+          const x = cxA[k] + nxA[k] * off;
+          const y = cyA[k] + nyA[k] * off;
+          if (k === k0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = tintOf(col, 0.78, 0.42);
+        ctx.lineWidth = Math.max(0.8, rb.wBase * 0.085);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      // 물감 방울(bead) — 줄기 위에 맺힌 젖은 물감 덩어리
+      for (let b = 0; b < rb.beads.length; b += 1) {
+        const bd = rb.beads[b];
+        const k = Math.max(1, Math.min(SEG - 1, Math.round(bd.u * SEG)));
+        const bx = cxA[k] + nxA[k] * hwA[k] * bd.off;
+        const by = cyA[k] + nyA[k] * hwA[k] * bd.off;
+        const br = Math.max(1.8, rb.wBase * 0.55 * bd.r);
+        const bg = ctx.createRadialGradient(bx - br * 0.35, by - br * 0.4, br * 0.08, bx, by, br);
+        bg.addColorStop(0, tintOf(col, 0.6, 0.95));
+        bg.addColorStop(0.42, rgba(col, 0.98));
+        bg.addColorStop(1, shadeOf(col, 0.6, 0.96));
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(bx - br * 0.32, by - br * 0.36, br * 0.2, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 레퍼런스 스플래시 레이어 — 호흡하는 스케일·미세 회전·스웨이 + screen 이중 노출로 젤리처럼 살아 움직인다.
+  function drawSplash() {
+    if (!splashLayer) return;
+    const S = geo.S;
+    const breathe = 1 + 0.022 * Math.sin(T * 0.92) + 0.011 * Math.sin(T * 1.7 + 0.7);
+    const rot = 0.026 * Math.sin(T * 0.55) + 0.011 * Math.sin(T * 1.19 + 1.3);
+    const swayX = cssW * 0.0045 * Math.sin(T * 0.61);
+    const swayY = cssH * 0.009 * Math.sin(T * 0.83 + 0.4);
+    ctx.save();
+    ctx.translate(geo.cx + swayX, geo.cy + swayY);
+    ctx.save();
+    ctx.rotate(rot);
+    ctx.scale(breathe, breathe);
+    ctx.drawImage(splashLayer, -S / 2, -S / 2, S, S);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.16 + 0.05 * Math.sin(T * 1.4);
+    ctx.rotate(rot * 2.1 + 0.012 * Math.sin(T * 0.9 + 0.5));
+    ctx.scale(breathe * 1.026, breathe * 1.026);
+    ctx.drawImage(splashLayer, -S / 2, -S / 2, S, S);
+    ctx.restore();
+  }
+
+  function drawStreaks() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.lineCap = 'round';
+    const segs = 12;
+    for (let i = 0; i < streaks.length; i += 1) {
+      const st = streaks[i];
+      const rush = 0.7 + 0.3 * Math.sin(T * st.pulseSpeed + st.phase);
+      let px = 0;
+      let py = 0;
+      for (let k = 0; k <= segs; k += 1) {
+        const u = k / segs;
+        const r = st.r0 + (st.r1 - st.r0) * u;
+        const th = st.ang + T * st.speed + st.curl * Math.pow(u, 1.4);
+        const x = geo.ox + Math.cos(th) * r;
+        const y = geo.oy + Math.sin(th) * r;
+        if (k > 0) {
+          const a = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 1.4) * 0.42 * rush;
+          ctx.strokeStyle = tintOf(st.col, 0.62, +a.toFixed(3));
+          ctx.lineWidth = st.w * (0.35 + 0.65 * Math.sin(Math.PI * u));
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+        px = x;
+        py = y;
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSpecks() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < specks.length; i += 1) {
+      const sp = specks[i];
+      const a = sp.ang + T * sp.speed * sp.dir;
+      const rr = sp.rK * geo.reach * (1 + 0.025 * Math.sin(T * 0.5 + sp.phase));
+      const x = geo.ox + Math.cos(a) * rr;
+      const y = geo.oy + Math.sin(a) * rr;
+      const tw = 0.22 + 0.55 * (0.5 + 0.5 * Math.sin(T * sp.twSpeed + sp.phase));
+      const sz = sp.size * (0.85 + 0.3 * (0.5 + 0.5 * Math.sin(T * sp.twSpeed * 1.3 + sp.phase)));
+      ctx.fillStyle = tintOf(sp.col, 0.45, +tw.toFixed(3));
+      ctx.beginPath();
+      ctx.arc(x, y, sz, 0, TAU);
       ctx.fill();
     }
+    ctx.restore();
+  }
 
-    // 6) 백열 코어 — 완만하게 맥동하는 바이올렛 중심광
-    const corePulse = 1 + 0.1 * Math.sin(T * 2.05) + 0.05 * Math.sin(T * 3.6 + 0.9);
-    const coreR = Math.max(18, R0 * 0.46 * corePulse);
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
-    grad.addColorStop(0, 'rgba(235,228,255,0.40)');
-    grad.addColorStop(0.16, 'rgba(160,140,255,0.22)');
-    grad.addColorStop(0.46, 'rgba(102,80,255,0.10)');
-    grad.addColorStop(1, 'rgba(60,40,200,0)');
-    ctx.fillStyle = grad;
+  function drawDroplets() {
+    for (let i = 0; i < droplets.length; i += 1) {
+      const d = droplets[i];
+      const u = (((T / d.dur + d.phase) % 1) + 1) % 1;
+      const ease = 1 - Math.pow(1 - u, 2.2);
+      const r = (d.r0K + (d.r1K - d.r0K) * ease) * geo.reach;
+      const ang = d.ang + d.wob * Math.sin(T * d.wobSpeed + d.phase * 9) * u;
+      const x = geo.ox + Math.cos(ang) * r;
+      const y = geo.oy + Math.sin(ang) * r;
+      const fadeIn = Math.min(1, u / 0.06);
+      const fadeOut = Math.min(1, (1 - u) / 0.22);
+      const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+      if (alpha <= 0.01) continue;
+      const tail = (1 - ease) * 0.5 + 0.1;
+      const sz = d.size * (0.55 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.05))) * (0.85 + 0.25 * pulseEnergy);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = shadeOf(d.col, 0.38, 0.95);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sz * (1.05 + tail * d.stretch), sz, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = rgba(d.col, 0.98);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sz * (0.9 + tail * d.stretch), sz * 0.86, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.beginPath();
+      ctx.ellipse(-sz * 0.22, -sz * 0.28, sz * 0.34, sz * 0.22, -0.5, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCoreAndRings() {
+    const ox = geo.ox;
+    const oy = geo.oy;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    // 맥동 코어 글로우
+    const corePulse = 1 + 0.12 * Math.sin(T * 2.0) + 0.06 * Math.sin(T * 3.4 + 0.8) + pulseEnergy * 0.55;
+    const cr = Math.max(24, geo.S * 0.17) * corePulse;
+    const cg = ctx.createRadialGradient(ox, oy, 0, ox, oy, cr);
+    cg.addColorStop(0, `rgba(255,244,228,${(0.36 + 0.24 * pulseEnergy).toFixed(3)})`);
+    cg.addColorStop(0.24, 'rgba(255,176,120,0.18)');
+    cg.addColorStop(0.52, 'rgba(128,92,255,0.08)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, coreR * Math.min(stretchX, 1.5), coreR * 0.86, 0, 0, TAU);
+    ctx.arc(ox, oy, cr, 0, TAU);
     ctx.fill();
 
-    // 7) 에너지 펄스 링 — 실제 트레이스 완료 시(강) / 주기적 앰비언트 하트비트(약)
+    // 에너지 펄스 링 — 실제 텔레메트리 증가 시 강펄스 + 3.2초 앰비언트 하트비트
     for (let i = pulses.length - 1; i >= 0; i -= 1) {
       const pl = pulses[i];
       const age = (T - pl.t0) / pl.dur;
@@ -3575,17 +3820,56 @@ function mountAstraVortex(canvas) {
         pulses.splice(i, 1);
         continue;
       }
-      const rad = R0 * (0.12 + 1.25 * Math.pow(age, 0.78)) * breathe;
+      const rad = geo.S * (0.1 + 1.2 * Math.pow(age, 0.8)) * (1 + 0.08 * pl.k);
       const a = Math.pow(1 - age, 2.1) * 0.55 * pl.k;
-      const lvl = Math.max(0, Math.min(15, Math.round(a * 15)));
-      if (lvl <= 0) continue;
-      ctx.strokeStyle = ALPHA_LUT[pl.c][lvl];
-      ctx.lineWidth = 1.4 + (1 - age) * 1.6;
+      if (a <= 0.004) continue;
+      ctx.lineWidth = 1.4 + (1 - age) * 3.2;
+      if (typeof ctx.createConicGradient === 'function') {
+        const cgrad = ctx.createConicGradient(T * 0.4, ox, oy);
+        cgrad.addColorStop(0, rgba(PAL.blue, +a.toFixed(3)));
+        cgrad.addColorStop(0.25, rgba(PAL.red, +a.toFixed(3)));
+        cgrad.addColorStop(0.5, rgba(PAL.lime, +a.toFixed(3)));
+        cgrad.addColorStop(0.75, rgba(PAL.gold, +a.toFixed(3)));
+        cgrad.addColorStop(1, rgba(PAL.blue, +a.toFixed(3)));
+        ctx.strokeStyle = cgrad;
+      } else {
+        ctx.strokeStyle = rgba(pl.c, +a.toFixed(3));
+      }
       ctx.beginPath();
-      ctx.ellipse(cx, cy, rad * Math.min(stretchX, 1.6), rad * cosT, 0, 0, TAU);
+      ctx.arc(ox, oy, rad, 0, TAU);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  function drawVignette() {
+    const cx = geo.cx;
+    const cy = geo.cy;
+    const r = Math.hypot(cssW / 2, cssH / 2);
+    const g = ctx.createRadialGradient(cx, cy, Math.min(cssW, cssH) * 0.34, cx, cy, r * 1.02);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.52)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cssW, cssH);
+  }
+
+  function draw() {
+    if (!cssW) resize();
+    if (!cssW) return;
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#020207';
+    ctx.fillRect(0, 0, cssW, cssH);
+    drawGlows();
+    drawRibbons();
+    drawSplash();
+    drawStreaks();
+    drawSpecks();
+    drawDroplets();
+    drawCoreAndRings();
+    drawVignette();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   function frame(ts) {
@@ -3595,7 +3879,9 @@ function mountAstraVortex(canvas) {
     const dtMs = Math.min(80, Math.max(0, ts - lastTs));
     if (dtMs >= 16) {
       lastTs = ts;
-      T += dtMs / 1000;
+      const dt = dtMs / 1000;
+      T += dt;
+      if (pulseEnergy > 0) pulseEnergy = Math.max(0, pulseEnergy - dt * 0.9);
       frames += 1;
       fpsWindowFrames += 1;
       if (!fpsWindowStart) fpsWindowStart = ts;
@@ -3603,11 +3889,23 @@ function mountAstraVortex(canvas) {
         const fps = Math.round((fpsWindowFrames * 1000) / (ts - fpsWindowStart));
         fpsWindowStart = ts;
         fpsWindowFrames = 0;
-        window.__astraVortexStats = { frames, fps, t: Number(T.toFixed(2)), active, dpr, width: cssW, height: cssH };
+        const stats = {
+          frames,
+          fps,
+          t: Number(T.toFixed(2)),
+          active,
+          dpr,
+          width: cssW,
+          height: cssH,
+          engine: 'paint-splash',
+          image: imgReady ? 'reference+canvas' : imgFailed ? 'procedural-fallback' : 'loading',
+        };
+        window.__astraVortexStats = stats;
+        window.__astraSplashStats = stats;
       }
       if (T - lastAmbientT >= 3.2) {
         lastAmbientT = T;
-        pulses.push({ t0: T, dur: 2.5, k: 0.5, c: Math.floor(T / 3.2) % 2 === 0 ? 2 : 3 });
+        pulses.push({ t0: T, dur: 2.6, k: 0.5, c: Math.floor(T / 3.2) % 2 === 0 ? PAL.azure : PAL.gold });
       }
       draw();
     }
@@ -3654,183 +3952,8 @@ function mountAstraVortex(canvas) {
     },
     pulse(count) {
       const n = Math.max(1, Math.min(3, Math.round(Number(count) || 1)));
-      pulses.push({ t0: T, dur: 1.7, k: 1, c: n > 1 ? 2 : 3 });
-    },
-  };
-}
-
-// SCANNER 레이더 — 실제 활성 노드(에이전트 수·모델 수·capabilities 수)만 블립으로 표시. 가짜 신호 없음.
-function mountAstraRadar(canvas) {
-  if (!canvas || typeof canvas.getContext !== 'function') return null;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const TAU = Math.PI * 2;
-  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let size = 0;
-  let dpr = 1;
-  let rafId = 0;
-  let active = false;
-  let lastTs = 0;
-  let T = 0;
-  let data = { online: false, agents: 0, models: 0, capabilities: 0 };
-  let blips = [];
-
-  function rebuildBlips() {
-    blips = [];
-    const agentAngles = [-0.55, 0.85, 2.25, 3.75];
-    for (let i = 0; i < 4; i += 1) {
-      const live = i < data.agents;
-      blips.push({ ang: agentAngles[i], rad: 0.36, color: live ? '#3ef0b4' : '#3b4374', size: live ? 2.4 : 1.4, live });
-    }
-    const m = Math.min(5, Number(data.models) || 0);
-    for (let i = 0; i < m; i += 1) {
-      blips.push({ ang: ((i * 137.5) % 360) * (Math.PI / 180) + 0.6, rad: 0.58 + (i % 2) * 0.16, color: '#8b7cf6', size: 2, live: true });
-    }
-    const extra = Math.min(6, Math.max(0, (Number(data.capabilities) || 0) - 20));
-    for (let i = 0; i < extra; i += 1) {
-      blips.push({ ang: i * 1.1 + 0.4, rad: 0.78, color: '#4fe3ff', size: 1.4, live: true });
-    }
-  }
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const s = Math.round(Math.min(rect.width || 0, rect.height || 0));
-    if (s < 8) return;
-    const nd = Math.min(window.devicePixelRatio || 1, 2);
-    if (s === size && nd === dpr) return;
-    size = s;
-    dpr = nd;
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
-  }
-
-  function draw() {
-    if (!size) return;
-    const c = size / 2;
-    const R = size * 0.46;
-    ctx.clearRect(0, 0, size, size);
-    const bg = ctx.createRadialGradient(c, c, 0, c, c, R * 1.1);
-    bg.addColorStop(0, data.online ? 'rgba(30,26,86,0.55)' : 'rgba(18,20,40,0.45)');
-    bg.addColorStop(1, 'rgba(4,5,10,0)');
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(c, c, R * 1.08, 0, TAU);
-    ctx.fill();
-    ctx.lineWidth = 1;
-    for (let i = 1; i <= 4; i += 1) {
-      ctx.strokeStyle = `rgba(139,124,246,${(0.1 + i * 0.045).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(c, c, (R * i) / 4, 0, TAU);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(139,124,246,0.14)';
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i * TAU) / 8;
-      ctx.beginPath();
-      ctx.moveTo(c, c);
-      ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
-      ctx.stroke();
-    }
-    const ticks = Math.max(12, Math.min(48, Number(data.capabilities) || 0));
-    ctx.fillStyle = data.online ? 'rgba(79,227,255,0.55)' : 'rgba(90,98,150,0.35)';
-    for (let i = 0; i < ticks; i += 1) {
-      const a = (i * TAU) / ticks + T * 0.05;
-      const rr = R * 0.995;
-      ctx.fillRect(c + Math.cos(a) * rr - 0.8, c + Math.sin(a) * rr - 0.8, 1.6, 1.6);
-    }
-    const sweep = T * 1.35;
-    const sweepA = data.online ? 1 : 0.4;
-    for (let i = 0; i < 26; i += 1) {
-      const a = sweep - i * 0.036;
-      const alpha = (1 - i / 26) * 0.2 * sweepA;
-      ctx.strokeStyle = `rgba(62,240,180,${alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(c, c);
-      ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = `rgba(180,255,230,${(0.55 * sweepA).toFixed(2)})`;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.lineTo(c + Math.cos(sweep) * R, c + Math.sin(sweep) * R);
-    ctx.stroke();
-    for (let i = 0; i < blips.length; i += 1) {
-      const b = blips[i];
-      const diff = (((sweep - b.ang) % TAU) + TAU) % TAU;
-      const glow = Math.pow(Math.max(0, Math.cos(diff)), 12);
-      const x = c + Math.cos(b.ang) * R * b.rad;
-      const y = c + Math.sin(b.ang) * R * b.rad;
-      ctx.globalAlpha = 0.28 + 0.6 * glow;
-      ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.arc(x, y, b.size * (0.8 + 0.5 * glow), 0, TAU);
-      ctx.fill();
-      if (b.live) {
-        ctx.globalAlpha = 0.05 + 0.16 * glow;
-        ctx.beginPath();
-        ctx.arc(x, y, b.size * 3.2, 0, TAU);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function frame(ts) {
-    rafId = 0;
-    if (!active || document.hidden) return;
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(80, ts - lastTs);
-    if (dt >= 33) {
-      T += dt / 1000;
-      lastTs = ts;
-      draw();
-    }
-    rafId = requestAnimationFrame(frame);
-  }
-
-  function start() {
-    if (reduceMotion) {
-      draw();
-      return;
-    }
-    if (!rafId && active && !document.hidden) {
-      lastTs = 0;
-      rafId = requestAnimationFrame(frame);
-    }
-  }
-
-  function setActive(next) {
-    active = Boolean(next);
-    if (active) {
-      resize();
-      start();
-    } else if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && active) {
-      lastTs = 0;
-      start();
-    }
-  });
-
-  return {
-    setActive,
-    refreshSize() {
-      resize();
-      draw();
-    },
-    setData(next) {
-      data = Object.assign({}, data, next || {});
-      rebuildBlips();
-      draw();
+      pulses.push({ t0: T, dur: 1.8, k: 0.85 + n * 0.2, c: PAL.blue });
+      pulseEnergy = Math.min(1.4, pulseEnergy + 0.55 + n * 0.15);
     },
   };
 }
@@ -4225,15 +4348,6 @@ function renderAstraHud() {
     }
   }
 
-  /* ----- SCANNER radar real-node blips ----- */
-  if (astraHudState.radar) {
-    astraHudState.radar.setData({
-      online,
-      agents: onCount,
-      models: online ? Object.keys(t.byModel || {}).length : 0,
-      capabilities: online ? Number(t.capabilitiesCount) || 0 : 0,
-    });
-  }
 }
 
 async function refreshAstraTelemetry() {
@@ -4273,7 +4387,6 @@ function setAstraView(view) {
   const panel = document.getElementById('astra-hud-panel');
   if (panel) panel.setAttribute('aria-hidden', v === 'dashboard' ? 'false' : 'true');
   if (astraHudState.vortex) astraHudState.vortex.setActive(v === 'dashboard');
-  if (astraHudState.radar) astraHudState.radar.setActive(v === 'dashboard');
   astraHudState.orbs.forEach((o) => {
     if (!o || !o.id) return;
     if (o.id === 'dashHeader') o.setActive(v === 'dashboard');
@@ -4301,9 +4414,7 @@ function initAstraHud() {
     if (orb) astraHudState.orbs.push({ id: 'chatHeader', setActive: orb.setActive, refreshSize: orb.refreshSize });
   }
   const vortexCanvas = document.getElementById('astra-vortex');
-  if (vortexCanvas) astraHudState.vortex = mountAstraVortex(vortexCanvas);
-  const radarCanvas = document.getElementById('astra-radar');
-  if (radarCanvas) astraHudState.radar = mountAstraRadar(radarCanvas);
+  if (vortexCanvas) astraHudState.vortex = mountAstraPaintSplash(vortexCanvas);
 
   document.querySelectorAll('.astra-view-tab').forEach((btn) => {
     btn.addEventListener('click', () => setAstraView(btn.dataset.view));
@@ -4321,7 +4432,6 @@ function initAstraHud() {
         if (o && typeof o.refreshSize === 'function') o.refreshSize();
       });
       if (astraHudState.vortex) astraHudState.vortex.refreshSize();
-      if (astraHudState.radar) astraHudState.radar.refreshSize();
     }, 140);
   });
 
