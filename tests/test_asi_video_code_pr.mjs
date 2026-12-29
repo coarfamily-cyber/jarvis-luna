@@ -218,8 +218,21 @@ function makeGitHubHandler({ calls, prNumber = 77, existing = { 'asi-server/serv
       const filePath = decodeURIComponent(contentsMatch[1]);
       if (rec.method === 'GET') {
         const ref = u.searchParams.get('ref');
-        if (!ref || ref === 'main') throw new Error('contents lookup must target the new branch, got ref=' + ref);
-        if (existing[filePath]) return jsonResponse({ path: filePath, sha: existing[filePath] }, 200);
+        if (!ref || ref === 'main') throw new Error('contents lookup must target the base SHA or new branch, got ref=' + ref);
+        if (existing[filePath]) {
+          // 기존 파일은 overwrite guard(2000 bytes 이상만 대상)에 걸리지 않는 작은 파일로 응답한다.
+          const existingContent = '// existing jarvis-luna file placeholder\n'.repeat(10);
+          return jsonResponse(
+            {
+              path: filePath,
+              sha: existing[filePath],
+              size: Buffer.byteLength(existingContent, 'utf8'),
+              encoding: 'base64',
+              content: Buffer.from(existingContent, 'utf8').toString('base64'),
+            },
+            200
+          );
+        }
         return jsonResponse({ message: 'Not Found' }, 404);
       }
       if (rec.method === 'PUT') {
