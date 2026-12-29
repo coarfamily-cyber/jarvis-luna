@@ -1209,14 +1209,317 @@ async function callGeminiWithRetryFallback({ buildRequestBody, perAttemptTimeout
   };
 }
 
-// 응답 본문에 설정된 Gemini 키 문자열이 그대로 섞여 나오는 경우까지 방어적으로 마스킹한다.
+// 응답 본문에 설정된 시크릿 키 문자열이 그대로 섞여 나오는 경우까지 방어적으로 마스킹한다.
 function maskConfiguredSecret(text) {
   let out = String(text == null ? '' : text);
-  const secret = String(process.env.GEMINI_API_KEY || '').trim();
-  if (secret && secret.length >= 8 && out.includes(secret)) {
-    out = out.split(secret).join('[REDACTED_SECRET]');
+  for (const envName of ['GEMINI_API_KEY', 'LLM_API_KEY']) {
+    const secret = String(process.env[envName] || '').trim();
+    if (secret && secret.length >= 8 && out.includes(secret)) {
+      out = out.split(secret).join('[REDACTED_SECRET]');
+    }
   }
   return out;
+}
+
+/* ================= Universal OpenAI-Compatible /chat/completions LLM Adapter (LLM_PROVIDER) ================= */
+// LLM_PROVIDER=gemini | openai-compat | auto (기본 auto — 기존 Render 배포와 100% 하위 호환).
+//  - openai-compat: OpenAI 호환 /chat/completions 엔드포인트(Ollama·LM Studio·Groq·OpenRouter 등)만 사용한다.
+//    이 모드에서는 GEMINI_API_KEY가 설정돼 있어도 Gemini API를 절대 호출하지 않는다(0 calls).
+//  - LLM_BASE_URL: 예) http://127.0.0.1:11434/v1 · https://api.groq.com/openai/v1 · https://openrouter.ai/api/v1
+//    http/https 프로토콜만 허용하고, 끝 슬래시를 정리한 뒤 /chat/completions 가 없으면 자동으로 붙인다.
+//  - LLM_API_KEY: 선택(로컬 키리스 서버 지원). 값이 있을 때만 Authorization: Bearer 헤더를 보낸다.
+//  - LLM_MODEL(light) · LLM_STRONG_MODEL(strong, 미설정 시 LLM_MODEL과 동일).
+// 원시 URL·API 키 값은 /api/health·로그·오류 응답 어디에도 노출하지 않는다.
+const LLM_DEFAULT_PROVIDER = 'auto';
+const OPENAI_COMPAT_TIMEOUT_MS = 15000;
+const OPENAI_COMPAT_TOTAL_BUDGET_MS = 19000;
+const OPENAI_COMPAT_CODE_TIMEOUT_MS = 30000;
+const OPENAI_COMPAT_CODE_TOTAL_BUDGET_MS = 45000;
+const OPENAI_COMPAT_MAX_OUTPUT_TOKENS = 2048;
+const OPENAI_COMPAT_CODE_MAX_OUTPUT_TOKENS = 8192;
+const OPENAI_COMPAT_MIN_ATTEMPT_MS = 1200;
+const OPENAI_COMPAT_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
+
+function getLlmProvider() {
+  const raw = String(process.env.LLM_PROVIDER || '').trim().toLowerCase();
+  if (raw === 'openai-compat' || raw === 'openai_compat' || raw === 'openai' || raw === 'openai-compatible') return 'openai-compat';
+  if (raw === 'gemini') return 'gemini';
+  return LLM_DEFAULT_PROVIDER;
+}
+
+function readOpenAiCompatModel(envName) {
+  const raw = String(process.env[envName] || '').trim();
+  if (!raw) return '';
+  return OPENAI_COMPAT_MODEL_RE.test(raw) ? raw : '';
+}
+
+// OpenAI 호환 설정을 환경변수에서만 읽어 안전한 메타데이터로 돌려준다(원시 키 값은 포함하지 않음).
+function getOpenAiCompatConfig() {
+  const rawBaseUrl = String(process.env.LLM_BASE_URL || '').trim();
+  const lightModel = readOpenAiCompatModel('LLM_MODEL');
+  const strongModelRaw = readOpenAiCompatModel('LLM_STRONG_MODEL');
+  const strongModel = strongModelRaw || lightModel;
+  const hasApiKey = Boolean(String(process.env.LLM_API_KEY || '').trim());
+  let baseUrl = null;
+  let endpointUrl = null;
+  let reason = '';
+  if (!rawBaseUrl) {
+    reason = 'LLM_BASE_URL 미설정 — Render Environment에 OpenAI 호환 LLM 주소(예: http://127.0.0.1:11434/v1 또는 https://api.groq.com/openai/v1)를 설정하세요.';
+  } else {
+    let parsed = null;
+    try {
+      parsed = new URL(rawBaseUrl);
+    } catch (_) {
+      parsed = null;
+    }
+    if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname || parsed.username || parsed.password) {
+      reason = 'LLM_BASE_URL 형식 오류 — http:// 또는 https:// 주소만 허용합니다.';
+    } else {
+      const cleanPath = parsed.pathname.replace(/\/+$/, '');
+      baseUrl = `${parsed.protocol}//${parsed.host}${cleanPath}`;
+      endpointUrl = /\/chat\/completions$/i.test(baseUrl) ? baseUrl : `${baseUrl}/chat/completions`;
+    }
+  }
+  if (!reason && !lightModel) {
+    reason = 'LLM_MODEL 미설정 — Render Environment에 사용할 모델명(예: qwen2.5:7b, llama-3.3-70b-versatile)을 설정하세요.';
+  }
+  return {
+    ready: Boolean(baseUrl && endpointUrl && lightModel),
+    baseUrl,
+    endpointUrl,
+    hasApiKey,
+    lightModel: lightModel || null,
+    strongModel: strongModel || null,
+    reason,
+  };
+}
+
+function openAiCompatHttpFailureReason(status) {
+  if (status === 429) return '요청 한도 초과(429)';
+  if (status === 401 || status === 403) return `API 키 인증 실패(${status})`;
+  if (status >= 500) return `LLM 서버 오류(${status})`;
+  if (status === 400) return '요청 형식 오류(400)';
+  if (status === 404) return '모델을 찾을 수 없음(404)';
+  return `HTTP ${status}`;
+}
+
+// 모델 응답 content 추출(문자열 또는 [{type:'text', text:...}] 파트 배열 모두 지원).
+function extractOpenAiCompatContent(data) {
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  const message = choice && choice.message ? choice.message : null;
+  if (!message) return '';
+  const content = message.content;
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part.text === 'string') return part.text;
+        if (part && typeof part.content === 'string') return part.content;
+        return '';
+      })
+      .join('')
+      .trim();
+  }
+  return '';
+}
+
+// 마크다운 코드펜스(```json ... ```)로 감싸인 JSON도 순수 JSON 텍스트로 정리한다.
+function stripJsonCodeFence(rawText) {
+  const text = String(rawText == null ? '' : rawText).trim();
+  const fence = text.match(/^```[A-Za-z0-9_-]*\s*\n?([\s\S]*?)\n?\s*```$/);
+  if (fence) return fence[1].trim();
+  const embedded = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/i);
+  if (embedded) return embedded[1].trim();
+  return text;
+}
+
+function parseOpenAiCompatJson(rawText) {
+  const cleaned = stripJsonCodeFence(rawText);
+  try {
+    return { json: JSON.parse(cleaned), jsonParseError: '' };
+  } catch (_) {
+    // 로컬 모델이 앞뒤에 설명 문장을 섞은 경우 가장 바깥 { ... } 구간으로 한 번 더 시도한다.
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return { json: JSON.parse(cleaned.slice(start, end + 1)), jsonParseError: '' };
+      } catch (_) {}
+    }
+  }
+  return { json: null, jsonParseError: '구조화 JSON 파싱 실패' };
+}
+
+// 단일 요청(1회 시도). 키는 헤더로만 보내고, 비어 있으면 Authorization 헤더 자체를 보내지 않는다(Ollama/LM Studio 키리스 지원).
+async function requestOpenAiCompatChatOnce({ endpointUrl, model, apiKey, messages, temperature, maxTokens, responseFormatJson, timeoutMs }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, Number(timeoutMs) || 1));
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    const payload = {
+      model,
+      messages,
+      stream: false,
+      temperature: typeof temperature === 'number' && Number.isFinite(temperature) ? temperature : 0.7,
+      max_tokens:
+        Number.isFinite(Number(maxTokens)) && Number(maxTokens) > 0
+          ? Math.round(Number(maxTokens))
+          : OPENAI_COMPAT_MAX_OUTPUT_TOKENS,
+    };
+    if (responseFormatJson) payload.response_format = { type: 'json_object' };
+    const res = await fetch(endpointUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (!res || !res.ok) {
+      const status = res ? res.status : 0;
+      return {
+        ok: false,
+        status,
+        reason: openAiCompatHttpFailureReason(status),
+        transient: status === 429 || status >= 500,
+        rejectResponseFormat: Boolean(responseFormatJson && status === 400),
+      };
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch (_) {
+      return { ok: false, status: res.status, reason: '응답 JSON 파싱 실패', transient: false, rejectResponseFormat: false };
+    }
+    return { ok: true, status: res.status, data };
+  } catch (err) {
+    const aborted = Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
+    return {
+      ok: false,
+      status: 0,
+      reason: aborted ? `요청 시간 초과(${Math.round((Number(timeoutMs) || 0) / 1000)}초)` : '네트워크 오류',
+      transient: true,
+      rejectResponseFormat: false,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 범용 OpenAI 호환 /chat/completions 어댑터.
+//  - tier 'strong': strongModel 사용, strong !== light 이고 첫 호출이 429/5xx/타임아웃이면 lightModel로 1회 폴백
+//  - tier 'light'(기본): lightModel 사용
+//  - responseFormatJson: response_format JSON 요청 + 마크다운 펜스 제거 후 JSON 파싱
+//  - LLM_API_KEY는 오류·로그·반환값 어디에도 원문으로 남기지 않는다.
+async function callOpenAiCompatChat({ messages, tier = 'light', temperature, maxTokens, responseFormatJson = false, timeoutMs, totalBudgetMs } = {}) {
+  const modelTier = tier === 'strong' ? 'strong' : 'light';
+  const config = getOpenAiCompatConfig();
+  const inputMessages = (Array.isArray(messages) ? messages : [])
+    .filter((m) => m && typeof m === 'object' && typeof m.content === 'string' && m.content.trim())
+    .map((m) => ({ role: ['system', 'user', 'assistant'].includes(m.role) ? m.role : 'user', content: m.content }));
+  if (!config.ready) {
+    return {
+      ok: false,
+      llmMode: 'template-fallback',
+      reason: config.reason || 'openai-compat 설정 미완료',
+      model: null,
+      modelTier,
+      attempts: [],
+    };
+  }
+  if (!inputMessages.length) {
+    return { ok: false, llmMode: 'template-fallback', reason: '메시지 없음', model: null, modelTier, attempts: [] };
+  }
+  const apiKey = String(process.env.LLM_API_KEY || '').trim();
+  const primaryModel = modelTier === 'strong' ? config.strongModel : config.lightModel;
+  const modelsToTry = [primaryModel];
+  if (modelTier === 'strong' && config.lightModel && config.lightModel !== primaryModel) {
+    modelsToTry.push(config.lightModel);
+  }
+  const perAttemptTimeoutMs = Math.max(100, Number(timeoutMs) || OPENAI_COMPAT_TIMEOUT_MS);
+  const budgetMs = Math.max(100, Number(totalBudgetMs) || perAttemptTimeoutMs * modelsToTry.length);
+  const deadline = Date.now() + budgetMs;
+  const attempts = [];
+  let lastFailure = null;
+  let fallbackFrom = null;
+  for (let i = 0; i < modelsToTry.length; i += 1) {
+    const model = modelsToTry[i];
+    let sendResponseFormat = Boolean(responseFormatJson);
+    let formatRetried = false;
+    while (true) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      if (attempts.length > 0 && remaining < OPENAI_COMPAT_MIN_ATTEMPT_MS) break;
+      const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, remaining);
+      const res = await requestOpenAiCompatChatOnce({
+        endpointUrl: config.endpointUrl,
+        model,
+        apiKey,
+        messages: inputMessages,
+        temperature,
+        maxTokens: maxTokens != null ? maxTokens : OPENAI_COMPAT_MAX_OUTPUT_TOKENS,
+        responseFormatJson: sendResponseFormat,
+        timeoutMs: attemptTimeoutMs,
+      });
+      attempts.push({ model, attempt: attempts.length + 1, ok: Boolean(res.ok), status: res.status || 0 });
+      if (res.ok) {
+        const rawText = extractOpenAiCompatContent(res.data);
+        if (!rawText) {
+          attempts[attempts.length - 1].ok = false;
+          lastFailure = { model, status: res.status || 0, reason: '빈 응답' };
+          break;
+        }
+        const text = maskConfiguredSecret(rawText);
+        const result = {
+          ok: true,
+          llmMode: 'openai-compat',
+          model,
+          modelTier,
+          text,
+          attempts,
+          ...(fallbackFrom ? { fallbackFrom } : {}),
+        };
+        if (responseFormatJson) {
+          const parsed = parseOpenAiCompatJson(text);
+          result.json = parsed.json;
+          result.jsonParseError = parsed.jsonParseError;
+        }
+        return result;
+      }
+      // response_format 미지원 서버(400)면 같은 모델로 형식 없이 1회만 재시도한다.
+      if (sendResponseFormat && res.rejectResponseFormat && !formatRetried) {
+        formatRetried = true;
+        sendResponseFormat = false;
+        continue;
+      }
+      lastFailure = { model, status: res.status || 0, reason: res.reason || '알 수 없는 오류' };
+      const canFallbackModel = Boolean(res.transient || res.status === 404);
+      if (canFallbackModel && i + 1 < modelsToTry.length) {
+        fallbackFrom = model;
+        break; // 다음 후보 모델(lightModel)로 1회 폴백
+      }
+      return {
+        ok: false,
+        llmMode: 'openai-compat-error-fallback',
+        model: lastFailure.model || primaryModel,
+        status: lastFailure.status || 0,
+        reason: lastFailure.reason || '알 수 없는 오류',
+        modelTier,
+        attempts,
+      };
+    }
+  }
+  const failure = lastFailure || { model: primaryModel, status: 0, reason: '요청 시간 초과' };
+  return {
+    ok: false,
+    llmMode: 'openai-compat-error-fallback',
+    model: failure.model || primaryModel,
+    status: failure.status || 0,
+    reason: failure.reason || '알 수 없는 오류',
+    modelTier,
+    attempts,
+  };
 }
 
 function extractYouTubeVideoId(text) {
@@ -1626,18 +1929,35 @@ function measureRepoFileBytes(relPath) {
 }
 
 function buildRuntimeRepoStateLines({ includeBigFiles = true } = {}) {
+  const llmProvider = getLlmProvider();
+  const compat = getOpenAiCompatConfig();
   const geminiReady = hasGeminiKey();
   const ghReady = hasGitHubToken();
+  let llmStateLine;
+  if (llmProvider === 'openai-compat') {
+    llmStateLine = compat.ready
+      ? `- LLM_PROVIDER=openai-compat: OpenAI 호환 LLM 이미 연결됨 (light 모델: ${compat.lightModel}, strong 모델: ${compat.strongModel}). 실제 LLM 호출이 동작 중이므로 "API 미연동" 가정의 모의 스텁 코드를 만들지 마세요. (Gemini API는 호출하지 않습니다.)`
+      : `- LLM_PROVIDER=openai-compat: 설정 미완료(${compat.reason}) — LLM 호출 불가 상태입니다.`;
+  } else if (llmProvider === 'auto' && !geminiReady && compat.ready) {
+    llmStateLine = `- LLM_PROVIDER=auto: GEMINI_API_KEY 미설정이지만 OpenAI 호환 LLM이 연결됨 (light 모델: ${compat.lightModel}, strong 모델: ${compat.strongModel}). 실제 LLM 호출이 동작 중이므로 "API 미연동" 가정의 모의 스텁 코드를 만들지 마세요.`;
+  } else {
+    llmStateLine = geminiReady
+      ? `- GEMINI_API_KEY: 이미 연결됨 (무료 Gemini 모델: ${getGeminiModel()}). 실제 LLM 호출이 동작 중이므로 "API 미연동" 가정의 모의 스텁 코드를 만들지 마세요.`
+      : '- GEMINI_API_KEY: 미설정 — LLM 호출 불가 상태입니다.';
+  }
   const lines = [
     '[현재 서버·레포 실제 상태 — 반드시 전제로 삼으세요]',
-    geminiReady
-      ? `- GEMINI_API_KEY: 이미 연결됨 (무료 Gemini 모델: ${getGeminiModel()}). 실제 LLM 호출이 동작 중이므로 "API 미연동" 가정의 모의 스텁 코드를 만들지 마세요.`
-      : '- GEMINI_API_KEY: 미설정 — LLM 호출 불가 상태입니다.',
+    llmStateLine,
     ghReady
       ? '- GITHUB_TOKEN(자동 PR): 이미 활성화됨 — 새 브랜치 커밋 → GitHub PR 자동 생성이 실제로 동작합니다.'
       : '- GITHUB_TOKEN(자동 PR): 미설정 — GitHub PR 자동 생성 불가 상태입니다.',
     '- "실제 Gemini API 연동 대신 기본 에코 응답 모의 로직" 같은 가짜 스텁·데모·mock 응답 금지 — 이미 연결된 실제 API와 환경변수(process.env.GEMINI_API_KEY, process.env.GITHUB_TOKEN)를 참조하세요.',
   ];
+  if (llmProvider === 'openai-compat') {
+    lines.push(
+      '- OpenAI 호환 LLM 환경변수: process.env.LLM_BASE_URL / process.env.LLM_MODEL / process.env.LLM_STRONG_MODEL / (선택) process.env.LLM_API_KEY — 키 값을 코드에 쓰지 말고 참조만 하세요.'
+    );
+  }
   if (includeBigFiles) {
     const bigFiles = PROMPT_GUARDED_BIG_FILES.map((f) => {
       const bytes = measureRepoFileBytes(f.path);
@@ -1813,6 +2133,74 @@ async function callGeminiFreeChat({ prompt, expert, youtubeContext, recentContex
   return { ok: true, llmMode: 'gemini', model: res.model, modelTier: res.modelTier || modelTier, text, attempts: res.attempts || [] };
 }
 
+async function callOpenAiCompatFreeChat({ prompt, expert, youtubeContext, recentContext, recentMemories, codingIntent = false, prRequested = false, tier }) {
+  const systemPrompt = buildGeminiSystemPrompt({ expert, recentMemories, codingIntent, prRequested });
+  const userText = buildGeminiUserText({ prompt, youtubeContext, recentContext });
+  const modelTier = resolveModelTier({ prompt, codingIntent, prRequested, forceTier: tier });
+  const res = await callOpenAiCompatChat({
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userText },
+    ],
+    tier: modelTier,
+    temperature: 0.7,
+    maxTokens: OPENAI_COMPAT_MAX_OUTPUT_TOKENS,
+    timeoutMs: OPENAI_COMPAT_TIMEOUT_MS,
+    totalBudgetMs: OPENAI_COMPAT_TOTAL_BUDGET_MS,
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      llmMode: res.llmMode || 'template-fallback',
+      reason: res.reason || '알 수 없는 오류',
+      status: res.status || 0,
+      model: res.model || null,
+      modelTier: res.modelTier || modelTier,
+      attempts: res.attempts || [],
+    };
+  }
+  const text = maskConfiguredSecret(res.text).slice(0, 7500);
+  if (!text) {
+    return {
+      ok: false,
+      llmMode: 'openai-compat-error-fallback',
+      reason: '빈 응답',
+      model: res.model || null,
+      modelTier: res.modelTier || modelTier,
+      attempts: res.attempts || [],
+    };
+  }
+  return {
+    ok: true,
+    llmMode: 'openai-compat',
+    model: res.model,
+    modelTier: res.modelTier || modelTier,
+    text,
+    attempts: res.attempts || [],
+    ...(res.fallbackFrom ? { fallbackFrom: res.fallbackFrom } : {}),
+  };
+}
+
+// LLM_PROVIDER에 따라 자유대화/오케스트레이션 백엔드를 선택한다.
+//  - openai-compat: Gemini 호출 0회, OpenAI 호환 /chat/completions만 사용
+//  - gemini: 기존 Gemini 전용(호환 폴백 없음)
+//  - auto(기본): Gemini 우선, GEMINI_API_KEY 없음 또는 Gemini 실패 + openai-compat ready → 호환 어댑터로 폴백
+async function callFreeChatWithLlm(args = {}) {
+  const provider = getLlmProvider();
+  if (provider === 'openai-compat') return callOpenAiCompatFreeChat(args);
+  if (provider === 'gemini') return callGeminiFreeChat(args);
+  const compat = getOpenAiCompatConfig();
+  if (!hasGeminiKey()) {
+    if (compat.ready) return callOpenAiCompatFreeChat(args);
+    return callGeminiFreeChat(args);
+  }
+  const gem = await callGeminiFreeChat(args);
+  if (gem.ok || !compat.ready) return gem;
+  const alt = await callOpenAiCompatFreeChat(args);
+  if (alt.ok) return { ...alt, fallbackFrom: 'gemini', reason: gem.reason || '' };
+  return gem;
+}
+
 /* ================= Video→Code→GitHub Auto PR Pipeline (ASI v2.9.3 → v2.9.6) ================= */
 // 유튜브/일반 코딩 요청 → 무료 Gemini 구조화 코드 제안 → 경로·시크릿 검증 → (명시 요청 시) 새 브랜치 + PR 생성.
 // 원칙: main/master 직접 푸시 금지, 허용 레포 화이트리스트, 시크릿 값은 코드·커밋·로그·응답 어디에도 노출하지 않는다.
@@ -1946,7 +2334,7 @@ function scanGeneratedFileForSecrets(content) {
   for (const re of EXTRA_SECRET_FILE_PATTERNS) {
     if (re.test(text)) reasons.push('민감 정보 패턴 감지');
   }
-  for (const envName of ['GEMINI_API_KEY', 'GITHUB_TOKEN']) {
+  for (const envName of ['GEMINI_API_KEY', 'GITHUB_TOKEN', 'LLM_API_KEY']) {
     const value = String(process.env[envName] || '').trim();
     if (value && value.length >= 8 && text.includes(value)) reasons.push(`환경변수 ${envName} 값 포함`);
   }
@@ -2654,6 +3042,83 @@ async function callGeminiCodeProposal({ prompt, youtubeContext, recentContext, t
   return { ok: true, llmMode: 'gemini', model: res.model, modelTier: res.modelTier || 'strong', proposal, attempts: res.attempts || [] };
 }
 
+async function callOpenAiCompatCodeProposal({ prompt, youtubeContext, recentContext, targetRepo, allowedFiles, repairFeedback, totalBudgetMs } = {}) {
+  const systemPrompt = buildGeminiCodeSystemPrompt({ targetRepo, allowedFiles });
+  const userText = buildGeminiCodeUserText({ prompt, youtubeContext, recentContext, repairFeedback });
+  const res = await callOpenAiCompatChat({
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userText },
+    ],
+    tier: 'strong',
+    temperature: 0.3,
+    maxTokens: OPENAI_COMPAT_CODE_MAX_OUTPUT_TOKENS,
+    responseFormatJson: true,
+    timeoutMs: OPENAI_COMPAT_CODE_TIMEOUT_MS,
+    totalBudgetMs: Math.max(1000, Number(totalBudgetMs) || OPENAI_COMPAT_CODE_TOTAL_BUDGET_MS),
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      llmMode: res.llmMode || 'template-fallback',
+      reason: res.reason || '알 수 없는 오류',
+      status: res.status || 0,
+      model: res.model || null,
+      modelTier: res.modelTier || 'strong',
+      attempts: res.attempts || [],
+    };
+  }
+  if (Buffer.byteLength(String(res.text || ''), 'utf8') > 640 * 1024) {
+    return {
+      ok: false,
+      llmMode: 'openai-compat-error-fallback',
+      reason: '응답 크기 초과',
+      model: res.model || null,
+      modelTier: res.modelTier || 'strong',
+      attempts: res.attempts || [],
+    };
+  }
+  if (!res.json || typeof res.json !== 'object' || Array.isArray(res.json)) {
+    return {
+      ok: false,
+      llmMode: 'openai-compat-error-fallback',
+      reason: res.jsonParseError || '코드 제안 형식 오류',
+      model: res.model || null,
+      modelTier: res.modelTier || 'strong',
+      attempts: res.attempts || [],
+    };
+  }
+  const proposal = normalizeCodeProposal(res.json, { fallbackTitleSeed: prompt });
+  if (!proposal) {
+    return {
+      ok: false,
+      llmMode: 'openai-compat-error-fallback',
+      reason: '코드 제안 형식 오류',
+      model: res.model || null,
+      modelTier: res.modelTier || 'strong',
+      attempts: res.attempts || [],
+    };
+  }
+  return { ok: true, llmMode: 'openai-compat', model: res.model, modelTier: res.modelTier || 'strong', proposal, attempts: res.attempts || [] };
+}
+
+// LLM_PROVIDER에 따라 코드 제안 백엔드를 선택한다(품질 게이트·자가수정 재시도는 호출부에서 공통 적용).
+async function callCodeProposalWithLlm(args = {}) {
+  const provider = getLlmProvider();
+  if (provider === 'openai-compat') return callOpenAiCompatCodeProposal(args);
+  if (provider === 'gemini') return callGeminiCodeProposal(args);
+  const compat = getOpenAiCompatConfig();
+  if (!hasGeminiKey()) {
+    if (compat.ready) return callOpenAiCompatCodeProposal(args);
+    return callGeminiCodeProposal(args);
+  }
+  const gem = await callGeminiCodeProposal(args);
+  if (gem.ok || !compat.ready) return gem;
+  const alt = await callOpenAiCompatCodeProposal(args);
+  if (alt.ok) return { ...alt, fallbackFrom: 'gemini', reason: gem.reason || '' };
+  return gem;
+}
+
 function sanitizeGitHubErrorMessage(message, token) {
   let out = maskArbitrarySecretInText(String(message || ''), token);
   out = maskConfiguredSecret(out);
@@ -2993,7 +3458,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
             GEMINI_CODE_TOTAL_BUDGET_MS,
             Math.max(0, GEMINI_CODE_SELF_REPAIR_TOTAL_BUDGET_MS - (Date.now() - flowStartedAt))
           );
-    const gem = await callGeminiCodeProposal({
+    const gem = await callCodeProposalWithLlm({
       prompt,
       youtubeContext,
       recentContext: normalizedRecent,
@@ -3003,10 +3468,20 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
       totalBudgetMs: attemptBudgetMs,
     });
     base.modelTier = gem.modelTier || base.modelTier;
+    const compatCodePr = gem.llmMode === 'openai-compat';
     if (!gem.ok) {
-      const message = !hasGeminiKey()
-        ? 'GEMINI_API_KEY가 설정되지 않아 코드 제안을 생성하지 않았습니다. Render Environment에 무료 Gemini API 키를 추가하면 영상→코드 제안과 GitHub PR 자동화가 활성화됩니다.'
-        : `코드 제안 생성에 실패했습니다(${gem.reason || '알 수 없는 오류'}). PR은 생성하지 않았습니다.`;
+      const llmProvider = getLlmProvider();
+      const compatCfg = getOpenAiCompatConfig();
+      let message;
+      if (llmProvider === 'openai-compat') {
+        message = !compatCfg.ready
+          ? `OpenAI 호환 LLM 설정이 완료되지 않아 코드 제안을 생성하지 않았습니다(${compatCfg.reason || 'LLM_BASE_URL·LLM_MODEL 미설정'}). Render Environment에 LLM_BASE_URL·LLM_MODEL을 설정하면 Gemini API 호출 없이 영상→코드 제안과 GitHub PR 자동화가 활성화됩니다.`
+          : `코드 제안 생성에 실패했습니다(${gem.reason || '알 수 없는 오류'}). PR은 생성하지 않았습니다.`;
+      } else if (!hasGeminiKey() && !(llmProvider === 'auto' && compatCfg.ready)) {
+        message = 'GEMINI_API_KEY가 설정되지 않아 코드 제안을 생성하지 않았습니다. Render Environment에 무료 Gemini API 키를 추가하면 영상→코드 제안과 GitHub PR 자동화가 활성화됩니다.';
+      } else {
+        message = `코드 제안 생성에 실패했습니다(${gem.reason || '알 수 없는 오류'}). PR은 생성하지 않았습니다.`;
+      }
       return {
         ...base,
         llmMode: gem.llmMode || 'template-fallback',
@@ -3067,7 +3542,7 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
     };
     const result = {
       ...base,
-      llmMode: 'gemini',
+      llmMode: compatCodePr ? 'openai-compat-code-pr' : 'gemini',
       llmModel: gem.model,
       modelTier: gem.modelTier || 'strong',
       reason: '',
@@ -3189,9 +3664,15 @@ async function executeCodeProposalFlow({ prompt, youtubeContext, recentContext, 
     qualityRetry.finalFailureReasons = conciseReasons;
     result.prBlocked = true;
     result.qualityRetry = qualityRetry;
+    if (compatCodePr) result.llmMode = 'openai-compat-code-pr-blocked';
     return result;
   }
-  return { ...base, prBlocked: true, prBlockReason: '코드 제안 처리 실패' };
+  return {
+    ...base,
+    ...(getLlmProvider() === 'openai-compat' ? { llmMode: 'openai-compat-code-pr-blocked' } : {}),
+    prBlocked: true,
+    prBlockReason: '코드 제안 처리 실패',
+  };
 }
 function formatCodePrAnswer(result) {
   const lines = [
@@ -3266,13 +3747,12 @@ function formatCodePrAnswer(result) {
 }
 
 /* ================= Public Endpoints ================= */
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'jarvis-luna-personal-asi',
-    version: '2.9.6',
-    timestamp: new Date().toISOString(),
-    storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
+// /api/health용 안전 메타데이터 — 원시 LLM_BASE_URL·LLM_API_KEY 값은 절대 내보내지 않는다.
+function resolveHealthLlmFields() {
+  const provider = getLlmProvider();
+  const compat = getOpenAiCompatConfig();
+  // 기존(auto/gemini) 배포와 100% 호환되는 레거시 필드
+  const legacy = {
     llmMode: hasGeminiKey() ? 'gemini' : 'template',
     llmModel: hasGeminiKey() ? getGeminiModel() : null,
     llmStrongModel: hasGeminiKey() ? getGeminiStrongModel() : null,
@@ -3280,6 +3760,46 @@ app.get('/api/health', (_req, res) => {
     llmTierChains: hasGeminiKey()
       ? { light: getGeminiModelChain({ tier: 'light' }), strong: getGeminiModelChain({ tier: 'strong' }) }
       : { light: [], strong: [] },
+  };
+  const compatModels = [];
+  if (compat.lightModel) compatModels.push(compat.lightModel);
+  if (compat.strongModel && !compatModels.includes(compat.strongModel)) compatModels.push(compat.strongModel);
+  const compatFields = {
+    llmMode: 'openai-compat',
+    llmModel: compat.lightModel || null,
+    llmStrongModel: compat.strongModel || null,
+    llmModels: compat.ready ? compatModels : [],
+    llmTierChains: {
+      light: compat.ready && compat.lightModel ? [compat.lightModel] : [],
+      strong: compat.ready && compat.strongModel ? [compat.strongModel] : [],
+    },
+  };
+  if (provider === 'openai-compat') return compatFields;
+  if (provider === 'auto' && !hasGeminiKey() && compat.ready) return compatFields;
+  return legacy;
+}
+
+app.get('/api/health', (_req, res) => {
+  const llmProvider = getLlmProvider();
+  const compatCfg = getOpenAiCompatConfig();
+  const healthLlm = resolveHealthLlmFields();
+  res.json({
+    ok: true,
+    service: 'jarvis-luna-personal-asi',
+    version: '2.9.6',
+    timestamp: new Date().toISOString(),
+    storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
+    llmMode: healthLlm.llmMode,
+    llmModel: healthLlm.llmModel,
+    llmStrongModel: healthLlm.llmStrongModel,
+    llmModels: healthLlm.llmModels,
+    llmTierChains: healthLlm.llmTierChains,
+    llmProvider,
+    openaiCompatReady: compatCfg.ready,
+    llmBaseUrlConfigured: Boolean(compatCfg.baseUrl),
+    llmOpenAiModel: compatCfg.lightModel || null,
+    llmOpenAiStrongModel: compatCfg.strongModel || null,
+    geminiDisabled: llmProvider === 'openai-compat',
     githubPrReady: hasGitHubToken(),
     capabilities: [
       'multi-agent-orchestration',
@@ -3317,6 +3837,8 @@ app.get('/api/health', (_req, res) => {
       'autonomous-link-to-program',
       'tiered-model-routing',
       'code-pr-quality-retry',
+      'openai-compat-llm-adapter',
+      'gemini-independent-mode',
     ],
   });
 });
@@ -4195,8 +4717,14 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
       }
     }
 
+    const llmProvider = getLlmProvider();
+    const compatCfg = getOpenAiCompatConfig();
+    const geminiLlmUsable = llmProvider !== 'openai-compat' && hasGeminiKey();
+    const compatLlmUsable = (llmProvider === 'openai-compat' || llmProvider === 'auto') && compatCfg.ready;
+    let llmAnsweredByModel = false;
+
     if (!finalAnswer) {
-      if (hasGeminiKey()) {
+      if (geminiLlmUsable || compatLlmUsable || llmProvider === 'openai-compat') {
         if (autoPrEligible && hasGitHubToken()) {
           const targetRepoBody = typeof (req.body && req.body.targetRepo) === 'string' ? req.body.targetRepo.trim() : '';
           const prTargetRepo = (targetRepoBody || getDefaultTargetRepo()).toLowerCase();
@@ -4210,10 +4738,11 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
               createPr: true,
             });
             finalAnswer = formatCodePrAnswer(flow);
-            llmMode = flow.llmMode === 'gemini' ? 'gemini-code-pr' : flow.llmMode || 'gemini-error-fallback';
+            llmMode = flow.llmMode === 'gemini' ? 'gemini-code-pr' : flow.llmMode || (llmProvider === 'openai-compat' ? 'template-fallback' : 'gemini-error-fallback');
             llmModel = flow.llmModel || null;
             llmModelTier = flow.modelTier || 'strong';
             llmFallbackReason = flow.reason || '';
+            if (flow.proposal) llmAnsweredByModel = true;
             codePrMeta = {
               prCreated: Boolean(flow.prCreated),
               prUrl: flow.pr ? flow.pr.url : null,
@@ -4239,11 +4768,11 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
               `• 허용되지 않은 레포지토리(${String(targetRepoBody).slice(0, 80)})에는 PR을 생성할 수 없습니다.`,
               `• 허용 레포지토리: ${getGitHubAllowedRepos().join(', ')}`,
             ].join('\n');
-            llmMode = 'gemini-code-pr-blocked';
+            llmMode = llmProvider === 'openai-compat' ? 'openai-compat-code-pr-blocked' : 'gemini-code-pr-blocked';
           }
         }
         if (!finalAnswer) {
-          const gem = await callGeminiFreeChat({
+          const gem = await callFreeChatWithLlm({
             prompt: shield.clean,
             expert: moe.primary,
             youtubeContext,
@@ -4254,11 +4783,12 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
           });
           if (gem.ok) {
             finalAnswer = gem.text;
-            llmMode = 'gemini';
-            llmModel = gem.model || getGeminiModel();
+            llmMode = gem.llmMode === 'openai-compat' ? 'openai-compat' : 'gemini';
+            llmModel = gem.model || (llmMode === 'openai-compat' ? compatCfg.lightModel : getGeminiModel());
             llmModelTier = gem.modelTier || 'light';
+            llmAnsweredByModel = true;
           } else {
-            llmMode = gem.llmMode || 'gemini-error-fallback';
+            llmMode = gem.llmMode || (llmProvider === 'openai-compat' ? 'template-fallback' : 'gemini-error-fallback');
             llmModelTier = gem.modelTier || llmModelTier;
             llmFallbackReason = gem.reason || '';
           }
@@ -4275,8 +4805,18 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
         `• 라우팅 전문가: ${moe.primary} (${moe.topExperts.map((e) => `${e.domain} ${Math.round(e.weight * 100)}%`).join(' / ')})`,
       ];
       if (llmMode === 'template-fallback') {
+        if (llmProvider === 'openai-compat') {
+          lines.push(
+            `• LLM 모드: template-fallback — OpenAI 호환 LLM 설정이 완료되지 않았습니다(${llmFallbackReason || compatCfg.reason || 'LLM_BASE_URL/LLM_MODEL 미설정'}). Gemini API를 호출하지 않은 채 기존 브리핑 템플릿으로 응답합니다.`
+          );
+        } else {
+          lines.push(
+            '• LLM 모드: template-fallback — GEMINI_API_KEY 환경변수가 설정되지 않아 기존 무상태 브리핑 템플릿으로 응답합니다. (Render Environment에 GEMINI_API_KEY를 추가하면 무료 Gemini 자유대화와 유튜브 링크 분석이 활성화됩니다.)'
+          );
+        }
+      } else if (llmMode === 'openai-compat-error-fallback') {
         lines.push(
-          '• LLM 모드: template-fallback — GEMINI_API_KEY 환경변수가 설정되지 않아 기존 무상태 브리핑 템플릿으로 응답합니다. (Render Environment에 GEMINI_API_KEY를 추가하면 무료 Gemini 자유대화와 유튜브 링크 분석이 활성화됩니다.)'
+          `• LLM 폴백: openai-compat-error-fallback — OpenAI 호환 LLM 호출 실패(${llmFallbackReason || '알 수 없는 오류'})로 기존 브리핑 템플릿으로 응답합니다.`
         );
       } else if (llmMode === 'gemini-error-fallback') {
         lines.push(
@@ -4348,11 +4888,12 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
     if (codePrMeta && !codePrMeta.prCreated) codeSaveReason = codePrMeta.prBlockReason || '';
     codeSaveAvailable = Boolean(
       hasGitHubToken() &&
-        hasGeminiKey() &&
+        (geminiLlmUsable || compatLlmUsable) &&
         codingIntent &&
         !prUrl &&
         !prBlockedNow &&
-        llmMode !== 'gemini-code-pr-blocked'
+        llmMode !== 'gemini-code-pr-blocked' &&
+        llmMode !== 'openai-compat-code-pr-blocked'
     );
 
     steps.push({
@@ -4361,6 +4902,11 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
         ? '하이브리드 외부 LLM + RAG 통합 추론'
         : llmMode === 'gemini'
         ? '무료 Gemini 자유대화 + RAG/유튜브 컨텍스트 통합 추론'
+        : llmMode === 'openai-compat' ||
+          llmMode === 'openai-compat-code-pr' ||
+          llmMode === 'openai-compat-code-pr-blocked' ||
+          llmMode === 'openai-compat-error-fallback'
+        ? 'OpenAI 호환 LLM 자유대화/코드 제안 + RAG/유튜브 컨텍스트 통합 추론'
         : '로컬 규칙/RAG/MoE 구조화 추론',
       ...(llmModelTier ? { modelTier: llmModelTier, llmModelUsed: llmModel || null } : {}),
       summary: usedExternalLlm
@@ -4375,6 +4921,24 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
           }`
         : llmMode === 'gemini-code-pr-blocked'
         ? '허용되지 않은 레포지토리 요청 — PR 생성 차단'
+        : llmMode === 'openai-compat-code-pr'
+        ? `OpenAI 호환 LLM(${llmModel || compatCfg.lightModel || 'openai-compat'} · ${llmModelTier || 'strong'} tier) 코드 제안 → GitHub PR 파이프라인 실행${
+            codePrMeta && codePrMeta.prCreated
+              ? ` · PR #${codePrMeta.prNumber} (${codePrMeta.branch})`
+              : codePrMeta && codePrMeta.branch
+              ? ` · 브랜치 ${codePrMeta.branch} 생성(PR 미생성)`
+              : ' · PR 미생성'
+          }`
+        : llmMode === 'openai-compat-code-pr-blocked'
+        ? `OpenAI 호환 LLM 코드 제안 차단 — ${codePrMeta && codePrMeta.prBlockReason ? String(codePrMeta.prBlockReason).slice(0, 120) : 'PR 미생성'}`
+        : llmMode === 'openai-compat'
+        ? `OpenAI 호환 LLM(${llmModel || compatCfg.lightModel || 'openai-compat'} · ${llmModelTier || 'light'} tier) 자유대화 응답 생성 · 개인 기억 ${ragHits.length}건${
+            youtubeContext
+              ? ` · 유튜브 컨텍스트(${youtubeContext.videoId}, 자막 ${youtubeContext.sources.transcript ? '포함' : '없음'})`
+              : ''
+          }`
+        : llmMode === 'openai-compat-error-fallback'
+        ? `OpenAI 호환 LLM 호출 실패(${llmFallbackReason || 'error'}) → 기존 브리핑 템플릿으로 안전 폴백`
         : llmMode === 'gemini'
         ? `무료 Gemini(${llmModel || getGeminiModel()} · ${llmModelTier || 'light'} tier) 자유대화 응답 생성 · 개인 기억 ${ragHits.length}건${
             youtubeContext
@@ -4391,7 +4955,14 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
 
     const critique = critiqueAsiResponse(shield.clean, finalAnswer, ragHits, activeTasks, shield.flagged);
     finalAnswer = maskConfiguredSecret(critique.safeAnswer);
-    const llmAnswered = usedExternalLlm || llmMode === 'gemini' || llmMode === 'gemini-code-pr';
+    const llmAnswered = Boolean(
+      usedExternalLlm ||
+        llmMode === 'gemini' ||
+        llmMode === 'gemini-code-pr' ||
+        llmMode === 'openai-compat' ||
+        llmMode === 'openai-compat-code-pr' ||
+        (llmMode === 'openai-compat-code-pr-blocked' && llmAnsweredByModel)
+    );
     const gate = shield.flagged || critique.contradictions.length > 0 ? 2 : llmAnswered || ragMatches.length > 0 ? 0 : 1;
     steps.push({
       agent: 'Critic & Gate Agent',
@@ -4422,6 +4993,7 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
       llmMode,
       llmModel: llmModel || null,
       modelTier: llmModelTier,
+      llmAnswered,
       youtube: youtubeMeta,
       recentContextMeta: {
         messageCount: recentContext.length,
@@ -4527,7 +5099,7 @@ app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
       : [];
     let youtubeContext = null;
     if (videoId) {
-      if (hasGeminiKey()) {
+      if (hasGeminiKey() || getLlmProvider() === 'openai-compat' || getOpenAiCompatConfig().ready) {
         try {
           youtubeContext = await fetchYouTubeContext(videoId);
         } catch (_) {
@@ -4721,6 +5293,15 @@ module.exports = {
   extractYouTubeVideoId,
   fetchYouTubeContext,
   callGeminiFreeChat,
+  callOpenAiCompatChat,
+  callOpenAiCompatFreeChat,
+  callFreeChatWithLlm,
+  callCodeProposalWithLlm,
+  callOpenAiCompatCodeProposal,
+  getLlmProvider,
+  getOpenAiCompatConfig,
+  resolveHealthLlmFields,
+  maskConfiguredSecret,
   getGeminiModel,
   getGeminiStrongModel,
   getGeminiModelChain,
