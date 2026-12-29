@@ -1241,18 +1241,37 @@ function buildRecentContextForServer(limit = 6, perMessage = 1000, maxTotal = 32
   return kept;
 }
 
+function getOrCreateGuestId() {
+  try {
+    let gid = typeof localStorage !== 'undefined' ? localStorage.getItem('jarvis_guest_id') : null;
+    if (!gid || !/^[a-zA-Z0-9_-]{8,32}$/.test(gid)) {
+      gid = 'g_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      if (typeof localStorage !== 'undefined') localStorage.setItem('jarvis_guest_id', gid);
+    }
+    return gid;
+  } catch (_) {
+    return 'g_' + Math.random().toString(36).slice(2, 10);
+  }
+}
+
+function getGuestToken() {
+  return 'guest-token-' + getOrCreateGuestId();
+}
+
 async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
-  const user = await ensureSignedIn();
-  if (!user) {
-    return {
-      text: '멀티 에이전트 자율 추론 및 트레이스 영구 저장을 위해 Google 로그인을 먼저 완료해 주세요.',
-      gate: 1,
-      memTier: 'procedural',
-      route: 'agents',
-    };
+  let idToken = null;
+  const user = auth && auth.currentUser;
+  if (user) {
+    try {
+      idToken = await user.getIdToken();
+    } catch (_) {
+      idToken = null;
+    }
+  }
+  if (!idToken) {
+    idToken = getGuestToken();
   }
   try {
-    const idToken = await user.getIdToken();
     const resp = await fetch('/api/asi/orchestrate', {
       method: 'POST',
       headers: {
@@ -1297,6 +1316,9 @@ async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
       gate: data.gate,
       memTier: 'semantic',
       route: 'agents',
+      steps: Array.isArray(data.steps) ? data.steps : [],
+      totalLatencyMs: data.totalLatencyMs || 0,
+      isGuest: Boolean(data.isGuest),
       prCard,
     };
   } catch (err) {
@@ -1543,6 +1565,290 @@ async function routeMessage(cleanText, traceId, presetAutoMode, recentContext) {
 }
 
 /* ================= Safe DOM Renderers (Zero innerHTML) ================= */
+function renderMarkdownInto(container, rawText) {
+  if (!rawText) return;
+  const lines = String(rawText).split(/\r?\n/);
+  let inCode = false;
+  let codeLang = '';
+  let codeLines = [];
+  let inTable = false;
+  let tableRows = [];
+
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    const table = el('table', 'asi-md-table');
+    table.style.width = '100%';
+    table.style.borderCollapse = 'collapse';
+    table.style.margin = '10px 0';
+    table.style.fontSize = '12.5px';
+
+    const header = tableRows[0];
+    const thead = el('thead');
+    const trH = el('tr');
+    header.forEach((cellText) => {
+      const th = el('th', null, cellText.trim());
+      th.style.border = '1px solid rgba(255,255,255,0.15)';
+      th.style.padding = '6px 10px';
+      th.style.background = 'rgba(255,255,255,0.06)';
+      th.style.color = '#a5b4fc';
+      th.style.fontWeight = '600';
+      trH.appendChild(th);
+    });
+    thead.appendChild(trH);
+    table.appendChild(thead);
+
+    if (tableRows.length > 1) {
+      const tbody = el('tbody');
+      for (let i = 1; i < tableRows.length; i++) {
+        const row = tableRows[i];
+        const trB = el('tr');
+        row.forEach((cellText) => {
+          const td = el('td');
+          td.style.border = '1px solid rgba(255,255,255,0.12)';
+          td.style.padding = '5px 10px';
+          renderInlineMarkdown(td, cellText.trim());
+          trB.appendChild(td);
+        });
+        tbody.appendChild(trB);
+      }
+      table.appendChild(tbody);
+    }
+    container.appendChild(table);
+    tableRows = [];
+    inTable = false;
+  };
+
+  const flushCode = () => {
+    const codeBox = el('div', 'asi-code-box');
+    codeBox.style.margin = '10px 0';
+    codeBox.style.borderRadius = '8px';
+    codeBox.style.border = '1px solid rgba(255,255,255,0.15)';
+    codeBox.style.background = '#0d1117';
+    codeBox.style.overflow = 'hidden';
+
+    const head = el('div', 'asi-code-head');
+    head.style.display = 'flex';
+    head.style.justifyContent = 'space-between';
+    head.style.alignItems = 'center';
+    head.style.padding = '6px 12px';
+    head.style.background = 'rgba(255,255,255,0.05)';
+    head.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
+    head.style.fontFamily = 'var(--mono)';
+    head.style.fontSize = '11px';
+    head.style.color = 'var(--muted)';
+
+    head.appendChild(el('span', null, codeLang || 'code'));
+
+    const codeContent = codeLines.join('\n');
+    const copyBtn = el('button', 'asi-code-copy-btn', '📋 복사');
+    copyBtn.type = 'button';
+    copyBtn.style.font = 'inherit';
+    copyBtn.style.fontSize = '11px';
+    copyBtn.style.cursor = 'pointer';
+    copyBtn.style.background = 'rgba(255,255,255,0.08)';
+    copyBtn.style.border = '1px solid rgba(255,255,255,0.15)';
+    copyBtn.style.color = '#c9d1d9';
+    copyBtn.style.borderRadius = '4px';
+    copyBtn.style.padding = '2px 8px';
+    copyBtn.onclick = () => {
+      try {
+        navigator.clipboard.writeText(codeContent);
+        copyBtn.textContent = '✅ 복사됨!';
+        setTimeout(() => { copyBtn.textContent = '📋 복사'; }, 2000);
+      } catch (_) {
+        toast('클립보드 복사 실패');
+      }
+    };
+    head.appendChild(copyBtn);
+    codeBox.appendChild(head);
+
+    const pre = el('pre', 'asi-code-body');
+    pre.style.margin = '0';
+    pre.style.padding = '12px';
+    pre.style.fontFamily = 'var(--mono)';
+    pre.style.fontSize = '12.5px';
+    pre.style.lineHeight = '1.5';
+    pre.style.color = '#e6edf3';
+    pre.style.overflowX = 'auto';
+    pre.style.whiteSpace = 'pre';
+    pre.textContent = codeContent;
+    codeBox.appendChild(pre);
+
+    container.appendChild(codeBox);
+    codeLines = [];
+    inCode = false;
+    codeLang = '';
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('```')) {
+      if (inCode) {
+        flushCode();
+      } else {
+        if (inTable) flushTable();
+        inCode = true;
+        codeLang = trimmed.slice(3).trim();
+        codeLines = [];
+      }
+      continue;
+    }
+
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+
+    if (trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.length > 2) {
+      const cells = trimmed.slice(1, -1).split('|');
+      if (cells.every((c) => /^[\s\-:]+$/.test(c))) {
+        continue;
+      }
+      inTable = true;
+      tableRows.push(cells);
+      continue;
+    } else if (inTable) {
+      flushTable();
+    }
+
+    if (!trimmed) {
+      continue;
+    }
+
+    if (/^#{1,3}\s+/.test(trimmed)) {
+      const level = trimmed.match(/^(#{1,3})\s+/)[1].length;
+      const title = trimmed.replace(/^#{1,3}\s+/, '');
+      const hTag = level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4';
+      const hEl = el(hTag, 'asi-md-h' + (level + 1));
+      hEl.style.margin = level === 1 ? '14px 0 6px 0' : '10px 0 4px 0';
+      hEl.style.fontSize = level === 1 ? '15.5px' : level === 2 ? '14.5px' : '13.5px';
+      hEl.style.fontWeight = '700';
+      hEl.style.color = level === 1 ? '#a5b4fc' : level === 2 ? '#7dd3fc' : '#e6edf3';
+      renderInlineMarkdown(hEl, title);
+      container.appendChild(hEl);
+      continue;
+    }
+
+    if (/^[\-\*\•]\s+/.test(trimmed)) {
+      const itemText = trimmed.replace(/^[\-\*\•]\s+/, '');
+      const liBox = el('div', 'asi-md-li');
+      liBox.style.display = 'flex';
+      liBox.style.alignItems = 'flex-start';
+      liBox.style.gap = '6px';
+      liBox.style.margin = '3px 0';
+      liBox.style.lineHeight = '1.6';
+
+      const bullet = el('span', null, '•');
+      bullet.style.color = '#7dd3fc';
+      bullet.style.fontWeight = '700';
+      bullet.style.flexShrink = '0';
+      liBox.appendChild(bullet);
+
+      const contentSpan = el('span');
+      renderInlineMarkdown(contentSpan, itemText);
+      liBox.appendChild(contentSpan);
+
+      container.appendChild(liBox);
+      continue;
+    }
+
+    if (/^\d+[\.\)]\s+/.test(trimmed)) {
+      const numMatch = trimmed.match(/^(\d+[\.\)])\s+/);
+      const numLabel = numMatch[1];
+      const itemText = trimmed.slice(numMatch[0].length);
+      const liBox = el('div', 'asi-md-li');
+      liBox.style.display = 'flex';
+      liBox.style.alignItems = 'flex-start';
+      liBox.style.gap = '6px';
+      liBox.style.margin = '3px 0';
+      liBox.style.lineHeight = '1.6';
+
+      const numEl = el('span', null, numLabel);
+      numEl.style.color = '#a5b4fc';
+      numEl.style.fontWeight = '600';
+      numEl.style.flexShrink = '0';
+      liBox.appendChild(numEl);
+
+      const contentSpan = el('span');
+      renderInlineMarkdown(contentSpan, itemText);
+      liBox.appendChild(contentSpan);
+
+      container.appendChild(liBox);
+      continue;
+    }
+
+    const p = el('div', 'asi-md-p');
+    p.style.margin = '5px 0';
+    p.style.lineHeight = '1.65';
+    renderInlineMarkdown(p, trimmed);
+    container.appendChild(p);
+  }
+
+  if (inCode) flushCode();
+  if (inTable) flushTable();
+}
+
+function renderInlineMarkdown(container, text) {
+  if (!text) return;
+  const codeParts = text.split(/`([^`]+)`/);
+  for (let i = 0; i < codeParts.length; i++) {
+    const part = codeParts[i];
+    if (i % 2 === 1) {
+      const code = el('code', 'asi-inline-code', part);
+      code.style.fontFamily = 'var(--mono)';
+      code.style.fontSize = '12px';
+      code.style.background = 'rgba(110,118,129,0.24)';
+      code.style.color = '#f0f6fc';
+      code.style.padding = '2px 5px';
+      code.style.borderRadius = '4px';
+      code.style.border = '1px solid rgba(255,255,255,0.08)';
+      container.appendChild(code);
+    } else {
+      renderBoldAndLinks(container, part);
+    }
+  }
+}
+
+function renderBoldAndLinks(container, text) {
+  if (!text) return;
+  const boldParts = text.split(/\*\*([^*]+)\*\*/);
+  for (let i = 0; i < boldParts.length; i++) {
+    const part = boldParts[i];
+    if (i % 2 === 1) {
+      const strong = el('strong', null, part);
+      strong.style.color = '#f0f6fc';
+      strong.style.fontWeight = '700';
+      container.appendChild(strong);
+    } else {
+      renderLinksOnly(container, part);
+    }
+  }
+}
+
+function renderLinksOnly(container, text) {
+  if (!text) return;
+  const urlRegex = /(https?:\/\/[^\s<>"'`]+)/g;
+  const parts = text.split(urlRegex);
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (urlRegex.test(part)) {
+      const link = document.createElement('a');
+      link.href = part;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = part;
+      link.style.color = '#7dd3fc';
+      link.style.textDecoration = 'underline';
+      link.style.wordBreak = 'break-all';
+      container.appendChild(link);
+    } else if (part) {
+      container.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
 function buildMessageEl(msg) {
   const wrap = el('article', 'asi-msg ' + (msg.role || 'assistant'));
   const head = el('div', 'asi-msg-head');
@@ -1553,12 +1859,63 @@ function buildMessageEl(msg) {
         : '나'
       : msg.role === 'system'
       ? '보안·시스템'
-      : 'JARVIS LUNA';
+      : 'JARVIS LUNA (Personal ASI)';
   head.appendChild(el('span', 'asi-role', roleLabel));
   head.appendChild(el('span', null, nowTime(msg.createdAt)));
   wrap.appendChild(head);
 
-  wrap.appendChild(el('div', 'asi-bubble', msg.text || ''));
+  const bubble = el('div', 'asi-bubble');
+  renderMarkdownInto(bubble, msg.text || '');
+  wrap.appendChild(bubble);
+
+  if (msg.role === 'assistant' && Array.isArray(msg.steps) && msg.steps.length) {
+    const traceAccordion = el('details', 'asi-trace-details');
+    traceAccordion.style.marginTop = '6px';
+    traceAccordion.style.fontSize = '12px';
+    traceAccordion.style.color = 'var(--muted)';
+    traceAccordion.style.background = 'rgba(255,255,255,0.02)';
+    traceAccordion.style.border = '1px solid rgba(255,255,255,0.08)';
+    traceAccordion.style.borderRadius = '8px';
+    traceAccordion.style.padding = '6px 10px';
+
+    const summary = el('summary', null, `🧠 5계층 자율 에이전트 추론 트레이스 (${msg.steps.length}단계 완료)`);
+    summary.style.cursor = 'pointer';
+    summary.style.fontWeight = '600';
+    summary.style.color = '#a5b4fc';
+    traceAccordion.appendChild(summary);
+
+    const stepList = el('div');
+    stepList.style.marginTop = '6px';
+    stepList.style.display = 'flex';
+    stepList.style.flexDirection = 'column';
+    stepList.style.gap = '4px';
+
+    msg.steps.forEach((s) => {
+      const stepRow = el('div');
+      stepRow.style.display = 'flex';
+      stepRow.style.justifyContent = 'space-between';
+      stepRow.style.gap = '8px';
+      stepRow.style.fontSize = '11.5px';
+      stepRow.style.lineHeight = '1.4';
+
+      const left = el('span');
+      const agentTag = el('strong', null, `[${s.agent}] `);
+      agentTag.style.color = '#7dd3fc';
+      left.appendChild(agentTag);
+      left.appendChild(document.createTextNode(s.summary || s.role || ''));
+
+      const latency = el('span', null, `${s.latencyMs || 1}ms`);
+      latency.style.fontFamily = 'var(--mono)';
+      latency.style.color = 'var(--dim)';
+      latency.style.flexShrink = '0';
+
+      stepRow.appendChild(left);
+      stepRow.appendChild(latency);
+      stepList.appendChild(stepRow);
+    });
+    traceAccordion.appendChild(stepList);
+    wrap.appendChild(traceAccordion);
+  }
 
   if (msg.role === 'assistant' && msg.traceId && prCardsByTrace.has(msg.traceId)) {
     wrap.appendChild(buildPrCardEl(prCardsByTrace.get(msg.traceId)));
@@ -1581,6 +1938,9 @@ function buildMessageEl(msg) {
   }
   if (msg.shield) {
     chips.appendChild(el('span', 'asi-chip shield', '정화됨:' + msg.shield));
+  }
+  if (msg.isGuest) {
+    chips.appendChild(el('span', 'asi-chip route', '게스트 무상태'));
   }
   if (chips.childNodes.length) wrap.appendChild(chips);
   return wrap;

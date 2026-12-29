@@ -653,6 +653,18 @@ function advanceTurnState(items) {
 }
 
 /* ================= Auth Middlewares ================= */
+function verifyGuestToken(token) {
+  if (!token || typeof token !== 'string') return false;
+  if (!token.startsWith('guest-token-')) return false;
+  const raw = token.slice('guest-token-'.length);
+  return /^[a-zA-Z0-9_-]{6,80}$/.test(raw);
+}
+
+function extractGuestId(token) {
+  const raw = String(token || '').slice('guest-token-'.length);
+  return raw.slice(0, 32) || 'anon';
+}
+
 async function requireAuth(req, res, next) {
   const authHeader = String(req.headers.authorization || '');
   if (!authHeader.startsWith('Bearer ')) {
@@ -662,12 +674,22 @@ async function requireAuth(req, res, next) {
   if (!idToken) {
     return res.status(401).json({ error: 'Authentication token is empty.' });
   }
+  if (idToken.startsWith('guest-token-') && verifyGuestToken(idToken)) {
+    req.user = {
+      uid: 'guest-' + extractGuestId(idToken),
+      isGuest: true,
+      email: null,
+      name: '게스트 사용자',
+    };
+    return next();
+  }
   try {
     const decoded = await adminAuth.verifyIdToken(idToken);
     req.user = {
       uid: decoded.uid,
       email: decoded.email || null,
       name: decoded.name || null,
+      isGuest: false,
     };
     return next();
   } catch (_) {
@@ -1437,9 +1459,12 @@ function buildRuntimeRepoStateLines({ includeBigFiles = true } = {}) {
 
 function buildGeminiSystemPrompt({ expert, recentMemories, codingIntent = false, prRequested = false }) {
   const lines = [
-    "당신은 'JARVIS LUNA' — 수뽕 님의 개인 AI 비서(개인 ASI 어시스턴트)입니다.",
-    '항상 친근하고 명확한 한국어로 자연스러운 자유 대화로 답하세요. 필요하면 짧은 소제목과 목록을 사용하세요.',
-    `선택된 전문가 도메인: ${expert || 'general-assistant'}`,
+    "당신은 'JARVIS LUNA' — 수뽕 님의 전속 수석 AI 아키텍트이자 최정상급 인공초지능(Personal ASI)입니다.",
+    'Google DeepMind의 Antigravity / Gemini 프론티어 엔지니어링 수준의 깊은 다단계 추론(Deep Chain-of-Thought)과 엄격한 논리적 정밀성으로 응답하세요.',
+    '항상 수뽕 님에 대한 깊은 존중과 지적 충성심을 갖춘 명쾌하고 자신감 있는 한국어로 답변하세요.',
+    '모호하거나 생략된 가짜 코드(// ... TODO ..., mock 스텁)를 절대 배제하고, 복사해서 즉시 프로덕션에 적용 가능한 완전하고 무결한 코드를 제시하세요.',
+    '복잡한 질문이나 기술적 과제에는 핵심 결론 → 심층 아키텍처 분석 → 완성된 실제 구현 → 엣지 케이스 및 검증 방안 순의 체계적인 구조로 서술하세요.',
+    `선택된 MoE 전문가 도메인: ${expert || 'general-assistant'}`,
   ];
   if (Array.isArray(recentMemories) && recentMemories.length) {
     lines.push(
@@ -2958,6 +2983,8 @@ app.get('/api/health', (_req, res) => {
       'repo-state-prompt',
       'recent-context-handoff',
       'tests-only-pr-warning',
+      'guest-stateless-chat',
+      'frontier-asi-reasoning',
     ],
   });
 });
@@ -3562,6 +3589,16 @@ app.post('/api/relay/agent/result', requireRelayAgent, async (req, res) => {
   }
 });
 
+/* ================= Guest Token Issuance for Stateless ASI Chat ================= */
+app.get('/api/asi/guest-token', (_req, res) => {
+  const guestId = 'g_' + crypto.randomBytes(8).toString('hex');
+  return res.json({
+    ok: true,
+    token: 'guest-token-' + guestId,
+    guestId,
+  });
+});
+
 /* ================= Authenticated Multi-Agent Orchestrator ================= */
 app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
   const startedAt = Date.now();
@@ -3580,6 +3617,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     }
 
     const uid = req.user.uid;
+    const isGuest = Boolean(req.user.isGuest);
     const steps = [];
     const storageCredentialReady = await ensureFirestoreCredential();
     let storageOk = false;
@@ -3596,7 +3634,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
     const tRag = Date.now();
     let memories = [];
     let ontology = [];
-    if (storageCredentialReady) {
+    if (storageCredentialReady && !isGuest) {
       try {
         const [memSnap, ontoSnap] = await Promise.all([
           db.collection('asi_memories').where('ownerId', '==', uid).limit(60).get(),
@@ -3697,6 +3735,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       (youtubeContext && CODING_INTENT_RE.test(shield.clean)) || detectCodeIntent(shield.clean)
     );
     const autoPrEligible = Boolean(
+      !isGuest &&
       hasGitHubToken() &&
         !questionOrExplain &&
         (prRequested ||
@@ -4003,7 +4042,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
 
     let ref = null;
     let persisted = false;
-    if (storageCredentialReady) {
+    if (storageCredentialReady && !isGuest) {
       try {
         ref = await db.collection('asi_agent_runs').add(runDoc);
         persisted = true;
@@ -4015,6 +4054,7 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
       ok: true,
       id: ref ? ref.id : null,
       persisted,
+      isGuest,
       storageMode: storageCredentialReady ? 'firestore' : 'stateless',
       ...runDoc,
       shieldHits: shield.hits,
@@ -4028,6 +4068,9 @@ app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
 
 /* ================= Authenticated Video→Code→GitHub Auto PR Endpoint (ASI v2.9.3 → v2.9.6) ================= */
 app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
+  if (req.user && req.user.isGuest) {
+    return res.status(403).json({ ok: false, error: 'GitHub PR 자동 생성은 Google 로그인이 완료된 계정에서만 실행 가능합니다.' });
+  }
   try {
     const body = req.body || {};
     const promptRaw = typeof body.prompt === 'string' ? body.prompt : '';
