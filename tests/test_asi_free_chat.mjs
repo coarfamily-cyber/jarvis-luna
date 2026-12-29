@@ -84,6 +84,18 @@ const sandbox = {
   updateModeButtons: () => {},
   ensureSignedIn: async () => ({ getIdToken: async () => 'test-id-token' }),
   fetch: async (url, opts) => {
+    if (String(url).includes('/api/asi/guest-token')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          token: 'guest-token-g_clientstub.1700000000000.stub-signature',
+          guestId: 'g_clientstub',
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        }),
+      };
+    }
     if (String(url).includes('/api/asi/orchestrate')) {
       const body = JSON.parse((opts && opts.body) || '{}');
       orchestrateCalls.push(body);

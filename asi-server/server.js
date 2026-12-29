@@ -652,19 +652,155 @@ function advanceTurnState(items) {
   return { status: 'completed', pendingApproval: null };
 }
 
-/* ================= Auth Middlewares ================= */
+/* ================= Guest Token Security (HMAC-signed token + in-memory rate limit) ================= */
+// 게스트 토큰 형식: guest-token-<guestId>.<issuedAtMs>.<hmacSig(sha256 base64url)>
+// 서버가 발급한 서명 토큰만 인정한다(임의 문자열 guest-token-abcdef 등은 401).
+// 비밀키는 GUEST_TOKEN_SECRET 환경변수에서 파생하며, 미설정 시 프로세스별 랜덤 키를 쓴다
+// (재시작 시 기존 토큰은 자동 무효 → 클라이언트가 401을 받으면 1회 재발급).
+const GUEST_TOKEN_PREFIX = 'guest-token-';
+const GUEST_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const GUEST_TOKEN_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const GUEST_TOKEN_SECRET = (() => {
+  const fromEnv = String(process.env.GUEST_TOKEN_SECRET || '').trim();
+  if (fromEnv) return fromEnv;
+  return crypto.randomBytes(32).toString('hex');
+})();
+
+function signGuestTokenPayload(guestId, issuedAtRaw) {
+  return crypto
+    .createHmac('sha256', GUEST_TOKEN_SECRET)
+    .update(`${guestId}.${String(issuedAtRaw)}`)
+    .digest('base64url');
+}
+
+function issueGuestToken(nowMs = Date.now()) {
+  const guestId = 'g_' + crypto.randomBytes(8).toString('hex');
+  const issuedAt = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const sig = signGuestTokenPayload(guestId, issuedAt);
+  return {
+    guestId,
+    token: `${GUEST_TOKEN_PREFIX}${guestId}.${issuedAt}.${sig}`,
+    expiresAt: new Date(issuedAt + GUEST_TOKEN_TTL_MS).toISOString(),
+  };
+}
+
+function parseGuestToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  if (!token.startsWith(GUEST_TOKEN_PREFIX)) return null;
+  const raw = token.slice(GUEST_TOKEN_PREFIX.length);
+  const parts = raw.split('.');
+  if (parts.length !== 3) return null;
+  const [guestId, issuedAtRaw, sig] = parts;
+  if (!/^[a-zA-Z0-9_-]{6,32}$/.test(guestId)) return null;
+  if (!/^\d{10,16}$/.test(issuedAtRaw)) return null;
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(sig)) return null;
+  const issuedAt = Number(issuedAtRaw);
+  if (!Number.isFinite(issuedAt)) return null;
+  const expected = signGuestTokenPayload(guestId, issuedAtRaw);
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return null;
+  if (!crypto.timingSafeEqual(a, b)) return null;
+  const nowMs = Date.now();
+  if (issuedAt > nowMs + GUEST_TOKEN_FUTURE_SKEW_MS) return null;
+  if (nowMs - issuedAt > GUEST_TOKEN_TTL_MS) return null;
+  return { guestId, issuedAt, expiresAtMs: issuedAt + GUEST_TOKEN_TTL_MS };
+}
+
 function verifyGuestToken(token) {
-  if (!token || typeof token !== 'string') return false;
-  if (!token.startsWith('guest-token-')) return false;
-  const raw = token.slice('guest-token-'.length);
-  return /^[a-zA-Z0-9_-]{6,80}$/.test(raw);
+  return Boolean(parseGuestToken(token));
 }
 
 function extractGuestId(token) {
-  const raw = String(token || '').slice('guest-token-'.length);
-  return raw.slice(0, 32) || 'anon';
+  const parsed = parseGuestToken(token);
+  return parsed ? parsed.guestId : '';
 }
 
+/* ---------- Lightweight in-memory rate limits (bounded maps) ---------- */
+const GUEST_RATE_MAP_MAX_KEYS = 2000;
+const GUEST_TOKEN_ISSUE_LIMITS = [{ windowMs: 15 * 60 * 1000, max: 20 }];
+const GUEST_ORCHESTRATE_LIMITS = [
+  { windowMs: 60 * 1000, max: 12 },
+  { windowMs: 60 * 60 * 1000, max: 60 },
+];
+const guestTokenIssueBuckets = new Map(); // key -> [tsMs, ...] (ascending)
+const guestOrchestrateBuckets = new Map();
+
+function getClientIpForRateLimit(req) {
+  const xff = String((req.headers && req.headers['x-forwarded-for']) || '');
+  const chain = xff
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  // 신뢰 프록시(Render/Cloud Run)가 체인 끝에 붙이는 클라이언트 IP를 우선 사용한다
+  // (클라이언트가 X-Forwarded-For 앞부분에 위조 값을 넣어도 한도 우회가 안 되게).
+  if (chain.length) return chain[chain.length - 1].slice(0, 64);
+  return String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown').slice(0, 64);
+}
+
+function pruneGuestBucket(hits, limits, nowMs) {
+  const maxWindowMs = Math.max(...limits.map((l) => l.windowMs));
+  const cutoff = nowMs - maxWindowMs;
+  while (hits.length && hits[0] <= cutoff) hits.shift();
+}
+
+function checkGuestRateLimit(buckets, key, limits, nowMs) {
+  const hits = buckets.get(key);
+  if (!hits || !hits.length) return { allowed: true, retryAfterMs: 0 };
+  pruneGuestBucket(hits, limits, nowMs);
+  for (const { windowMs, max } of limits) {
+    const windowStart = nowMs - windowMs;
+    let count = 0;
+    for (let i = hits.length - 1; i >= 0; i -= 1) {
+      if (hits[i] > windowStart) count += 1;
+      else break;
+    }
+    if (count >= max) {
+      const oldestRelevant = hits[hits.length - max];
+      const retryAfterMs = Math.max(1000, oldestRelevant + windowMs - nowMs);
+      return { allowed: false, retryAfterMs };
+    }
+  }
+  return { allowed: true, retryAfterMs: 0 };
+}
+
+function recordGuestRateLimit(buckets, key, nowMs) {
+  let hits = buckets.get(key);
+  if (!hits) {
+    if (buckets.size >= GUEST_RATE_MAP_MAX_KEYS) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey !== undefined) buckets.delete(oldestKey);
+    }
+    hits = [];
+    buckets.set(key, hits);
+  }
+  hits.push(nowMs);
+}
+
+function enforceGuestOrchestrateRateLimit(req, res, next) {
+  if (!req.user || !req.user.isGuest) return next();
+  const nowMs = Date.now();
+  const ipKey = 'ip:' + getClientIpForRateLimit(req);
+  const guestKey = 'guest:' + String(req.user.guestId || req.user.uid || 'unknown');
+  const ipCheck = checkGuestRateLimit(guestOrchestrateBuckets, ipKey, GUEST_ORCHESTRATE_LIMITS, nowMs);
+  const guestCheck = checkGuestRateLimit(guestOrchestrateBuckets, guestKey, GUEST_ORCHESTRATE_LIMITS, nowMs);
+  const blocked = !ipCheck.allowed ? ipCheck : !guestCheck.allowed ? guestCheck : null;
+  if (blocked) {
+    const retryAfterSec = Math.max(1, Math.ceil(blocked.retryAfterMs / 1000));
+    res.set('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      ok: false,
+      code: 'guest_rate_limited',
+      error: `게스트 이용 한도를 초과했습니다. 잠시 후 다시 시도하거나 Google 로그인 후 이용해 주세요. (약 ${retryAfterSec}초 후 재시도 가능)`,
+      retryAfterSec,
+    });
+  }
+  recordGuestRateLimit(guestOrchestrateBuckets, ipKey, nowMs);
+  recordGuestRateLimit(guestOrchestrateBuckets, guestKey, nowMs);
+  return next();
+}
+
+/* ================= Auth Middlewares ================= */
 async function requireAuth(req, res, next) {
   const authHeader = String(req.headers.authorization || '');
   if (!authHeader.startsWith('Bearer ')) {
@@ -674,14 +810,19 @@ async function requireAuth(req, res, next) {
   if (!idToken) {
     return res.status(401).json({ error: 'Authentication token is empty.' });
   }
-  if (idToken.startsWith('guest-token-') && verifyGuestToken(idToken)) {
-    req.user = {
-      uid: 'guest-' + extractGuestId(idToken),
-      isGuest: true,
-      email: null,
-      name: '게스트 사용자',
-    };
-    return next();
+  if (idToken.startsWith(GUEST_TOKEN_PREFIX)) {
+    const guest = parseGuestToken(idToken);
+    if (guest) {
+      req.user = {
+        uid: 'guest-' + guest.guestId,
+        guestId: guest.guestId,
+        isGuest: true,
+        email: null,
+        name: '게스트 사용자',
+      };
+      return next();
+    }
+    return res.status(401).json({ error: 'Invalid or expired guest token.' });
   }
   try {
     const decoded = await adminAuth.verifyIdToken(idToken);
@@ -3590,17 +3731,33 @@ app.post('/api/relay/agent/result', requireRelayAgent, async (req, res) => {
 });
 
 /* ================= Guest Token Issuance for Stateless ASI Chat ================= */
-app.get('/api/asi/guest-token', (_req, res) => {
-  const guestId = 'g_' + crypto.randomBytes(8).toString('hex');
+app.get('/api/asi/guest-token', (req, res) => {
+  const nowMs = Date.now();
+  const ipKey = 'ip:' + getClientIpForRateLimit(req);
+  const limitCheck = checkGuestRateLimit(guestTokenIssueBuckets, ipKey, GUEST_TOKEN_ISSUE_LIMITS, nowMs);
+  if (!limitCheck.allowed) {
+    const retryAfterSec = Math.max(1, Math.ceil(limitCheck.retryAfterMs / 1000));
+    res.set('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      ok: false,
+      code: 'guest_token_rate_limited',
+      error: `게스트 토큰 발급 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. (약 ${retryAfterSec}초 후 재시도 가능)`,
+      retryAfterSec,
+    });
+  }
+  recordGuestRateLimit(guestTokenIssueBuckets, ipKey, nowMs);
+  const issued = issueGuestToken(nowMs);
+  res.set('Cache-Control', 'no-store');
   return res.json({
     ok: true,
-    token: 'guest-token-' + guestId,
-    guestId,
+    token: issued.token,
+    guestId: issued.guestId,
+    expiresAt: issued.expiresAt,
   });
 });
 
 /* ================= Authenticated Multi-Agent Orchestrator ================= */
-app.post('/api/asi/orchestrate', requireAuth, async (req, res) => {
+app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, async (req, res) => {
   const startedAt = Date.now();
   try {
     const rawPrompt = String((req.body && req.body.prompt) || '');
@@ -4335,4 +4492,7 @@ module.exports = {
   buildQualityReportSection,
   assessOverwriteShrink,
   buildRuntimeRepoStateLines,
+  verifyGuestToken,
+  parseGuestToken,
+  issueGuestToken,
 };

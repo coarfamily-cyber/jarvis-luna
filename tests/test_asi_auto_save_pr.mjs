@@ -567,6 +567,18 @@ try {
       updateModeButtons: () => {},
       ensureSignedIn: async () => ({ getIdToken: async () => 'auto-save-test-valid-token' }),
       fetch: async (url) => {
+        if (String(url).includes('/api/asi/guest-token')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              token: 'guest-token-g_clientstub.1700000000000.stub-signature',
+              guestId: 'g_clientstub',
+              expiresAt: new Date(Date.now() + 86400000).toISOString(),
+            }),
+          };
+        }
         if (String(url).includes('/api/asi/orchestrate')) {
           return { ok: true, status: 200, json: async () => orchResponse };
         }

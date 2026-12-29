@@ -213,7 +213,21 @@ try {
     },
     updateModeButtons: () => {},
     ensureSignedIn: async () => ({ getIdToken: async () => 'stateless-test-valid-token' }),
-    fetch: async () => fetchBehavior(),
+    fetch: async (url) => {
+      if (String(url).includes('/api/asi/guest-token')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            token: 'guest-token-g_clientstub.1700000000000.stub-signature',
+            guestId: 'g_clientstub',
+            expiresAt: new Date(Date.now() + 86400000).toISOString(),
+          }),
+        };
+      }
+      return fetchBehavior();
+    },
   };
 
   const script = `
