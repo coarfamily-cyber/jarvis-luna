@@ -1792,25 +1792,24 @@ function checkJsSyntaxSanity(content) {
         i++;
         continue;
       }
+      // 2026-12-29 PR #26: 문자열 상태 진입 시 i++로 다음 문자를 건너뛰면 빈 문자열(''·""·``)의
+      // 닫는 따옴표와 여는 직후의 이스케이프(\' 등)를 문자열 내용으로 오인해 '문자열이 닫히지 않음'
+      // 으로 오판했다. 다음 문자는 문자열 상태에서 정상 처리하도록 건너뛰지 않는다.
       if (ch === "'") {
         state = 'sq';
-        i++;
         continue;
       }
       if (ch === '"') {
         state = 'dq';
-        i++;
         continue;
       }
       if (ch === '`') {
         state = 'tpl';
-        i++;
         continue;
       }
       if (ch === '/' && canStartRegex(lastSig, lastWord)) {
         state = 'regex';
         regexClass = false;
-        i++;
         continue;
       }
       if (ch === '(' || ch === '[' || ch === '{') stack.push({ ch, line });
@@ -1827,6 +1826,7 @@ function checkJsSyntaxSanity(content) {
     } else if (state === 'sq' || state === 'dq') {
       const quote = state === 'sq' ? "'" : '"';
       if (ch === '\\') {
+        if (text[i + 1] === '\n') line++;
         i++;
         continue;
       }
@@ -1836,6 +1836,7 @@ function checkJsSyntaxSanity(content) {
       } else if (ch === quote) state = 'code';
     } else if (state === 'tpl') {
       if (ch === '\\') {
+        if (text[i + 1] === '\n') line++;
         i++;
         continue;
       }
@@ -1849,6 +1850,7 @@ function checkJsSyntaxSanity(content) {
       }
     } else if (state === 'regex') {
       if (ch === '\\') {
+        if (text[i + 1] === '\n') line++;
         i++;
         continue;
       }
