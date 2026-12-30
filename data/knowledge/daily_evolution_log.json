@@ -1,7 +1,7 @@
 {
   "schema": "jarvis-luna-recursive-evolution-v1",
   "service": "JARVIS LUNA Personal ASI",
-  "last_updated": "2026-12-29T08:20:23.716207+00:00",
+  "last_updated": "2026-12-30T20:59:32.632119+00:00",
   "generations": [
     {
       "generation": 1,
@@ -54,8 +54,60 @@
         ]
       },
       "learning_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+    },
+    {
+      "generation": 2,
+      "timestamp": "2026-12-30T20:59:32.632119+00:00",
+      "audit": {
+        "security_score": 100,
+        "security_grade": "A+",
+        "security_passed": true,
+        "security_checks": 7,
+        "critical_or_high_failures": 0,
+        "patch_findings_count": 0,
+        "patch_passed": true
+      },
+      "knowledge": {
+        "registered_tools_count": 0,
+        "recent_sample_tools": [],
+        "recent_commits_evaluated": [
+          "88ecf73fb fix(asi): harden structured JSON code-PR parsing, inner code fences & 1-shot parse self-repair retry",
+          "7a5524a7b feat(asi): 🎨 Astra 6.3 히어로 4색 리퀴드 페인트 스플래시 · SCANNER 박스 제거 + 상단 2열 (#31)",
+          "fdd9367ba feat(asi): 🌌 Astra 6.3 관제 HUD · Branch Memory + 실데이터 텔레메트리(/api/asi/telemetry) (#30)",
+          "27d8687e3 feat(asi): 범용 OpenAI 호환 /chat/completions LLM 어댑터(LLM_PROVIDER=openai-compat) · Gemini 독립 실행 모드 (#29)",
+          "0c74eb16d feat(asi): 무료 LLM 난이도 기반 모델 라우팅 + 코드 PR 품질 게이트 1회 자가수정 재시도 (#28)"
+        ]
+      },
+      "weight_space": {
+        "rules_count": 5,
+        "architecture": "2-Layer ReLU MLP (43 -> 5 -> 5)",
+        "total_params": 250,
+        "sparsity": 0.788,
+        "forward_tests_passed": true,
+        "tests": [
+          {
+            "input": "보안 점검 침투 탐지 방어",
+            "expected": "security-shield",
+            "actual": "security-shield",
+            "matched": true
+          },
+          {
+            "input": "오픈스카이 음성 데스크톱 브릿지",
+            "expected": "opensky-relay",
+            "actual": "opensky-relay",
+            "matched": true
+          },
+          {
+            "input": "온톨로지 기억 저장 조회",
+            "expected": "memory-rag",
+            "actual": "memory-rag",
+            "matched": true
+          }
+        ]
+      },
+      "learning_summary": "Gen 2: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
     }
   ],
-  "total_generations": 1,
-  "latest_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+  "total_generations": 2,
+  "latest_summary": "Gen 2: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
 }
