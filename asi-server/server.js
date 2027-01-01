@@ -3120,6 +3120,15 @@ function buildGeminiCodeUserText({ prompt, youtubeContext, recentContext, repair
   return chunks.join('\n');
 }
 
+// 일부 추론 모델(gpt-oss-120b 등)이 JSON 문자열 안의 줄바꿈을 \\n으로 이중 이스케이프해
+// 실제 개행 없이 한 줄에 리터럴 \n만 반복 출력한 경우(PR #32 재발 방지) 안전하게 복원한다.
+function unescapeDoubleEscapedSingleLineText(text) {
+  if (typeof text !== 'string' || !text || text.includes('\n')) return text;
+  const escapedNewlineCount = (text.match(/\\n/g) || []).length;
+  if (escapedNewlineCount < 2) return text;
+  return text.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+}
+
 function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const rawFiles = Array.isArray(raw.files) ? raw.files : [];
@@ -3129,7 +3138,7 @@ function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
     const actionRaw = String(obj.action || 'create').trim().toLowerCase();
     return {
       path: typeof obj.path === 'string' ? obj.path.trim() : '',
-      content: typeof obj.content === 'string' ? obj.content : '',
+      content: typeof obj.content === 'string' ? unescapeDoubleEscapedSingleLineText(obj.content) : '',
       action: actionRaw === 'update' ? 'update' : 'create',
     };
   });
@@ -3144,7 +3153,10 @@ function normalizeCodeProposal(raw, { fallbackTitleSeed } = {}) {
   const seed = String(fallbackTitleSeed || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   let prTitle = sanitizeUntrustedText(typeof raw.prTitle === 'string' ? raw.prTitle : '', 120).replace(/[\r\n]+/g, ' ');
   if (!prTitle) prTitle = `AI 코드 제안${seed ? `: ${seed}` : ''}`;
-  let prBody = sanitizeUntrustedText(typeof raw.prBody === 'string' ? raw.prBody : '', 4000);
+  let prBody = sanitizeUntrustedText(
+    typeof raw.prBody === 'string' ? unescapeDoubleEscapedSingleLineText(raw.prBody) : '',
+    4000
+  );
   if (!prBody) {
     prBody = [
       summary || 'AI 코드 제안입니다.',
@@ -4698,6 +4710,22 @@ app.post('/api/asi/voice-tts/plan', (req, res) => {
     shieldFlagged: shield.flagged,
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get('/api/asi/free-ai-tools', async (_req, res) => {
+  try {
+    const mod = await import('./src/freeAiTools.mjs');
+    const tools = typeof mod.getFreeAiTools === 'function' ? mod.getFreeAiTools() : [];
+    return res.json({
+      ok: true,
+      count: tools.length,
+      tools,
+      source: 'pr-32',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: '무료 AI 도구 목록을 불러오지 못했습니다.' });
+  }
 });
 
 app.get('/api/asi/evolution-status', (_req, res) => {
