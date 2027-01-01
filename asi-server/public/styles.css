@@ -972,3 +972,662 @@ body.view-chat{overflow:hidden;}
   color:#e0f2fe;
 }
 
+/* ================= Grok Obsidian Dashboard (grok.com-inspired layout) ================= */
+body.view-dashboard .grok-app-frame,
+body.view-dashboard .grok-sidebar-backdrop{display:none !important;}
+
+body.view-chat{
+  background:#000000;
+  background-image:none;
+  color:#f4f4f5;
+  overflow:hidden;
+}
+body.view-chat::before{opacity:0;}
+
+.grok-app-frame{
+  display:flex;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  background:#000000;
+  position:relative;
+}
+
+.grok-sidebar-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:45;
+  background:rgba(0,0,0,0.68);
+  backdrop-filter:blur(4px);
+}
+body.grok-sidebar-open .grok-sidebar-backdrop{display:block;}
+
+/* Left Navigation Sidebar */
+.grok-sidebar{
+  width:252px;
+  flex-shrink:0;
+  height:100%;
+  background:#0a0a0c;
+  border-right:1px solid rgba(255,255,255,0.08);
+  display:flex;
+  flex-direction:column;
+  padding:14px 12px 12px;
+  gap:10px;
+  overflow-y:auto;
+  z-index:50;
+}
+.grok-sidebar-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 4px 6px;
+}
+.grok-brand-mark{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#ffffff;
+}
+.grok-eclipse-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#ffffff;
+}
+.grok-brand-word{
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:1.8px;
+  color:#ffffff;
+}
+.grok-brand-pill{
+  font-family:var(--mono);
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:0.9px;
+  color:#000000;
+  background:#ffffff;
+  padding:2px 6px;
+  border-radius:999px;
+}
+.grok-icon-btn{
+  appearance:none;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.10);
+  color:#d4d4d8;
+  width:32px;
+  height:32px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  cursor:pointer;
+  transition:background 0.16s,color 0.16s,border-color 0.16s;
+}
+.grok-icon-btn:hover{
+  background:rgba(255,255,255,0.08);
+  border-color:rgba(255,255,255,0.24);
+  color:#ffffff;
+}
+.grok-sidebar-close{display:none;}
+.grok-menu-btn{display:none;}
+
+.grok-new-chat-btn{
+  appearance:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  padding:10px 14px;
+  border-radius:999px;
+  background:#16161b;
+  border:1px solid rgba(255,255,255,0.13);
+  color:#ffffff;
+  font:inherit;
+  font-size:13.5px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background 0.16s,border-color 0.16s;
+}
+.grok-new-chat-btn:hover{
+  background:#202027;
+  border-color:rgba(255,255,255,0.28);
+}
+.grok-plus{font-size:16px;line-height:1;font-weight:500;}
+
+.grok-nav{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  margin-top:2px;
+}
+.grok-nav-item{
+  appearance:none;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:9px 11px;
+  border:1px solid transparent;
+  border-radius:11px;
+  background:transparent;
+  color:#a1a1aa;
+  font:inherit;
+  font-size:13.5px;
+  font-weight:500;
+  text-align:left;
+  cursor:pointer;
+  transition:background 0.15s,color 0.15s,border-color 0.15s;
+}
+.grok-nav-item:hover{
+  background:rgba(255,255,255,0.06);
+  color:#ffffff;
+}
+.grok-nav-item.active{
+  background:rgba(255,255,255,0.10);
+  border-color:rgba(255,255,255,0.10);
+  color:#ffffff;
+  font-weight:600;
+}
+.grok-nav-ico{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+
+.grok-sidebar-section{
+  margin-top:8px;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,0.07);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.grok-section-label{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:0.6px;
+  color:#71717a;
+  padding:0 10px 6px;
+  text-transform:uppercase;
+}
+.grok-history-item{
+  appearance:none;
+  width:100%;
+  text-align:left;
+  padding:7px 10px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:#a1a1aa;
+  font:inherit;
+  font-size:12.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+  transition:background 0.15s,color 0.15s;
+}
+.grok-history-item:hover{
+  background:rgba(255,255,255,0.06);
+  color:#ffffff;
+}
+
+.grok-sidebar-footer{
+  margin-top:auto;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,0.07);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.grok-footer-link{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:#a1a1aa;
+  text-decoration:none;
+  padding:7px 10px;
+  border-radius:9px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.07);
+  transition:color 0.15s,border-color 0.15s,background 0.15s;
+}
+.grok-footer-link:hover{
+  color:#ffffff;
+  border-color:rgba(255,255,255,0.22);
+  background:rgba(255,255,255,0.07);
+}
+.grok-footer-meta{
+  font-family:var(--mono);
+  font-size:10px;
+  color:#52525b;
+  padding:0 10px;
+}
+
+/* Main Grok Column */
+.grok-main-col{
+  flex:1 1 auto;
+  min-width:0;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  background:#000000;
+  position:relative;
+  overflow:hidden;
+}
+
+/* Slim Monochrome Grok Top Header */
+body.view-chat .asi-header{
+  height:54px;
+  padding:0 18px;
+  background:rgba(0,0,0,0.92);
+  border-bottom:1px solid rgba(255,255,255,0.07);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+body.view-chat .asi-logo{
+  font-size:14.5px;
+  font-weight:700;
+  letter-spacing:1.4px;
+  color:#ffffff;
+}
+body.view-chat .asi-badge-v1{
+  color:#a1a1aa;
+  background:rgba(255,255,255,0.05);
+  border-color:rgba(255,255,255,0.12);
+}
+body.view-chat .asi-earth-link{display:none;}
+body.view-chat .astra-view-tabs.chat-tabs{
+  background:#111115;
+  border:1px solid rgba(255,255,255,0.10);
+  border-radius:999px;
+  padding:2px;
+}
+body.view-chat .astra-view-tabs.chat-tabs .astra-view-tab{
+  border-radius:999px;
+  color:#a1a1aa;
+  padding:5px 10px;
+  font-size:11px;
+}
+body.view-chat .astra-view-tabs.chat-tabs .astra-view-tab[aria-pressed="true"]{
+  background:#ffffff;
+  color:#000000;
+  font-weight:700;
+}
+body.view-chat .asi-auth-btn{
+  background:#16161b;
+  border:1px solid rgba(255,255,255,0.16);
+  color:#f4f4f5;
+  border-radius:999px;
+  padding:6px 13px;
+  font-size:12px;
+}
+body.view-chat .asi-auth-btn:hover{
+  background:#22222a;
+  border-color:rgba(255,255,255,0.34);
+}
+body.view-chat .asi-auth-btn.signed-in{
+  background:rgba(34,197,94,0.14);
+  border-color:rgba(34,197,94,0.38);
+  color:#86efac;
+}
+body.view-chat .asi-drawer-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:#16161b;
+  border:1px solid rgba(255,255,255,0.14);
+  color:#e4e4e7;
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:500;
+}
+body.view-chat .asi-drawer-btn:hover{
+  background:#22222a;
+  border-color:rgba(255,255,255,0.3);
+  color:#ffffff;
+}
+
+/* Full-Bleed Centered Grok Stage */
+body.view-chat .asi-shell{
+  max-width:none;
+  width:100%;
+  padding:0;
+  gap:0;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+}
+body.view-chat .asi-chat-card{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  flex:1 1 auto;
+  width:100%;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* Legacy Toolbar & Quick Commands hidden by default in Grok view, toggled cleanly */
+body.view-chat .asi-toolbar,
+body.view-chat .asi-quick{
+  display:none;
+  background:#0a0a0d;
+  border-color:rgba(255,255,255,0.08);
+}
+body.view-chat.grok-tools-open .asi-toolbar,
+body.view-chat.grok-tools-open .asi-quick{
+  display:flex;
+}
+
+/* Centered Grok Welcome State (before first user turn) */
+.grok-welcome-hero{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:10px;
+  padding:0 20px 26px;
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+}
+.grok-hero-emblem{
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#ffffff;
+  background:radial-gradient(circle at 30% 25%, rgba(255,255,255,0.14), rgba(255,255,255,0.02));
+  border:1px solid rgba(255,255,255,0.14);
+  margin-bottom:4px;
+}
+.grok-hero-title{
+  font-size:clamp(26px, 3.6vw, 38px);
+  font-weight:600;
+  letter-spacing:-0.025em;
+  color:#ffffff;
+  line-height:1.2;
+}
+.grok-hero-sub{
+  font-size:13.5px;
+  color:#71717a;
+  letter-spacing:0.01em;
+}
+
+body.view-chat:not(.grok-has-messages) .asi-chat-card{
+  justify-content:center;
+}
+body.view-chat:not(.grok-has-messages) .asi-messages{
+  display:none;
+}
+body.view-chat.grok-has-messages .grok-welcome-hero,
+body.view-chat.grok-has-messages .grok-suggest-grid{
+  display:none;
+}
+
+/* Centered Grok Conversation Reading Column */
+body.view-chat .asi-messages{
+  width:100%;
+  max-width:820px;
+  margin:0 auto;
+  padding:24px 20px 20px;
+  gap:20px;
+}
+body.view-chat .asi-msg{max-width:100%;}
+body.view-chat .asi-msg.user{max-width:78%;}
+body.view-chat .asi-msg.assistant{width:100%;}
+body.view-chat .asi-msg-head{
+  font-size:11px;
+  color:#71717a;
+}
+body.view-chat .asi-msg.user .asi-role{color:#a1a1aa;}
+body.view-chat .asi-msg.assistant .asi-role{color:#ffffff;letter-spacing:0.4px;}
+body.view-chat .asi-msg.user .asi-bubble{
+  background:#1c1c21;
+  border:1px solid rgba(255,255,255,0.10);
+  border-radius:20px;
+  padding:11px 16px;
+  color:#f4f4f5;
+  font-size:14.5px;
+  line-height:1.6;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+body.view-chat .asi-msg.assistant .asi-bubble{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:2px 0;
+  color:#ececf1;
+  font-size:14.5px;
+  line-height:1.72;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+body.view-chat .asi-msg.system .asi-bubble{
+  background:#18160f;
+  border:1px solid rgba(240,192,90,0.30);
+  border-radius:14px;
+  color:#f5d57a;
+}
+body.view-chat .asi-grok-think{
+  background:#111115;
+  border:1px solid rgba(255,255,255,0.10);
+  border-radius:14px;
+  padding:9px 13px;
+}
+
+/* Unified Floating Grok Rounded Pill Composer */
+.grok-composer-wrap{
+  width:100%;
+  max-width:800px;
+  margin:0 auto;
+  padding:8px 18px 20px;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+body.view-chat .asi-composer{
+  background:#141418;
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:26px;
+  padding:14px 14px 10px 18px;
+  gap:6px;
+  box-shadow:0 14px 44px rgba(0,0,0,0.68);
+  transition:border-color 0.18s ease,box-shadow 0.18s ease;
+}
+body.view-chat .asi-composer:focus-within{
+  border-color:rgba(255,255,255,0.28);
+  box-shadow:0 16px 48px rgba(0,0,0,0.78),0 0 0 1px rgba(255,255,255,0.06);
+}
+body.view-chat .asi-textarea{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:2px 4px 4px 0;
+  min-height:46px;
+  max-height:150px;
+  font-size:15px;
+  line-height:1.5;
+  color:#ffffff;
+}
+body.view-chat .asi-textarea::placeholder{color:#71717a;}
+body.view-chat .asi-textarea:focus{outline:none;border:0;box-shadow:none;}
+
+.grok-composer-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding-top:6px;
+}
+body.view-chat .asi-grok-bar{
+  margin-bottom:0;
+  gap:6px;
+}
+body.view-chat .asi-grok-pill{
+  background:#1c1c22;
+  border:1px solid rgba(255,255,255,0.10);
+  color:#d4d4d8;
+  font-size:12px;
+  font-weight:500;
+  padding:6px 12px;
+}
+body.view-chat .asi-grok-pill:hover{
+  background:#27272f;
+  border-color:rgba(255,255,255,0.26);
+  color:#ffffff;
+}
+body.view-chat .asi-grok-pill.active{
+  background:#ffffff;
+  color:#000000;
+  border-color:#ffffff;
+  font-weight:700;
+  box-shadow:0 0 16px rgba(255,255,255,0.22);
+}
+.grok-voice-btn{
+  padding:6px 10px !important;
+  font-size:13.5px !important;
+}
+body.view-chat .asi-send{
+  width:36px;
+  height:36px;
+  padding:0;
+  border-radius:50%;
+  background:#ffffff;
+  border:1px solid #ffffff;
+  color:#000000;
+  font-size:18px;
+  font-weight:700;
+  line-height:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:transform 0.14s ease,opacity 0.14s ease,background 0.14s ease;
+}
+body.view-chat .asi-send:hover{
+  background:#e4e4e7;
+  transform:scale(1.04);
+}
+body.view-chat .asi-send:disabled{
+  opacity:0.35;
+  transform:none;
+}
+body.view-chat .asi-hint{
+  font-size:10.5px;
+  color:#52525b;
+  padding:2px 2px 0;
+}
+
+/* Minimalist Grok Suggestion Chips */
+.grok-suggest-grid{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+.grok-suggest-chip{
+  appearance:none;
+  background:#0e0e12;
+  border:1px solid rgba(255,255,255,0.10);
+  color:#d4d4d8;
+  font:inherit;
+  font-size:12.5px;
+  font-weight:500;
+  padding:8px 14px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background 0.16s,border-color 0.16s,color 0.16s;
+}
+.grok-suggest-chip:hover{
+  background:#1c1c23;
+  border-color:rgba(255,255,255,0.28);
+  color:#ffffff;
+}
+
+/* Slide-Over Right Inspector Drawer (keeps Grok chat centered & spacious on desktop + mobile) */
+body.view-chat .asi-side{
+  position:fixed;
+  top:54px;
+  right:0;
+  bottom:0;
+  width:min(410px, 100vw);
+  height:auto;
+  max-height:none;
+  z-index:42;
+  border-radius:0;
+  border:0;
+  border-left:1px solid rgba(255,255,255,0.10);
+  background:#0b0b0e;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  transform:translateX(104%);
+  transition:transform 0.22s ease;
+  display:flex;
+  box-shadow:-16px 0 44px rgba(0,0,0,0.72);
+}
+body.view-chat .asi-side.mobile-open{
+  transform:translateX(0);
+}
+.grok-drawer-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  background:#0f0f13;
+  flex-shrink:0;
+}
+.grok-drawer-title{
+  font-size:12.5px;
+  font-weight:600;
+  color:#f4f4f5;
+}
+
+/* Responsive Grok Layout (Tablet & Galaxy Z Fold / Mobile) */
+@media(max-width:900px){
+  .grok-menu-btn{display:inline-flex;}
+  .grok-sidebar-close{display:inline-flex;}
+  .grok-sidebar{
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    width:272px;
+    transform:translateX(-104%);
+    transition:transform 0.22s ease;
+    box-shadow:16px 0 44px rgba(0,0,0,0.78);
+  }
+  body.grok-sidebar-open .grok-sidebar{
+    transform:translateX(0);
+  }
+  body.view-chat .asi-header{padding:0 12px;}
+  .grok-composer-wrap{padding:6px 12px 14px;}
+  body.view-chat .asi-composer{border-radius:22px;padding:12px 12px 10px 14px;}
+  body.view-chat .asi-messages{padding:16px 14px 14px;}
+}
+@media(max-width:640px){
+  .grok-hero-title{font-size:24px;}
+  .grok-hero-sub{font-size:12px;}
+  .grok-suggest-chip{font-size:11.5px;padding:7px 11px;}
+  body.view-chat .asi-grok-pill{font-size:11px;padding:5px 9px;}
+  body.view-chat .asi-hint{display:none;}
+}
+
+

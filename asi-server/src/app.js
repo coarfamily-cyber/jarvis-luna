@@ -715,9 +715,11 @@ async function handleRuleCommand(cleanText, traceId) {
   }
 
   if (t === '/그록' || lower === '/grok' || t === '/딥서치' || lower === '/deepsearch') {
+    const curGrokMode = typeof grokMode !== 'undefined' && grokMode ? grokMode : 'auto';
+    const curGrokPersona = typeof grokPersona !== 'undefined' && grokPersona ? grokPersona : 'grok';
     return {
       text: [
-        `[JARVIS LUNA × Grok 모드 · 현재: ${grokMode.toUpperCase()} · 페르소나: ${grokPersona === 'grok' ? '🎭 Grok 톤 ON' : '표준 엔지니어'}]`,
+        `[JARVIS LUNA × Grok 모드 · 현재: ${curGrokMode.toUpperCase()} · 페르소나: ${curGrokPersona === 'grok' ? '🎭 Grok 톤 ON' : '표준 엔지니어'}]`,
         '• 입력창 바로 위 필 버튼으로 원클릭 전환:',
         '  1) ⚡ Fast — 초고속 경량 모델 직답',
         '  2) 🧠 Think — 강력 모델 다단계 추론 + 접기/펼치기 "생각 과정 보기" 카드',
@@ -1437,8 +1439,9 @@ async function getGuestToken(options) {
 }
 
 async function runMultiAgentOrchestrator(cleanText, traceId, recentContext, options) {
-  const activeGrokMode = (options && options.forceGrokMode) || grokMode || 'auto';
-  const activePersona = grokPersona || 'grok';
+  const activeGrokMode =
+    (options && options.forceGrokMode) || (typeof grokMode !== 'undefined' && grokMode) || 'auto';
+  const activePersona = (typeof grokPersona !== 'undefined' && grokPersona) || 'grok';
   let idToken = null;
   let isGuestRequest = false;
   const user = auth && auth.currentUser;
@@ -2306,6 +2309,8 @@ function renderMessages() {
   const box = document.getElementById('asi-messages');
   box.replaceChildren();
   const list = currentUser && persistedMessages.length ? persistedMessages : sessionPreviewMessages;
+  const hasConversation = list.some((m) => m && m.role === 'user') || list.length > 1;
+  document.body.classList.toggle('grok-has-messages', hasConversation);
   list.forEach((m) => box.appendChild(buildMessageEl(m)));
   scrollChatToBottom(box);
 }
@@ -3001,10 +3006,153 @@ document.querySelectorAll('.asi-tab').forEach((tab) => {
 
 const drawerBtn = document.getElementById('asi-drawer-toggle');
 const sidePanel = document.getElementById('asi-side-panel');
-drawerBtn.addEventListener('click', () => {
-  const isOpen = sidePanel.classList.toggle('mobile-open');
-  drawerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  drawerBtn.textContent = isOpen ? '채팅으로' : '상태·기억';
+function setInspectorDrawerOpen(open) {
+  if (!sidePanel) return;
+  const next = typeof open === 'boolean' ? open : !sidePanel.classList.contains('mobile-open');
+  sidePanel.classList.toggle('mobile-open', next);
+  if (drawerBtn) {
+    drawerBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+    drawerBtn.textContent = next ? '닫기' : '기억·집 PC';
+  }
+}
+if (drawerBtn) drawerBtn.addEventListener('click', () => setInspectorDrawerOpen());
+const drawerCloseBtn = document.getElementById('btn-grok-drawer-close');
+if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => setInspectorDrawerOpen(false));
+
+/* ================= Grok Dashboard Sidebar & Composer Controls ================= */
+function setGrokSidebarOpen(open) {
+  const next = Boolean(open);
+  document.body.classList.toggle('grok-sidebar-open', next);
+  const menuBtn = document.getElementById('btn-grok-menu');
+  if (menuBtn) menuBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+function setGrokNavActive(activeId) {
+  document.querySelectorAll('.grok-nav-item').forEach((item) => {
+    item.classList.toggle('active', item.id === activeId);
+  });
+}
+
+const grokMenuBtn = document.getElementById('btn-grok-menu');
+if (grokMenuBtn) grokMenuBtn.addEventListener('click', () => setGrokSidebarOpen(!document.body.classList.contains('grok-sidebar-open')));
+const grokSidebarCloseBtn = document.getElementById('btn-grok-sidebar-close');
+if (grokSidebarCloseBtn) grokSidebarCloseBtn.addEventListener('click', () => setGrokSidebarOpen(false));
+const grokSidebarBackdrop = document.getElementById('grok-sidebar-backdrop');
+if (grokSidebarBackdrop) grokSidebarBackdrop.addEventListener('click', () => setGrokSidebarOpen(false));
+
+const grokNewChatBtn = document.getElementById('btn-grok-new-chat');
+if (grokNewChatBtn) {
+  grokNewChatBtn.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-chat');
+    if (currentUser && persistedMessages.length) {
+      openResetModal(genTraceId());
+    } else {
+      sessionPreviewMessages = sessionPreviewMessages.slice(0, 1);
+      renderMessages();
+      if (inputEl) inputEl.focus();
+      toast('새 Grok 채팅이 준비되었습니다.');
+    }
+  });
+}
+
+const grokNavChat = document.getElementById('btn-grok-nav-chat');
+if (grokNavChat) {
+  grokNavChat.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-chat');
+    if (inputEl) inputEl.focus();
+  });
+}
+
+const grokNavDeepSearch = document.getElementById('btn-grok-nav-deepsearch');
+if (grokNavDeepSearch) {
+  grokNavDeepSearch.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-deepsearch');
+    grokMode = 'deepsearch';
+    updateGrokPillUi();
+    if (inputEl) inputEl.focus();
+    toast('🌐 DeepSearch 모드 활성화 — 실시간 다중 출처 검색 준비 완료');
+  });
+}
+
+const grokNavThink = document.getElementById('btn-grok-nav-think');
+if (grokNavThink) {
+  grokNavThink.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-think');
+    grokMode = 'think';
+    updateGrokPillUi();
+    if (inputEl) inputEl.focus();
+    toast('🧠 Think 깊은 추론 모드 활성화');
+  });
+}
+
+const grokNavVoice = document.getElementById('btn-grok-nav-voice');
+if (grokNavVoice) {
+  grokNavVoice.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-voice');
+    submitText('/목소리');
+  });
+}
+
+const grokNavHud = document.getElementById('btn-grok-nav-hud');
+if (grokNavHud) {
+  grokNavHud.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('dashboard');
+  });
+}
+
+const grokNavDrawer = document.getElementById('btn-grok-nav-drawer');
+if (grokNavDrawer) {
+  grokNavDrawer.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setAstraView('chat');
+    setInspectorDrawerOpen();
+  });
+}
+
+const grokToolsToggle = document.getElementById('btn-grok-tools-toggle');
+if (grokToolsToggle) {
+  grokToolsToggle.addEventListener('click', () => {
+    const isOpen = document.body.classList.toggle('grok-tools-open');
+    grokToolsToggle.classList.toggle('active', isOpen);
+    grokToolsToggle.setAttribute('aria-pressed', isOpen ? 'true' : 'false');
+  });
+}
+
+document.querySelectorAll('.grok-history-item[data-grok-prompt]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setGrokSidebarOpen(false);
+    setInspectorDrawerOpen(false);
+    setAstraView('chat');
+    setGrokNavActive('btn-grok-nav-chat');
+    submitText(btn.dataset.grokPrompt);
+  });
+});
+
+document.querySelectorAll('.grok-suggest-chip[data-grok-prompt]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.grokSuggest || 'auto';
+    if (mode === 'deepsearch' || mode === 'think' || mode === 'fast' || mode === 'auto') {
+      grokMode = mode;
+      updateGrokPillUi();
+    }
+    submitText(btn.dataset.grokPrompt);
+  });
 });
 
 document.getElementById('btn-add-mem').addEventListener('click', async () => {
@@ -4647,7 +4795,7 @@ function initAstraHud() {
   }, 15000);
 
   renderAstraHud();
-  setAstraView('dashboard');
+  setAstraView('chat');
 }
 
 initAstraHud();
