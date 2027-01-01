@@ -1,7 +1,7 @@
 {
   "schema": "jarvis-luna-recursive-evolution-v1",
   "service": "JARVIS LUNA Personal ASI",
-  "last_updated": "2026-12-29T08:20:23.716207+00:00",
+  "last_updated": "2027-01-01T21:32:20.746052+00:00",
   "generations": [
     {
       "generation": 1,
@@ -54,8 +54,60 @@
         ]
       },
       "learning_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+    },
+    {
+      "generation": 2,
+      "timestamp": "2027-01-01T21:32:20.746052+00:00",
+      "audit": {
+        "security_score": 100,
+        "security_grade": "A+",
+        "security_passed": true,
+        "security_checks": 7,
+        "critical_or_high_failures": 0,
+        "patch_findings_count": 0,
+        "patch_passed": true
+      },
+      "knowledge": {
+        "registered_tools_count": 0,
+        "recent_sample_tools": [],
+        "recent_commits_evaluated": [
+          "439f31705 feat(server): add SSRF/loop-guarded UPSTREAM_ASI_URL bridge so Cloud Run uses live Render LLM & PR engine",
+          "20e8e29d4 feat(ui): redesign dashboard into xAI Grok obsidian layout with sidebar, centered hero & pill composer",
+          "84f6aaaac feat(asi): add Grok-style Fast/Think/DeepSearch modes, collapsible thinking card & live citations",
+          "7e09c27de fix(asi): unescape double-escaped single-line code proposals & expose /api/asi/free-ai-tools (PR #32)",
+          "6ff9dbe87 무료 AI 도구 리스트 모듈 추가 및 테스트 구현 (#32)"
+        ]
+      },
+      "weight_space": {
+        "rules_count": 5,
+        "architecture": "2-Layer ReLU MLP (43 -> 5 -> 5)",
+        "total_params": 250,
+        "sparsity": 0.788,
+        "forward_tests_passed": true,
+        "tests": [
+          {
+            "input": "보안 점검 침투 탐지 방어",
+            "expected": "security-shield",
+            "actual": "security-shield",
+            "matched": true
+          },
+          {
+            "input": "오픈스카이 음성 데스크톱 브릿지",
+            "expected": "opensky-relay",
+            "actual": "opensky-relay",
+            "matched": true
+          },
+          {
+            "input": "온톨로지 기억 저장 조회",
+            "expected": "memory-rag",
+            "actual": "memory-rag",
+            "matched": true
+          }
+        ]
+      },
+      "learning_summary": "Gen 2: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
     }
   ],
-  "total_generations": 1,
-  "latest_summary": "Gen 1: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
+  "total_generations": 2,
+  "latest_summary": "Gen 2: 보안 점수 100/100 (A+), WSP 신경 규칙 5개 검증 완료, 카탈로그 도구 0개 학습 반영."
 }
