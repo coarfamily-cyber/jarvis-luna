@@ -232,13 +232,19 @@
       </div>
 
       <form class="asi-composer" id="asi-form">
+        <div class="asi-grok-bar" role="group" aria-label="Grok 추론 모드 및 페르소나">
+          <button type="button" class="asi-grok-pill" data-grok-mode="fast" aria-pressed="false" title="초고속 직답 (경량 모델)">⚡ Fast</button>
+          <button type="button" class="asi-grok-pill" data-grok-mode="think" aria-pressed="false" title="깊은 다단계 추론 + 생각 과정 보기 (강력 모델)">🧠 Think</button>
+          <button type="button" class="asi-grok-pill" data-grok-mode="deepsearch" aria-pressed="false" title="실시간 다중 소스(Wikipedia·GitHub·HN·DDG) 검색 + 출처 인용">🌐 DeepSearch</button>
+          <button type="button" class="asi-grok-pill active" id="btn-grok-persona" aria-pressed="true" title="직설·위트 Grok 스타일 말투 ON/OFF">🎭 Grok 톤</button>
+        </div>
         <div class="asi-input-row">
           <button type="button" class="asi-mini-btn" id="btn-voice-cmd" title="OpenSky 음성 명령 입력 (Esc×2 비상정지)" aria-label="음성 명령 입력" style="padding:0 11px;font-size:15px;">🎤</button>
-          <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="메시지·음성(🎤) 또는 /명령어 입력 (Enter 전송 · Esc×2 비상정지)" aria-label="메시지 입력"></textarea>
+          <textarea class="asi-textarea" id="asi-input" rows="1" maxlength="4000" placeholder="Grok처럼 무엇이든 물어보세요 · DeepSearch·Think·음성(🎤)·/명령어 (Enter 전송)" aria-label="메시지 입력"></textarea>
           <button type="submit" class="asi-send" id="asi-send">전송</button>
         </div>
         <div class="asi-hint">
-          <span id="asi-route-hint">모드: ✨ 자동 의도 라우팅 (명령=규칙 · 작업=릴레이/API/로컬 · 대화=멀티에이전트)</span>
+          <span id="asi-route-hint">모드: ✨ 자동 의도 라우팅 (Grok 톤 활성 · Fast/Think/DeepSearch 전환 가능)</span>
           <span id="asi-sync-hint">저장 시 Google 로그인으로 개인 계정에 영구 동기화됩니다</span>
         </div>
       </form>

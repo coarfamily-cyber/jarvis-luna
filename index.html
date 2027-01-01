@@ -1958,6 +1958,7 @@ body::before{
       return {
         text: [
           '사용 가능한 즉시 명령 (<5ms, API 키 불필요 · ASI v2.9):',
+          '• /그록 · /딥서치 <주제> — xAI Grok 스타일 Fast/Think/DeepSearch(실시간 다중 출처 검색) & 직설·위트 페르소나',
           '• /목소리 · /목소리 읽기 <대본> · /목소리 중지 — Qwen3-TTS(Apache 2.0) 로컬 내 목소리 스튜디오 + 브라우저 즉시 한국어 음성 읽기',
           '• /침투탐지 — 본인 서버 실시간 Blue-Team AI 정찰·침투 탐지 IDS 상태 및 방어 시그니처 자가 점검',
           '• /패치검증 — 본인 저장소 전용 방어형 폐쇄 루프(버그 탐지 → 패치 제안 → 독립 회귀·보안 검증)',
@@ -1966,6 +1967,26 @@ body::before{
           '• /가중치 · /가중치 컴파일 <키워드1,키워드2> => <도메인> · /가중치 추론 <문장> · /가중치 역컴파일',
           '• /오픈스카이 · /워크플로우 목록/저장/실행 · /진화 · /목표 · /검색 · /감사(12종) · 🎤 음성 · Esc×2 비상정지'
         ].join('\n'),
+        gate: 0, memTier: 'procedural', route: 'rules'
+      };
+    }
+
+    if(t === '/그록' || lower === '/grok' || /^\/(?:딥서치|deepsearch)\b/i.test(t)){
+      const q = t.replace(/^\/(?:그록|grok|딥서치|deepsearch)\s*/i, '').trim();
+      return {
+        text: [
+          '[JARVIS LUNA × Grok 모드 · ⚡ Fast · 🧠 Think · 🌐 DeepSearch]',
+          '• 실시간 허브(Render / Cloud Run) 입력창 위 버튼으로 즉시 전환:',
+          '  1) ⚡ Fast — 경량 모델 초고속 핵심 직답',
+          '  2) 🧠 Think — 강력 추론 모델 + 접기/펼치기 "생각 과정 보기" 카드',
+          '  3) 🌐 DeepSearch — Wikipedia·GitHub·HackerNews·DuckDuckGo 실시간 병렬 검색 + [1][2] 출처 배지',
+          '  4) 🎭 Grok 톤 — 서론 없이 핵심을 찌르는 직설·위트 페르소나',
+          q ? ('• 요청하신 검색어("' + q + '")는 실시간 허브에서 🌐 DeepSearch 버튼을 켜고 바로 실행하세요.') : '• 아래 버튼으로 실시간 허브를 열면 바로 Grok 모드로 대화할 수 있습니다.'
+        ].join('\n'),
+        actions: [
+          { kind: 'hub', label: '⚡ 실시간 Grok 허브 (Render) 열기', href: 'https://jarvis-luna.onrender.com/' },
+          { kind: 'hub', label: '☁️ 클라우드 허브 열기', href: ASI_CLOUD_HUB_URL }
+        ],
         gate: 0, memTier: 'procedural', route: 'rules'
       };
     }

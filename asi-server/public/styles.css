@@ -881,3 +881,94 @@ body.view-chat{overflow:hidden;}
   .asi-auth-btn{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 8px;font-size:11px;}
   .asi-header-right{gap:6px;}
 }
+
+/* ================= Grok-Style Mode Pill Bar, Think Accordion & DeepSearch Citations ================= */
+.asi-grok-bar{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.asi-grok-pill{
+  appearance:none;
+  border:1px solid rgba(255,255,255,0.15);
+  background:rgba(14,17,24,0.78);
+  color:#cbd5e1;
+  font-size:11.5px;
+  font-weight:600;
+  letter-spacing:0.01em;
+  padding:5px 11px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all 0.16s ease;
+  backdrop-filter:blur(10px);
+}
+.asi-grok-pill:hover{
+  border-color:rgba(255,255,255,0.42);
+  color:#ffffff;
+  background:rgba(30,36,48,0.92);
+}
+.asi-grok-pill.active{
+  background:#f8fafc;
+  color:#090d16;
+  border-color:#ffffff;
+  box-shadow:0 0 14px rgba(248,250,252,0.28);
+}
+.asi-grok-think{
+  margin-bottom:8px;
+  background:rgba(15,23,42,0.58);
+  border:1px solid rgba(148,163,184,0.24);
+  border-radius:12px;
+  padding:8px 12px;
+  font-size:12px;
+  color:#cbd5e1;
+}
+.asi-grok-think summary{
+  cursor:pointer;
+  font-weight:600;
+  color:#e2e8f0;
+  user-select:none;
+  list-style:none;
+}
+.asi-grok-think summary::-webkit-details-marker{display:none;}
+.asi-grok-think-body{
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px solid rgba(148,163,184,0.16);
+  white-space:pre-wrap;
+  line-height:1.55;
+  color:#94a3b8;
+  font-size:11.5px;
+  max-height:240px;
+  overflow-y:auto;
+}
+.asi-grok-sources{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+.asi-grok-src-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:11px;
+  font-weight:600;
+  color:#7dd3fc;
+  text-decoration:none;
+  background:rgba(14,165,233,0.10);
+  border:1px solid rgba(125,211,252,0.32);
+  padding:4px 10px;
+  border-radius:999px;
+  max-width:260px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.asi-grok-src-pill:hover{
+  background:rgba(14,165,233,0.22);
+  border-color:#7dd3fc;
+  color:#e0f2fe;
+}
+

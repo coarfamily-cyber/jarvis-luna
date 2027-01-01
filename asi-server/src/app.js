@@ -198,6 +198,10 @@ let ontologyItems = [];
 let persistedMessages = [];
 // ASI v2.9.5: 응답 카드용 GitHub PR 메타(세션 메모리, traceId 키). Firestore 메시지 스키마는 변경하지 않는다.
 const prCardsByTrace = new Map();
+// Grok 스타일 추론 과정(Think)·DeepSearch 출처 메타(세션 메모리, traceId 키)
+let grokMode = 'auto';
+let grokPersona = 'grok';
+const grokMetaByTrace = new Map();
 let sessionPreviewMessages = [
   {
     id: 'welcome',
@@ -682,6 +686,7 @@ async function handleRuleCommand(cleanText, traceId) {
     return {
       text: [
         'JARVIS LUNA Personal ASI v2.9 명령어 (<5ms 즉시 처리):',
+        '• /그록 · /딥서치 <주제> · /생각 <질문> — Grok 스타일 Fast/Think/DeepSearch(실시간 다중 출처 검색) & 직설·위트 톤',
         '• /목소리 · /목소리 읽기 <대본> · /목소리 중지 — Qwen3-TTS(Apache 2.0) 로컬 내 목소리 스튜디오 + 브라우저 즉시 한국어 음성 읽기',
         '• /침투탐지 — 본인 서버 실시간 Blue-Team AI 정찰·침투 탐지 IDS 상태 및 자가 점검',
         '• /자기개선(/학습·/자가진화) — 매일 스스로 자율 학습하는 재귀적 진화 엔진 및 WSP 가중치 상태',
@@ -692,6 +697,33 @@ async function handleRuleCommand(cleanText, traceId) {
         '• /오픈스카이 · /진화 · /목표 <내용> · /상태 · /기억 · /감사(10종) · /초기화',
         '• ✨ 자동 모드(기본): /명령·기억 저장은 규칙 즉시, 집 PC 작업은 릴레이(온라인 시), 자연어 질문·대화는 멀티 에이전트로 자동 라우팅',
         '• 자유 대화: 고정 명령에 해당하지 않는 자연어는 버튼 전환 없이 즉시 멀티 에이전트 자유 대화로 처리됩니다',
+      ].join('\n'),
+      gate: 0,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  const deepSearchCmd = t.match(/^\/(?:딥서치|deepsearch)\s+([\s\S]+)$/i);
+  if (deepSearchCmd) {
+    return runMultiAgentOrchestrator(deepSearchCmd[1].trim(), traceId, null, { forceGrokMode: 'deepsearch' });
+  }
+
+  const thinkCmd = t.match(/^\/(?:생각|think)\s+([\s\S]+)$/i);
+  if (thinkCmd) {
+    return runMultiAgentOrchestrator(thinkCmd[1].trim(), traceId, null, { forceGrokMode: 'think' });
+  }
+
+  if (t === '/그록' || lower === '/grok' || t === '/딥서치' || lower === '/deepsearch') {
+    return {
+      text: [
+        `[JARVIS LUNA × Grok 모드 · 현재: ${grokMode.toUpperCase()} · 페르소나: ${grokPersona === 'grok' ? '🎭 Grok 톤 ON' : '표준 엔지니어'}]`,
+        '• 입력창 바로 위 필 버튼으로 원클릭 전환:',
+        '  1) ⚡ Fast — 초고속 경량 모델 직답',
+        '  2) 🧠 Think — 강력 모델 다단계 추론 + 접기/펼치기 "생각 과정 보기" 카드',
+        '  3) 🌐 DeepSearch — Wikipedia·GitHub·HackerNews·DuckDuckGo 실시간 병렬 검색 + 클릭 가능한 출처 배지',
+        '  4) 🎭 Grok 톤 — 군더더기 없는 직설·위트 스타일 ON/OFF',
+        '• 바로 실행 예시: "/딥서치 Qwen3-TTS" 또는 "/생각 RAG와 파인튜닝 차이 비교해줘"',
       ].join('\n'),
       gate: 0,
       memTier: 'procedural',
@@ -1404,7 +1436,9 @@ async function getGuestToken(options) {
   return fetchGuestTokenFromServer();
 }
 
-async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
+async function runMultiAgentOrchestrator(cleanText, traceId, recentContext, options) {
+  const activeGrokMode = (options && options.forceGrokMode) || grokMode || 'auto';
+  const activePersona = grokPersona || 'grok';
   let idToken = null;
   let isGuestRequest = false;
   const user = auth && auth.currentUser;
@@ -1436,6 +1470,8 @@ async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
           prompt: cleanText,
           traceId,
           recentContext: Array.isArray(recentContext) ? recentContext : buildRecentContextForServer(),
+          grokMode: activeGrokMode,
+          persona: activePersona,
           externalUrl: sessionConfig.apiUrl || '',
           externalModel: sessionConfig.apiModel || '',
           externalKey: sessionConfig.apiKey || '',
@@ -1475,6 +1511,18 @@ async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
             targetRepo: cp && typeof cp.repo === 'string' ? cp.repo : '',
           }
         : null;
+    const thinkingTrace = data && typeof data.thinkingTrace === 'string' ? data.thinkingTrace.trim() : '';
+    const sources = data && Array.isArray(data.sources) ? data.sources : [];
+    const grokMeta =
+      thinkingTrace || sources.length || activeGrokMode !== 'auto'
+        ? {
+            grokMode: (data && data.grokMode) || activeGrokMode,
+            persona: (data && data.persona) || activePersona,
+            thinkingTrace,
+            sources,
+            totalLatencyMs: data.totalLatencyMs || 0,
+          }
+        : null;
     return {
       text: data.finalAnswer,
       gate: data.gate,
@@ -1484,6 +1532,7 @@ async function runMultiAgentOrchestrator(cleanText, traceId, recentContext) {
       totalLatencyMs: data.totalLatencyMs || 0,
       isGuest: Boolean(data.isGuest),
       prCard,
+      grokMeta,
     };
   } catch (err) {
     switchTab('agents');
@@ -2031,9 +2080,35 @@ function buildMessageEl(msg) {
   head.appendChild(el('span', null, nowTime(msg.createdAt)));
   wrap.appendChild(head);
 
+  const grokMeta = msg.role === 'assistant' && msg.traceId && grokMetaByTrace.has(msg.traceId)
+    ? grokMetaByTrace.get(msg.traceId)
+    : null;
+
+  if (grokMeta && grokMeta.thinkingTrace) {
+    const thinkBox = el('details', 'asi-grok-think');
+    const secs = grokMeta.totalLatencyMs ? ` (${(grokMeta.totalLatencyMs / 1000).toFixed(1)}초)` : '';
+    thinkBox.appendChild(el('summary', null, `🧠 생각 과정 보기${secs} ▾`));
+    thinkBox.appendChild(el('div', 'asi-grok-think-body', grokMeta.thinkingTrace));
+    wrap.appendChild(thinkBox);
+  }
+
   const bubble = el('div', 'asi-bubble');
   renderMarkdownInto(bubble, msg.text || '');
   wrap.appendChild(bubble);
+
+  if (grokMeta && Array.isArray(grokMeta.sources) && grokMeta.sources.length) {
+    const srcWrap = el('div', 'asi-grok-sources');
+    grokMeta.sources.slice(0, 8).forEach((s) => {
+      if (!s || typeof s.url !== 'string' || !/^https?:\/\//i.test(s.url)) return;
+      const a = el('a', 'asi-grok-src-pill', `[${s.index || '•'}] ${s.source || 'Web'} · ${String(s.title || '').slice(0, 34)}`);
+      a.href = s.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = `${s.title || ''}\n${s.snippet || ''}`;
+      srcWrap.appendChild(a);
+    });
+    if (srcWrap.children.length) wrap.appendChild(srcWrap);
+  }
 
   if (msg.role === 'assistant' && Array.isArray(msg.steps) && msg.steps.length) {
     const traceAccordion = el('details', 'asi-trace-details');
@@ -2771,6 +2846,9 @@ async function submitText(raw, forcedMode) {
     if (reply && reply.prCard) {
       prCardsByTrace.set(traceId, { ...reply.prCard, prompt: sanitized.clean, recentContext });
     }
+    if (reply && reply.grokMeta) {
+      grokMetaByTrace.set(traceId, reply.grokMeta);
+    }
     const guarded = redactSecrets(reply.text);
     if (guarded.redacted > 0) {
       recordShieldLog('output_leak_guard', [`redacted:${guarded.redacted}`]);
@@ -2827,6 +2905,45 @@ document.getElementById('btn-google-auth').addEventListener('click', async () =>
 });
 
 /* ================= Bindings ================= */
+function updateGrokPillUi() {
+  document.querySelectorAll('.asi-grok-pill[data-grok-mode]').forEach((btn) => {
+    const active = btn.dataset.grokMode === grokMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const personaBtn = document.getElementById('btn-grok-persona');
+  if (personaBtn) {
+    const isGrok = grokPersona === 'grok';
+    personaBtn.classList.toggle('active', isGrok);
+    personaBtn.setAttribute('aria-pressed', isGrok ? 'true' : 'false');
+    personaBtn.textContent = isGrok ? '🎭 Grok 톤' : '🛠️ 표준 톤';
+  }
+}
+
+document.querySelectorAll('.asi-grok-pill[data-grok-mode]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.grokMode;
+    grokMode = grokMode === target ? 'auto' : target;
+    updateGrokPillUi();
+    const labels = {
+      auto: '✨ 자동 추론(기본)',
+      fast: '⚡ Fast (초고속 직답)',
+      think: '🧠 Think (다단계 깊은 추론 + 생각 과정)',
+      deepsearch: '🌐 DeepSearch (실시간 다중 출처 검색)',
+    };
+    toast('Grok 모드: ' + (labels[grokMode] || grokMode));
+  });
+});
+
+const grokPersonaBtn = document.getElementById('btn-grok-persona');
+if (grokPersonaBtn) {
+  grokPersonaBtn.addEventListener('click', () => {
+    grokPersona = grokPersona === 'grok' ? 'standard' : 'grok';
+    updateGrokPillUi();
+    toast(grokPersona === 'grok' ? '🎭 Grok 톤 ON (직설·위트·핵심 직진)' : '🛠️ 표준 엔지니어 톤으로 전환');
+  });
+}
+
 document.querySelectorAll('.asi-mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     currentMode = btn.dataset.mode;
