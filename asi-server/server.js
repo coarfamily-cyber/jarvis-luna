@@ -486,10 +486,12 @@ const TOOL_RISK = {
   local_llm: 'safe',
   opensky_status: 'safe',
   security_audit: 'safe',
+  qwen3_tts_status: 'safe',
   run_tests: 'approval_required',
   write_note: 'approval_required',
   opensky_run: 'approval_required',
   opensky_workflow: 'approval_required',
+  qwen3_tts_synthesize: 'approval_required',
 };
 
 function planHarnessTools(cleanPrompt) {
@@ -500,7 +502,22 @@ function planHarnessTools(cleanPrompt) {
   const pathMatch = cleanPrompt.match(/(?:^|\s)([a-zA-Z0-9_./-]+\.(?:py|js|ts|json|md|html|css|txt|yml|yaml))(?:\s|$)/);
   const relPath = pathMatch && !pathMatch[1].includes('..') && !pathMatch[1].startsWith('/') ? pathMatch[1] : '';
 
-  if (/(보안\s*점검|취약점|디셉티콘|decepticon|secscan|security\s*audit|화이트박스)/i.test(lower)) {
+  if (/(qwen3[-_\s]?tts|내\s*목소리|보이스\s*클론|음성\s*합성|로컬\s*tts|tts\s*설치)/i.test(lower)) {
+    plan.push({
+      tool: 'qwen3_tts_status',
+      args: {},
+      risk: TOOL_RISK.qwen3_tts_status,
+      reason: '집 PC의 Qwen3-TTS(Apache 2.0) 로컬 음성 합성 환경과 본인 보이스 프로필 폴더(data/voice_profiles/) 상태를 안전하게 확인합니다.',
+    });
+    if (/(합성|읽어|생성|녹음|만들)/i.test(lower) && !/(상태|설치|확인|체크|status)/i.test(lower)) {
+      plan.push({
+        tool: 'qwen3_tts_synthesize',
+        args: { script: cleanPrompt.slice(0, 400), model: '1.7b-base', language: 'Korean', ownerConsent: true },
+        risk: TOOL_RISK.qwen3_tts_synthesize,
+        reason: '집 PC 로컬 Qwen3-TTS로 한국어 음성을 합성합니다 (본인/동의 음성 확인 및 모바일 승인 필수).',
+      });
+    }
+  } else if (/(보안\s*점검|취약점|디셉티콘|decepticon|secscan|security\s*audit|화이트박스)/i.test(lower)) {
     plan.push({
       tool: 'security_audit',
       args: {},
@@ -4594,6 +4611,95 @@ app.get('/api/asi/intrusion-status', (_req, res) => {
   return res.json(buildLiveIntrusionStatus());
 });
 
+const QWEN3_TTS_MODELS_CATALOG = [
+  { key: '1.7b-base', repoId: 'Qwen/Qwen3-TTS-12Hz-1.7B-Base', mode: 'voice_clone', vramGb: 6, license: 'Apache-2.0', summary: '고품질 3~20초 본인 목소리 복제(한국어 억양 최적, 권장)' },
+  { key: '0.6b-base', repoId: 'Qwen/Qwen3-TTS-12Hz-0.6B-Base', mode: 'voice_clone', vramGb: 3, license: 'Apache-2.0', summary: '경량 보이스 클로닝(저사양 PC·노트북·CPU 겸용)' },
+  { key: '1.7b-custom', repoId: 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice', mode: 'custom_voice', vramGb: 6, license: 'Apache-2.0', summary: '녹음 없이 9종 기본 음색 + 감정·속도 스타일 제어' },
+  { key: '1.7b-design', repoId: 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', mode: 'voice_design', vramGb: 6, license: 'Apache-2.0', summary: '원하는 목소리 특징을 글로 설명해 새 음색 생성' },
+];
+
+function chunkKoreanTtsScript(rawScript, maxChars = 110, pauseMs = 320) {
+  const cleaned = String(rawScript || '').replace(/\r\n?/g, '\n').trim();
+  if (!cleaned) return [];
+  const limit = Math.max(30, Math.min(300, Number(maxChars) || 110));
+  const pause = Math.max(0, Math.min(2000, Number(pauseMs) || 320));
+  const sentences = cleaned.split(/(?<=[.!?。！？])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const merged = [];
+  for (const sent of sentences) {
+    const pieces = [];
+    if (sent.length <= limit) {
+      pieces.push(sent);
+    } else {
+      let cur = '';
+      for (const word of sent.split(/\s+/)) {
+        if (!cur) cur = word;
+        else if (cur.length + 1 + word.length <= limit) cur += ' ' + word;
+        else { pieces.push(cur); cur = word; }
+      }
+      if (cur) pieces.push(cur);
+    }
+    for (const p of pieces) {
+      if (merged.length && merged[merged.length - 1].length + 1 + p.length <= limit) {
+        merged[merged.length - 1] += ' ' + p;
+      } else {
+        merged.push(p);
+      }
+    }
+  }
+  return merged.map((text, idx) => ({
+    index: idx + 1,
+    text,
+    charCount: text.length,
+    estSeconds: Number(Math.max(1.0, text.length / 5.2).toFixed(2)),
+    pauseMs: pause,
+  }));
+}
+
+app.get('/api/asi/voice-tts/status', (_req, res) => {
+  return res.json({
+    ok: true,
+    schema: 'jarvis-luna-qwen3-tts-v1',
+    referenceVideo: 'https://www.youtube.com/watch?v=qlZlwQTPODk',
+    referenceRepo: 'https://github.com/QwenLM/Qwen3-TTS',
+    license: 'Apache-2.0 (무료 · 상업적 수익 영상 OK)',
+    consentPolicy: '본인 목소리 또는 명시적 사전 동의를 받은 목소리 전용',
+    models: QWEN3_TTS_MODELS_CATALOG,
+    installCommands: [
+      'pip install -U qwen-tts soundfile',
+      'python3 asi_engine/voice_tts_studio.py --status',
+    ],
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.post('/api/asi/voice-tts/plan', (req, res) => {
+  const body = req.body || {};
+  const shield = sanitizeInput(body.script || '');
+  if (!shield.clean) return res.status(400).json({ ok: false, error: '합성할 대본(script)을 입력해 주세요.' });
+  const requestedKey = String(body.model || '1.7b-base').trim();
+  const modelSpec = QWEN3_TTS_MODELS_CATALOG.find((m) => m.key === requestedKey) || QWEN3_TTS_MODELS_CATALOG[0];
+  const pauseMs = Math.max(0, Math.min(2000, Number(body.pauseMs) || 320));
+  const chunks = chunkKoreanTtsScript(shield.clean.slice(0, 4000), body.maxChars || 110, pauseMs);
+  const totalSec = Number(
+    (chunks.reduce((acc, c) => acc + c.estSeconds, 0) + Math.max(0, chunks.length - 1) * (pauseMs / 1000)).toFixed(2)
+  );
+  return res.json({
+    ok: true,
+    schema: 'jarvis-luna-qwen3-tts-plan-v1',
+    referenceVideo: 'https://www.youtube.com/watch?v=qlZlwQTPODk',
+    modelKey: modelSpec.key,
+    modelRepoId: modelSpec.repoId,
+    mode: modelSpec.mode,
+    chunkCount: chunks.length,
+    estimatedTotalSeconds: totalSec,
+    chunks,
+    consentRequired: modelSpec.mode === 'voice_clone',
+    cliCommand: `python3 asi_engine/voice_tts_studio.py --synthesize --model ${modelSpec.key} --language Korean --consent-owner --ref-audio "data/voice_profiles/my_voice_20s.wav"`,
+    shieldFlagged: shield.flagged,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/asi/evolution-status', (_req, res) => {
   const snap = loadMoeSnapshot();
   const secReport = buildLiveSecurityReport();
@@ -4640,6 +4746,7 @@ app.get('/api/asi/evolution-status', (_req, res) => {
       containmentGuardReady: true,
       patchVerifyLoopReady: true,
       intrusionDetectorReady: idsStatus.passed,
+      voiceTtsStudioReady: true,
     },
     timestamp: new Date().toISOString(),
   });

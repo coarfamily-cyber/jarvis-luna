@@ -177,6 +177,15 @@ const idsReply = api.handleRuleCommand('/침투탐지', 'JL-20261227-ABCDEF');
 assert.equal(idsReply.gate, 0);
 assert.ok(idsReply.text.includes('a2yueEeZ3Uw'), '/침투탐지 must reference a2yueEeZ3Uw');
 
+const voiceReply = api.handleRuleCommand('/목소리', 'JL-20270101-VOICE1');
+assert.equal(voiceReply.gate, 0);
+assert.ok(voiceReply.text.includes('qlZlwQTPODk'), '/목소리 must reference AI 파베르 video qlZlwQTPODk');
+assert.ok(voiceReply.text.includes('Qwen3-TTS'), '/목소리 must reference Qwen3-TTS');
+
+const voiceReadReply = api.handleRuleCommand('/목소리 읽기 안녕하세요. 테스트 문장입니다.', 'JL-20270101-VOICE2');
+assert.equal(voiceReadReply.gate, 0);
+assert.ok(voiceReadReply.text.includes('Qwen3-TTS'), '/목소리 읽기 must return Qwen3-TTS chunking summary');
+
 const chain = api.verifyTraceChain();
 assert.equal(chain.valid, true, 'Trace hash chain must validate cleanly');
 
@@ -191,15 +200,20 @@ assert.ok(hubSrc.includes('/api/asi/security-report'), 'Cloud Hub app.js must wi
 assert.ok(hubSrc.includes('/api/asi/containment-status'), 'Cloud Hub app.js must wire /api/asi/containment-status');
 assert.ok(hubSrc.includes('/api/asi/patch-verify'), 'Cloud Hub app.js must wire /api/asi/patch-verify');
 assert.ok(hubSrc.includes('/api/asi/intrusion-status'), 'Cloud Hub app.js must wire /api/asi/intrusion-status');
+assert.ok(hubSrc.includes('/api/asi/voice-tts/status'), 'Cloud Hub app.js must wire /api/asi/voice-tts/status');
+assert.ok(hubSrc.includes('/api/asi/voice-tts/plan'), 'Cloud Hub app.js must wire /api/asi/voice-tts/plan');
 
 const serverSrc = fs.readFileSync(path.join(ROOT, 'asi-server', 'server.js'), 'utf8');
 assert.ok(serverSrc.includes("opensky_run: 'approval_required'"), 'Server must require approval for opensky_run');
 assert.ok(serverSrc.includes("opensky_workflow: 'approval_required'"), 'Server must require approval for opensky_workflow');
+assert.ok(serverSrc.includes("qwen3_tts_synthesize: 'approval_required'"), 'Server must require approval for qwen3_tts_synthesize');
 assert.ok(serverSrc.includes('/api/asi/wsp/infer'), 'Server must expose /api/asi/wsp/infer');
 assert.ok(serverSrc.includes('/api/asi/security-report'), 'Server must expose /api/asi/security-report');
 assert.ok(serverSrc.includes('/api/asi/containment-status'), 'Server must expose /api/asi/containment-status');
 assert.ok(serverSrc.includes('/api/asi/patch-verify'), 'Server must expose /api/asi/patch-verify');
 assert.ok(serverSrc.includes('/api/asi/intrusion-status'), 'Server must expose /api/asi/intrusion-status');
+assert.ok(serverSrc.includes('/api/asi/voice-tts/status'), 'Server must expose /api/asi/voice-tts/status');
+assert.ok(serverSrc.includes('/api/asi/voice-tts/plan'), 'Server must expose /api/asi/voice-tts/plan');
 assert.ok(serverSrc.includes('defensive_ids_probe_blocked'), 'Server must enforce live Blue-Team IDS probe blocking');
 
 const bundlePath = path.join(ROOT, 'asi-server', 'public', 'bundle.js');
@@ -213,6 +227,8 @@ if (fs.existsSync(bundlePath)) {
   assert.ok(bundleSrc.includes('/api/asi/containment-status'), 'Compiled bundle.js must include /api/asi/containment-status');
   assert.ok(bundleSrc.includes('/api/asi/patch-verify'), 'Compiled bundle.js must include /api/asi/patch-verify');
   assert.ok(bundleSrc.includes('/api/asi/intrusion-status'), 'Compiled bundle.js must include /api/asi/intrusion-status');
+  assert.ok(bundleSrc.includes('/api/asi/voice-tts/status'), 'Compiled bundle.js must include /api/asi/voice-tts/status');
+  assert.ok(bundleSrc.includes('/api/asi/voice-tts/plan'), 'Compiled bundle.js must include /api/asi/voice-tts/plan');
 }
 
-console.log(`ASI v2.9 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, BlueTeam IDS, PatchVerify, Containment, Security Harness A+, WSP, OpenSky, V35 Shield OK`);
+console.log(`ASI v2.9 Web & Cloud Hub Verification PASS: selfAudit ${audit.passed}/${audit.total}, Qwen3-TTS, BlueTeam IDS, PatchVerify, Containment, Security Harness A+, WSP, OpenSky, V35 Shield OK`);

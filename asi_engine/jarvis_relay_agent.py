@@ -64,6 +64,8 @@ class SandboxActuator:
         "security_audit",
         "patch_verify",
         "intrusion_audit",
+        "qwen3_tts_status",
+        "qwen3_tts_synthesize",
     ]
 
     def __init__(
@@ -324,6 +326,27 @@ class SandboxActuator:
 
                 res = AgentIntrusionDetector.run_self_test()
                 return bool(res["passed"]), format_self_test_text(res)[:MAX_OUTPUT_CHARS]
+
+            if tool == "qwen3_tts_status":
+                from asi_engine.voice_tts_studio import Qwen3TTSStudio, format_status_text
+
+                env = Qwen3TTSStudio(self.workspace_root).inspect_environment()
+                return True, format_status_text(env)[:MAX_OUTPUT_CHARS]
+
+            if tool == "qwen3_tts_synthesize":
+                from asi_engine.voice_tts_studio import Qwen3TTSStudio
+
+                studio = Qwen3TTSStudio(self.workspace_root)
+                ok_tts, msg_tts = studio.synthesize_local(
+                    script_text=str(params.get("script", "")),
+                    model_key=str(params.get("model", "1.7b-base")),
+                    ref_audio_rel=str(params.get("refAudio", "data/voice_profiles/my_voice_20s.wav")),
+                    ref_text=str(params.get("refText", "")),
+                    owner_consent_confirmed=bool(params.get("ownerConsent", False)),
+                    language=str(params.get("language", "Korean")),
+                    output_name=str(params.get("outputName", "")),
+                )
+                return ok_tts, msg_tts[:MAX_OUTPUT_CHARS]
 
             return False, f"Unsupported sandbox tool: {tool}"
         except (PermissionError, FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError) as exc:

@@ -682,6 +682,7 @@ async function handleRuleCommand(cleanText, traceId) {
     return {
       text: [
         'JARVIS LUNA Personal ASI v2.9 명령어 (<5ms 즉시 처리):',
+        '• /목소리 · /목소리 읽기 <대본> · /목소리 중지 — Qwen3-TTS(Apache 2.0) 로컬 내 목소리 스튜디오 + 브라우저 즉시 한국어 음성 읽기',
         '• /침투탐지 — 본인 서버 실시간 Blue-Team AI 정찰·침투 탐지 IDS 상태 및 자가 점검',
         '• /자기개선(/학습·/자가진화) — 매일 스스로 자율 학습하는 재귀적 진화 엔진 및 WSP 가중치 상태',
         '• /패치검증 — 방어형 버그 탐지 → 안전한 패치 제안 → 독립 회귀 검증 폐루프',
@@ -696,6 +697,94 @@ async function handleRuleCommand(cleanText, traceId) {
       memTier: 'procedural',
       route: 'rules',
     };
+  }
+
+  if (/^\/(?:목소리|voice|tts|qwen3tts)\s+(?:중지|정지|멈춰|stop)$/i.test(t)) {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+    return {
+      text: '🔇 음성 재생을 중지했습니다.',
+      gate: 0,
+      memTier: 'procedural',
+      route: 'rules',
+    };
+  }
+
+  const ttsReadMatch = t.match(/^\/(?:목소리|voice|tts|qwen3tts)\s+(?:읽기|읽어|합성|말해|speak|read)\s+([\s\S]+)$/i);
+  if (ttsReadMatch) {
+    const scriptText = ttsReadMatch[1].trim();
+    let spokeBrowser = false;
+    if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function') {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(scriptText.slice(0, 600));
+        utter.lang = 'ko-KR';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+        spokeBrowser = true;
+      } catch (_) {}
+    }
+    try {
+      const resp = await fetch('/api/asi/voice-tts/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ script: scriptText, model: '1.7b-base' }),
+      });
+      const data = await resp.json();
+      const chunkLines = (data.chunks || []).slice(0, 6).map((c) => `  ${c.index}. (${c.estSeconds}s) ${c.text}`);
+      return {
+        text: [
+          `[Qwen3-TTS 대본 청킹 & 음성 읽기 · ${data.chunkCount || 1}청크 · 약 ${data.estimatedTotalSeconds || 0}초]`,
+          `• 브라우저 즉시 음성: ${spokeBrowser ? '🔊 한국어 재생 시작 (중지: /목소리 중지)' : '미지원 환경 — 집 PC 로컬 Qwen3-TTS로 WAV 생성'}`,
+          `• 추천 모델: ${data.modelRepoId || 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'} (Apache 2.0 · 무료 수익 영상 OK)`,
+          ...chunkLines,
+          `• 집 PC 고품질 내 목소리 WAV 생성: ${data.cliCommand || 'python3 asi_engine/voice_tts_studio.py --status'}`,
+        ].join('\n'),
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: `음성 읽기 처리: ${spokeBrowser ? '🔊 브라우저 재생 시작' : '계획 조회 실패 (' + (err && err.message ? err.message : String(err)) + ')'}`,
+        gate: spokeBrowser ? 0 : 1,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
+  }
+
+  if (t === '/목소리' || lower === '/voice' || lower === '/tts' || lower === '/qwen3tts') {
+    try {
+      const resp = await fetch('/api/asi/voice-tts/status');
+      const data = await resp.json();
+      const models = (data.models || []).map((m) => `  • ${m.key}: ${m.repoId} (${m.vramGb}GB VRAM) — ${m.summary}`);
+      return {
+        text: [
+          '[JARVIS LUNA 로컬 내 목소리 AI 스튜디오 · Qwen3-TTS (Apache 2.0 · 무료 수익 영상 OK)]',
+          '• 기준 영상: AI 파베르 "내 목소리 AI, 클로드가 제 컴퓨터에 만들어 줬습니다" (youtu.be/qlZlwQTPODk)',
+          '• 오픈소스 저장소: https://github.com/QwenLM/Qwen3-TTS',
+          '• 윤리·안전 원칙: 꼭 본인 목소리 또는 사전 동의를 받은 목소리만 사용 (ownerConsent 확인 필수)',
+          ...models,
+          '• 20초 본인 목소리 준비 요령: 조용한 방 WAV 20초 녹음 → data/voice_profiles/my_voice_20s.wav 저장 → 실제 대사 오타 없이 입력',
+          '• 지금 바로 브라우저로 듣기: "/목소리 읽기 안녕하세요, 자비스 루나 로컬 음성 스튜디오입니다."',
+          '• 집 PC 로컬 설치: pip install -U qwen-tts soundfile && python3 asi_engine/voice_tts_studio.py --status',
+        ].join('\n'),
+        gate: 0,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    } catch (err) {
+      return {
+        text: 'Qwen3-TTS 스튜디오 상태 조회 실패: ' + (err && err.message ? err.message : String(err)),
+        gate: 1,
+        memTier: 'procedural',
+        route: 'rules',
+      };
+    }
   }
 
   if (t === '/자기개선' || t === '/학습' || t === '/자가진화' || lower === '/selfimprove' || lower === '/evolution') {

@@ -114,6 +114,8 @@ class ASIEngineTests(unittest.TestCase):
         self.assertIn("https://www.youtube.com/watch?v=ShLLOv2xcfw", urls)
         self.assertIn("https://www.youtube.com/watch?v=8DLqxh_l5Wc", urls)
         self.assertIn("https://www.youtube.com/watch?v=a2yueEeZ3Uw", urls)
+        self.assertIn("https://www.youtube.com/watch?v=qlZlwQTPODk", urls)
+        self.assertIn("https://github.com/QwenLM/Qwen3-TTS", urls)
 
     def test_weight_space_programming_compile_forward_patch_rollback_decompile(self) -> None:
         from asi_engine.weight_space_compiler import WeightSpaceCompiler
@@ -226,6 +228,67 @@ class ASIEngineTests(unittest.TestCase):
         ok_ids, out_ids = act.execute("intrusion_audit", {})
         self.assertTrue(ok_ids, msg=out_ids)
         self.assertIn("a2yueEeZ3Uw", out_ids)
+
+    def test_qwen3_tts_voice_studio_chunking_consent_and_relay(self) -> None:
+        from asi_engine.voice_tts_studio import Qwen3TTSStudio, chunk_korean_script
+
+        long_script = (
+            "안녕하세요. 오늘은 내 목소리를 20초만 녹음해서 무료 오픈소스 Qwen3-TTS로 로컬 음성 AI를 만드는 방법을 정리해 보겠습니다. "
+            "유료 API 비용 없이 상업적 수익 영상에도 자유롭게 활용할 수 있습니다! 꼭 본인 목소리나 사전 동의를 받은 목소리만 사용해 주세요."
+        )
+        chunks = chunk_korean_script(long_script, max_chars=80)
+        self.assertGreaterEqual(len(chunks), 2)
+        self.assertTrue(all(c.char_count <= 80 for c in chunks))
+
+        studio = Qwen3TTSStudio(REPO_ROOT)
+        env = studio.inspect_environment()
+        self.assertEqual(env["reference_video"], "https://www.youtube.com/watch?v=qlZlwQTPODk")
+        self.assertIn("1.7b-base", env["models"])
+
+        # Consent guard blocks voice cloning without explicit owner consent
+        ok_no_consent, msg_no_consent = studio.validate_voice_clone_request(
+            ref_audio_rel="data/voice_profiles/my_voice_20s.wav",
+            ref_text="안녕하세요 본인 목소리 테스트입니다.",
+            owner_consent_confirmed=False,
+            allow_missing_audio=True,
+        )
+        self.assertFalse(ok_no_consent)
+        self.assertIn("owner_consent_confirmed", msg_no_consent)
+
+        # Path traversal guard blocks escaping workspace
+        ok_trav, msg_trav = studio.validate_voice_clone_request(
+            ref_audio_rel="../../etc/passwd.wav",
+            ref_text="안녕하세요 본인 목소리 테스트입니다.",
+            owner_consent_confirmed=True,
+            allow_missing_audio=True,
+        )
+        self.assertFalse(ok_trav)
+        self.assertIn("Sandbox blocked", msg_trav)
+
+        # Relay actuator executes qwen3_tts_status and blocks unconsented synthesis
+        act = SandboxActuator(REPO_ROOT)
+        ok_st, out_st = act.execute("qwen3_tts_status", {})
+        self.assertTrue(ok_st, msg=out_st)
+        self.assertIn("qlZlwQTPODk", out_st)
+
+        ok_syn_block, out_syn_block = act.execute(
+            "qwen3_tts_synthesize",
+            {"script": "테스트 문장입니다.", "model": "1.7b-base", "ownerConsent": False},
+        )
+        self.assertFalse(ok_syn_block)
+        self.assertIn("CONSENT_OR_SANDBOX_BLOCK", out_syn_block)
+
+        ok_syn_ok, out_syn_ok = act.execute(
+            "qwen3_tts_synthesize",
+            {
+                "script": "안녕하세요. 자비스 루나 무료 로컬 음성 스튜디오입니다.",
+                "model": "1.7b-base",
+                "refText": "안녕하세요 민서의 테스트 음성입니다.",
+                "ownerConsent": True,
+            },
+        )
+        self.assertTrue(ok_syn_ok, msg=out_syn_ok)
+        self.assertIn("Qwen3-TTS", out_syn_ok)
 
 
 if __name__ == "__main__":
