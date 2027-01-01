@@ -4512,28 +4512,136 @@ function resolveHealthLlmFields() {
   return legacy;
 }
 
+/* ================= Upstream ASI Bridge (Cloud Run → Render LLM/PR Fallback, SSRF & Loop Guarded) ================= */
+let cachedUpstreamGuest = { baseUrl: '', token: '', expiresAt: 0 };
+
+function getUpstreamAsiBaseUrl() {
+  const raw = String(process.env.UPSTREAM_ASI_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return '';
+    const host = (parsed.hostname || '').toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.endsWith('.internal') ||
+      host.endsWith('.local') ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return '';
+    }
+    return parsed.origin;
+  } catch (_) {
+    return '';
+  }
+}
+
+function hasLocalLlmBackend() {
+  const provider = getLlmProvider();
+  const compat = getOpenAiCompatConfig();
+  if (provider === 'openai-compat') return Boolean(compat.ready);
+  if (provider === 'gemini') return Boolean(hasGeminiKey());
+  return Boolean(hasGeminiKey() || compat.ready);
+}
+
+async function fetchUpstreamGuestToken(baseUrl, forceRefresh = false) {
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    cachedUpstreamGuest.baseUrl === baseUrl &&
+    cachedUpstreamGuest.token &&
+    cachedUpstreamGuest.expiresAt > now + 30_000
+  ) {
+    return cachedUpstreamGuest.token;
+  }
+  const resp = await fetch(`${baseUrl}/api/asi/guest-token`, {
+    method: 'GET',
+    headers: { Accept: 'application/json', 'X-Jarvis-Upstream-Hop': '1' },
+    signal: AbortSignal.timeout(18_000),
+  });
+  if (!resp.ok) return '';
+  const data = await resp.json().catch(() => null);
+  const tok = data && typeof data.token === 'string' ? data.token.trim() : '';
+  if (!tok.startsWith(GUEST_TOKEN_PREFIX)) return '';
+  cachedUpstreamGuest = { baseUrl, token: tok, expiresAt: now + 20 * 60_000 };
+  return tok;
+}
+
+async function proxyToUpstreamAsi({ req, endpointPath, payload, timeoutMs = 55_000 }) {
+  if (String((req && req.headers && req.headers['x-jarvis-upstream-hop']) || '') === '1') return null;
+  const baseUrl = getUpstreamAsiBaseUrl();
+  if (!baseUrl) return null;
+  const isGuest = Boolean(req && req.user && req.user.isGuest);
+
+  async function doForward(forceRefreshGuest) {
+    let authHeader = '';
+    if (!isGuest && req && req.headers && typeof req.headers.authorization === 'string') {
+      authHeader = req.headers.authorization;
+    } else {
+      const guestTok = await fetchUpstreamGuestToken(baseUrl, forceRefreshGuest);
+      if (!guestTok) return null;
+      authHeader = 'Bearer ' + guestTok;
+    }
+    const resp = await fetch(`${baseUrl}${endpointPath}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: authHeader,
+        'X-Jarvis-Upstream-Hop': '1',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const data = await resp.json().catch(() => null);
+    return { status: resp.status, ok: resp.ok, data };
+  }
+
+  try {
+    let out = await doForward(false);
+    if (isGuest && out && out.status === 401) {
+      out = await doForward(true);
+    }
+    if (out && out.ok && out.data && typeof out.data === 'object') {
+      return out;
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 app.get('/api/health', (_req, res) => {
   const llmProvider = getLlmProvider();
   const compatCfg = getOpenAiCompatConfig();
   const healthLlm = resolveHealthLlmFields();
+  const upstreamBridgeReady = Boolean(getUpstreamAsiBaseUrl() && !hasLocalLlmBackend());
   res.json({
     ok: true,
     service: 'jarvis-luna-personal-asi',
     version: '2.9.6',
     timestamp: new Date().toISOString(),
     storageMode: firestoreCredentialState === 'ready' ? 'firestore' : firestoreCredentialState === 'stateless' ? 'stateless' : 'unknown',
-    llmMode: healthLlm.llmMode,
+    llmMode: upstreamBridgeReady ? 'upstream-bridge' : healthLlm.llmMode,
     llmModel: healthLlm.llmModel,
     llmStrongModel: healthLlm.llmStrongModel,
     llmModels: healthLlm.llmModels,
     llmTierChains: healthLlm.llmTierChains,
     llmProvider,
     openaiCompatReady: compatCfg.ready,
+    upstreamBridgeReady,
     llmBaseUrlConfigured: Boolean(compatCfg.baseUrl),
     llmOpenAiModel: compatCfg.lightModel || null,
     llmOpenAiStrongModel: compatCfg.strongModel || null,
     geminiDisabled: llmProvider === 'openai-compat',
-    githubPrReady: hasGitHubToken(),
+    githubPrReady: hasGitHubToken() || upstreamBridgeReady,
     capabilities: ASI_CAPABILITIES,
   });
 });
@@ -5421,6 +5529,38 @@ app.post('/api/asi/orchestrate', requireAuth, enforceGuestOrchestrateRateLimit, 
       return res.status(400).json({ error: '프롬프트는 최대 4000자까지 지원합니다.' });
     }
 
+    if (!hasLocalLlmBackend() && getUpstreamAsiBaseUrl()) {
+      const proxied = await proxyToUpstreamAsi({
+        req,
+        endpointPath: '/api/asi/orchestrate',
+        payload: {
+          prompt: shield.clean,
+          traceId,
+          recentContext,
+          grokMode,
+          persona,
+        },
+        timeoutMs: 55_000,
+      });
+      if (proxied && proxied.ok && proxied.data) {
+        const up = proxied.data;
+        recordAstraTelemetryTrace({
+          traceId,
+          path: '/api/asi/orchestrate',
+          llmMode: up.llmMode || 'upstream-bridge',
+          llmModel: up.llmModel || 'upstream',
+          modelTier: up.modelTier || 'light',
+          ok: true,
+          latencyMs: Math.max(1, Date.now() - startedAt),
+          skillsUsed: ['upstream-asi-bridge', 'grok-mode:' + grokMode],
+          prCreated: Boolean(up.prCreated),
+          prBlocked: Boolean(up.prBlocked),
+          branchMemoryCount: Number(up.branchMemoryCount) || 0,
+        });
+        return res.status(proxied.status).json({ ...up, upstreamBridged: true });
+      }
+    }
+
     const uid = req.user.uid;
     const isGuest = Boolean(req.user.isGuest);
     const steps = [];
@@ -6048,6 +6188,32 @@ app.post('/api/asi/code-pr', requireAuth, async (req, res) => {
         error: '허용되지 않은 레포지토리입니다.',
         allowedRepos: getGitHubAllowedRepos(),
       });
+    }
+
+    if ((!hasLocalLlmBackend() || !hasGitHubToken()) && getUpstreamAsiBaseUrl()) {
+      const proxied = await proxyToUpstreamAsi({
+        req,
+        endpointPath: '/api/asi/code-pr',
+        payload: body,
+        timeoutMs: 85_000,
+      });
+      if (proxied && proxied.ok && proxied.data) {
+        const up = proxied.data;
+        recordAstraTelemetryTrace({
+          traceId: genId('JL'),
+          path: '/api/asi/code-pr',
+          llmMode: up.llmMode || 'upstream-bridge',
+          llmModel: up.llmModel || 'upstream',
+          modelTier: up.modelTier || 'strong',
+          ok: true,
+          latencyMs: Math.max(1, Date.now() - codePrStartedAt),
+          skillsUsed: ['upstream-asi-bridge', 'code-proposal', 'github-pr'],
+          prCreated: Boolean(up.prCreated),
+          prBlocked: Boolean(up.prBlocked),
+          branchMemoryCount: Number(up.branchMemoryCount) || 0,
+        });
+        return res.status(proxied.status).json({ ...up, upstreamBridged: true });
+      }
     }
     const allowedFiles = Array.isArray(body.allowedFiles)
       ? body.allowedFiles
